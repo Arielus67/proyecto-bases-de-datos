@@ -3,6 +3,7 @@
 ## [Sin publicar] — 2026-11-30 · Correcciones de la auditoría comercial
 
 ### Nuevo
+- **Instalación automática en Ubuntu Server 26.04** (`deploy/ubuntu/instalar-servidor.sh`): PHP-FPM, MySQL 8.4 local, Nginx, HTTPS, firewall, fail2ban, cron, permisos mínimos y verificación final; `actualizar.sh` para versiones nuevas. `deploy/windows/asegurar-equipo-local.ps1` para el equipo de desarrollo.
 - **Configuración de la empresa** (Control → Empresa): nombre comercial, razón social, identificación, actividad económica, contacto, dirección, logo, moneda, tasas de IVA y servicio, mensaje del ticket, responsable de datos y retención de bitácora. El nombre y el logo se usan en menú, login, tickets y páginas legales; las tasas, en el cobro.
 - `restaurante:instalar`: instalación guiada con contraseña aleatoria para `restaurante_app`, administrador propio y cuentas de prueba desactivadas.
 - `restaurante:actualizar` y `database/sql/actualizaciones/` con la tabla `VERSION_ESQUEMA`.

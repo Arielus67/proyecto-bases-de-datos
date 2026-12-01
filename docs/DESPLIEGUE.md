@@ -2,6 +2,46 @@
 
 Instalación de **un restaurante** en un servidor propio (Windows o Linux) con MySQL 8.4. Se asume que el servidor está en la red del local o detrás de HTTPS.
 
+## 0. Instalación automática (recomendada): Ubuntu Server 26.04 LTS
+
+`deploy/ubuntu/instalar-servidor.sh` deja el servidor listo y asegurado con un solo comando:
+
+- **Software:** PHP 8.6 (o 8.5 si 8.6 no está en los repositorios) con PHP-FPM, MySQL 8.4 y Nginx con la raíz en `public/`.
+- **HTTPS:** certificado de Let's Encrypt con renovación automática.
+- **Red:**
+  - firewall que solo deja pasar los puertos 22, 80 y 443;
+  - fail2ban;
+  - MySQL escuchando solo en `127.0.0.1`.
+- **Cuentas de MySQL:** root solo con `sudo mysql`, y contraseñas aleatorias para `restaurante_admin` y `restaurante_app`.
+- **Mantenimiento:**
+  - permisos mínimos (el servidor web solo escribe en `storage/`, `bootstrap/cache/` y `public/img/`);
+  - cron para respaldos y depuración;
+  - actualizaciones de seguridad automáticas.
+- **Comprobación final:**
+  - `/.env` no se puede descargar;
+  - MySQL no está expuesto a la red;
+  - se genera un respaldo de prueba;
+  - `composer audit` no da avisos.
+
+Requisitos: un servidor con Ubuntu Server 26.04 LTS (2 GB de RAM como mínimo) y un dominio cuyo registro **A** ya apunte a la IP del servidor.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Arielus67/proyecto-bases-de-datos/main/deploy/ubuntu/instalar-servidor.sh
+sudo bash instalar-servidor.sh --dominio caja.mirestaurante.cr --correo admin@mirestaurante.cr \
+     --empresa "Mi Restaurante" --nombre Ana --apellido Mora --ssh-ip <su IP fija>
+```
+
+El script pide la contraseña del administrador y al final:
+
+- deja los datos de acceso en `/root/restaurante-credenciales.txt` (pásalos a un gestor de contraseñas y borra el archivo);
+- muestra los pasos que faltan: activar la 2FA, configurar el correo SMTP y definir una copia de respaldos fuera del servidor.
+
+Puede volver a ejecutarse sin perder datos. Para instalar versiones nuevas: `sudo bash /var/www/restaurante/deploy/ubuntu/actualizar.sh`. Ese script respalda antes de empezar, usa el modo mantenimiento y aplica las actualizaciones de la base.
+
+**Equipo de desarrollo (Windows):** `deploy/windows/asegurar-equipo-local.ps1 -CambiarPhp`, ejecutado como administrador, deja MySQL escuchando solo en `127.0.0.1` y hace que el comando `php` use PHP 8.6.
+
+Las secciones siguientes describen la instalación manual (por ejemplo, en Windows Server).
+
 ## 1. Requisitos
 
 | Componente | Versión | Notas |
