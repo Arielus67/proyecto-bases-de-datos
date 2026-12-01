@@ -53,6 +53,8 @@
             </aside>
         </div>
     </main>
+
+    <script src="{{ asset('js/sistema/validacion.js') }}?v={{ @filemtime(public_path('js/sistema/validacion.js')) }}"></script>
 </body>
 
 </html>

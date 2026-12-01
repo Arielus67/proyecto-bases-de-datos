@@ -1,5 +1,8 @@
-@extends('errors.plantilla')
-
-@section('codigo', '404')
-@section('titulo', 'Página no encontrada')
-@section('mensaje', 'La dirección no existe o el registro fue eliminado.')
+@include('errors.plantilla', [
+    'codigo' => 404,
+    'tono' => 'info',
+    'ilustracion' => 'plato',
+    'titulo' => 'Esta página no está en el menú',
+    'mensaje' => 'La dirección no existe, cambió o el registro que busca fue eliminado.',
+    'sugerencias' => ['Revise que la dirección esté bien escrita.', 'Use el menú del sistema para llegar a la sección que necesita.'],
+])

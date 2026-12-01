@@ -106,6 +106,7 @@
         </div>
     </main>
 
+    <script src="{{ asset('js/sistema/validacion.js') }}?v={{ @filemtime(public_path('js/sistema/validacion.js')) }}"></script>
     <script src="{{ asset('js/sistema/app.js') }}"></script>
     <script src="{{ asset('js/modulos/login.js') }}"></script>
 </body>

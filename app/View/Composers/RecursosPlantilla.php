@@ -36,6 +36,7 @@ class RecursosPlantilla
 
         $scripts = $bienvenida ? view('layouts.partials.bienvenida')->render() : '';
         $scripts .= '<div class="notificaciones" id="notificaciones" aria-live="polite"></div>';
+        $scripts .= '<script src="' . e(asset('js/sistema/validacion.js')) . '?v=' . @filemtime(public_path('js/sistema/validacion.js')) . '"></script>';
         $scripts .= '<script src="' . e(asset('js/sistema/app.js')) . '?v=' . @filemtime(public_path('js/sistema/app.js')) . '"></script>';
         $scripts .= '<script src="' . e(asset('js/sistema/menu-movil.js')) . '?v=' . @filemtime(public_path('js/sistema/menu-movil.js')) . '"></script>';
 

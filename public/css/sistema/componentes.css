@@ -804,3 +804,49 @@ a.paginacion__pagina:hover {
 .digito--fijo {
     white-space: pre;
 }
+
+/* ----------------------------------------------------------------------------
+   Validación propia de formularios (js/sistema/validacion.js): reemplaza las
+   burbujas nativas del navegador por un mensaje bajo cada campo
+   ---------------------------------------------------------------------------- */
+.validacion--invalido,
+input.validacion--invalido,
+select.validacion--invalido,
+textarea.validacion--invalido {
+    border-color: var(--peligro-600) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--peligro-600) 16%, transparent) !important;
+}
+
+input[type='checkbox'].validacion--invalido,
+input[type='radio'].validacion--invalido {
+    outline: 2px solid var(--peligro-600);
+    outline-offset: 2px;
+    box-shadow: none !important;
+}
+
+.validacion-mensaje {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 0;
+    color: var(--peligro-700);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    animation: validacion-entrar 180ms ease-out;
+}
+
+.validacion-mensaje .ti {
+    flex: none;
+    margin-top: 1px;
+    font-size: 1rem;
+}
+
+@keyframes validacion-entrar {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .validacion-mensaje { animation: none; }
+}
