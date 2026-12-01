@@ -3716,7 +3716,7 @@ GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_sesion_cerrar TO rol_mesero, rol_coc
 -- las pantallas de mesero, cocina y caja cambian a su rol con SET ROLE durante la petición.
 -- Se crea con una contraseña ALEATORIA que nadie conoce: php artisan restaurante:instalar
 -- le asigna una nueva y la escribe en el .env. Para hacerlo a mano:
---   ALTER USER 'restaurante_app'@'localhost' IDENTIFIED BY '***SECRETO-ELIMINADO***';
+--   ALTER USER 'restaurante_app'@'localhost' IDENTIFIED BY '<una-contraseña-larga-y-única>';
 -- =========================================
 
 CREATE USER IF NOT EXISTS 'restaurante_app'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
