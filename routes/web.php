@@ -13,6 +13,7 @@ use App\Http\Controllers\DosPasosController;
 use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\PaginaInicialController;
 use App\Http\Controllers\RestablecerContrasenaController;
 use App\Http\Controllers\EstacionController;
 use App\Http\Controllers\FacturaController;
@@ -47,6 +48,8 @@ Route::middleware('guest')->group(function () {
 
 // Documentos legales (públicos)
 Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.privacidad');
+// «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
+Route::get('/', PaginaInicialController::class)->name('inicio');
 Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
 
 Route::middleware('auth')->group(function () {
@@ -58,7 +61,6 @@ Route::middleware('auth')->group(function () {
     Route::delete('/cuenta/seguridad', [DosPasosController::class, 'desactivar'])->middleware('throttle:5,1')->name('cuenta.seguridad.desactivar');
 
     Route::get('/sesion/latido', fn () => response()->noContent())->name('sesion.latido');
-    Route::get('/', [AuthController::class, 'inicio'])->name('inicio');
 
     // API interna de ubicaciones (listas en cascada país → provincia → cantón → distrito)
     Route::prefix('api/ubicaciones')->name('api.ubicaciones.')->middleware(['can:empresa.configurar', 'throttle:120,1'])->group(function () {

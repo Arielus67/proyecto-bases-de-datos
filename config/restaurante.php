@@ -15,7 +15,13 @@ return [
     'marca' => [
         'nombre' => env('SISTEMA_MARCA', 'Arqenta System'),
         'url' => env('SISTEMA_MARCA_URL'),
+        // Correo de ventas: los botones «Elegir plan» de la página comercial abren un correo a esta dirección
+        'correo' => env('SISTEMA_MARCA_CORREO'),
     ],
+
+    // Página comercial con los planes en «/» para visitantes sin sesión. En la instalación de un
+    // restaurante puede apagarse (false) para que «/» lleve directo al inicio de sesión.
+    'pagina_comercial' => (bool) env('PAGINA_COMERCIAL', true),
 
     'impersonar_roles_sql' => (bool) env('DB_IMPERSONAR_ROLES', false),
 

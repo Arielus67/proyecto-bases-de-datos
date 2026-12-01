@@ -39,7 +39,6 @@ class SeguridadRolesTest extends TestCase
     public static function rutasProtegidas(): array
     {
         return [
-            ['get', '/'],
             ['get', '/admin'],
             ['get', '/admin/empleados'],
             ['get', '/admin/turnos/create'],
