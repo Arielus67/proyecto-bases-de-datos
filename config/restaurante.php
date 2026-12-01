@@ -17,6 +17,8 @@ return [
         'url' => env('SISTEMA_MARCA_URL'),
         // Correo de ventas: los botones «Elegir plan» de la página comercial abren un correo a esta dirección
         'correo' => env('SISTEMA_MARCA_CORREO', 'arqentasystem@gmail.com'),
+        // WhatsApp de ventas (solo dígitos, con código de país); vacío para ocultar el botón
+        'whatsapp' => preg_replace('/\D+/', '', (string) env('SISTEMA_MARCA_WHATSAPP', '50686913917')),
     ],
 
     // Página comercial con los planes en «/» para visitantes sin sesión. En la instalación de un

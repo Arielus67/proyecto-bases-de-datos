@@ -3,6 +3,7 @@
 ## [Sin publicar] — 2026-11-30 · Correcciones de la auditoría comercial
 
 ### Nuevo
+- **Rediseño de la página comercial** («baldosa hidráulica»): piso de baldosas trazado a compás, esquinas rectas y trazo monolineal como el logotipo; elegidor «Arme su equipo» que recomienda el plan según meseros, cajeros y cocina (con usuarios extra e IVA); capturas reales del sistema; precios con moneda e IVA visibles junto al selector; tarjetas más cortas y comparación plegada; plan recomendado primero y barra fija en celulares; WhatsApp de ventas (`SISTEMA_MARCA_WHATSAPP`). Sin cambios en planes ni precios.
 - **Página comercial en «/»** con 3 planes (Esencial, Profesional, Premium), pago mensual o anual (2 meses gratis), usuarios incluidos por rol y usuario extra; comparación y preguntas frecuentes. Precios en `config/planes.php`; se apaga con `PAGINA_COMERCIAL=false`.
 - **Instalación automática en Ubuntu Server 26.04** (`deploy/ubuntu/instalar-servidor.sh`): PHP-FPM, MySQL 8.4 local, Nginx, HTTPS, firewall, fail2ban, cron, permisos mínimos y verificación final; `actualizar.sh` para versiones nuevas. `deploy/windows/asegurar-equipo-local.ps1` para el equipo de desarrollo.
 - **Configuración de la empresa** (Control → Empresa): nombre comercial, razón social, identificación, actividad económica, contacto, dirección, logo, moneda, tasas de IVA y servicio, mensaje del ticket, responsable de datos y retención de bitácora. El nombre y el logo se usan en menú, login, tickets y páginas legales; las tasas, en el cobro.

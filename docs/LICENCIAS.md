@@ -10,7 +10,8 @@ Todos los recursos de terceros se sirven desde el propio servidor (`public/vendo
 | Tailwind CSS (compilado en `public/src/assets/css/theme.css`) | — | MIT | Sí | El aviso está en la cabecera del CSS | Aprobado |
 | Plantilla TailwindAdmin (Codescandy) | `public/src/assets/` (solo `theme.css`, `theme.js` y `theme/app.*.js`) | MIT | Sí | Conservar el aviso: copia en `docs/licencias/TailwindAdmin-LICENSE.txt` | Aprobado. El resto de la plantilla (HTML de demostración, imágenes, zip) se eliminó de `public/` |
 | DM Sans, JetBrains Mono, Cormorant Garamond | `public/vendor/fuentes/` | SIL Open Font License 1.1 | Sí | No se pueden vender las fuentes por separado | Aprobado |
-| Plus Jakarta Sans (página comercial) | `public/vendor/fuentes/` | SIL Open Font License 1.1 | Sí | No se pueden vender las fuentes por separado | Aprobado |
+| Schibsted Grotesk y Martian Mono (página comercial) | `public/vendor/fuentes/` | SIL Open Font License 1.1 | Sí | No se pueden vender las fuentes por separado | Aprobado |
+| Plus Jakarta Sans (en desuso, se conserva registrada) | `public/vendor/fuentes/` | SIL Open Font License 1.1 | Sí | No se pueden vender las fuentes por separado | Aprobado |
 | Trazos de íconos Lucide (página comercial) | `resources/views/inicio/icono.blade.php` | ISC | Sí | Conservar el aviso de licencia | Aprobado |
 | Marca, emblema, logo y favicon (`public/img/marca/`) | — | Propios del proyecto | Sí | — | Aprobado |
 | Ilustraciones de platos (`public/img/productos/predeterminadas/*.svg`) y `producto-sin-imagen.svg` | — | Propias del proyecto | Sí | — | Aprobado |

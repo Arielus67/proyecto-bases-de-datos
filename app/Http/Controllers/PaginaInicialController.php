@@ -31,6 +31,8 @@ class PaginaInicialController extends Controller
             'simbolo' => config('planes.simbolo'),
             'mesesGratis' => (int) config('planes.meses_gratis_anual'),
             'correoVentas' => config('restaurante.marca.correo'),
+            'whatsapp' => config('restaurante.marca.whatsapp'),
+            'iva' => (float) config('planes.iva_porcentaje', 13),
             'marca' => config('restaurante.marca.nombre') ?: 'Arqenta System',
         ]);
     }

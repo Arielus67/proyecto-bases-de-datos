@@ -1,0 +1,158 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T19:00:00Z",
+  "title": "Design System: Arqenta System",
+  "scope": "Solo la página comercial pública «/» (resources/views/inicio/*, public/css/paginas/inicio.css). El panel interno (public/css/sistema/*) queda fuera.",
+  "extensions": {
+    "colorMeta": {
+      "pigmento": { "role": "primary", "displayName": "Pigmento verde azulado", "canonical": "#0b6b60", "tonalRamp": ["#143834", "#1b645c", "#1e9587", "#1bcbb6", "#45e3d1", "#83e2d7", "#bae8e3", "#eaf6f4"] },
+      "pigmento-hondo": { "role": "primary", "displayName": "Pigmento hondo", "canonical": "#07514a", "tonalRamp": ["#143935", "#1a655e", "#1c978b", "#18cdbc", "#42e5d6", "#82e3da", "#b9e9e4", "#eaf6f5"] },
+      "pigmento-vivo": { "role": "primary", "displayName": "Pigmento vivo (logotipo)", "canonical": "#14b8a6", "tonalRamp": ["#143834", "#1c645c", "#1e9487", "#1cc9b6", "#46e2d1", "#84e1d7", "#bae8e3", "#eaf6f4"] },
+      "pigmento-velo": { "role": "primary", "displayName": "Velo de pigmento", "canonical": "#d3e6e1", "tonalRamp": ["#202c29", "#334c46", "#456d63", "#559081", "#79afa1", "#a2c3ba", "#c9d9d5", "#eef2f1"] },
+      "ocre": { "role": "secondary", "displayName": "Ocre de nodo", "canonical": "#b7791f", "tonalRamp": ["#362916", "#5f4620", "#8d6325", "#bf8126", "#d9a14f", "#dcba89", "#e5d5bd", "#f5f1eb"] },
+      "ocre-hondo": { "role": "secondary", "displayName": "Ocre hondo", "canonical": "#8a5a12", "tonalRamp": ["#372a15", "#62471d", "#926521", "#c68320", "#dea349", "#dfbb86", "#e7d5bb", "#f5f1ea"] },
+      "ocre-velo": { "role": "secondary", "displayName": "Velo de ocre", "canonical": "#f1e3c8", "tonalRamp": ["#332a19", "#5a4825", "#85672e", "#b38733", "#cda65a", "#d5bd90", "#e2d6c0", "#f4f1eb"] },
+      "tinta": { "role": "neutral", "displayName": "Tinta del logo", "canonical": "#0f3b3a", "tonalRamp": ["#193333", "#255a59", "#2e8583", "#33b3b0", "#5acdcb", "#90d5d3", "#c0e2e1", "#ebf4f4"] },
+      "tinta-suave": { "role": "neutral", "displayName": "Tinta suave", "canonical": "#3b5654", "tonalRamp": ["#222a2a", "#374847", "#4c6765", "#5f8784", "#82a6a3", "#a8bdbc", "#ccd6d6", "#eef1f1"] },
+      "cemento": { "role": "neutral", "displayName": "Cemento", "canonical": "#dcdfdc", "tonalRamp": ["#252725", "#3e423e", "#565d56", "#6e786e", "#909890", "#b0b5b0", "#d0d2d0", "#eff0ef"] },
+      "cemento-claro": { "role": "neutral", "displayName": "Cemento claro", "canonical": "#eceeec", "tonalRamp": ["#252725", "#3d423d", "#555d55", "#6d796d", "#8f998f", "#afb6af", "#d0d3d0", "#eff0ef"] },
+      "cal": { "role": "neutral", "displayName": "Cal", "canonical": "#f7f8f7", "tonalRamp": ["#252825", "#3d433d", "#545e54", "#6c7a6c", "#8d9a8d", "#afb6af", "#cfd3cf", "#eff0ef"] },
+      "junta": { "role": "neutral", "displayName": "Junta", "canonical": "#bfc4c1", "tonalRamp": ["#252726", "#3e423f", "#565c59", "#6e7772", "#909893", "#b0b5b2", "#d0d2d1", "#eff0f0"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Solo el titular del héroe, máximo 13ch, sobre la placa." },
+      "headline": { "displayName": "Headline", "purpose": "Títulos de sección y del cierre." },
+      "title": { "displayName": "Title", "purpose": "Nombre del plan, paso del recorrido, título del elegidor (1.35–1.75rem)." },
+      "body": { "displayName": "Body", "purpose": "Texto corrido; bajadas a 52–58ch, respuestas a 62ch." },
+      "label": { "displayName": "Label", "purpose": "Botones, navegación, contadores, garantías (600–700)." },
+      "cifra-grande": { "displayName": "Cifra grande", "purpose": "Precio mensual o anual de cada plan." },
+      "cifra": { "displayName": "Cifra", "purpose": "Precios con IVA, valores de contador, cantidades de usuarios, teléfono." }
+    },
+    "strokes": [
+      { "name": "trazo", "value": "1.5px solid var(--tinta)", "purpose": "Trazo estructural de módulos, selector, recorrido y separadores mayores." },
+      { "name": "junta", "value": "1px solid var(--junta)", "purpose": "Juntas internas, bordes de placa, piezas vacías; punteada en listas de usuarios." },
+      { "name": "destacado", "value": "3px solid var(--pigmento)", "purpose": "Solo el plan destacado." }
+    ],
+    "shadows": [
+      { "name": "sombra", "value": "0 1px 0 rgb(15 59 58 / .08), 0 12px 32px -18px rgb(15 59 58 / .45)", "purpose": "Módulo que decide: elegidor «Arme su equipo» y plan destacado." },
+      { "name": "placa-cierre", "value": "0 24px 60px -30px rgb(0 0 0 / .55)", "purpose": "Placa de cal sobre el piso de pigmento hondo del cierre." },
+      { "name": "barra-movil", "value": "0 -10px 30px -20px rgb(15 59 58 / .6)", "purpose": "Barra fija inferior en celulares." }
+    ],
+    "motion": [
+      { "name": "salida", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Curva única para todas las transiciones de estado." },
+      { "name": "estado", "value": "200ms", "purpose": "Botones, selector de periodo, colores de estado." },
+      { "name": "pieza", "value": "280ms + 20ms escalonado por pieza", "purpose": "Llenado de piezas al cambiar un contador." },
+      { "name": "asentar", "value": "450ms, opacidad .2→1 y translateY(6px)→0", "purpose": "Resultado del elegidor y cambio mensual/anual (400ms)." },
+      { "name": "reducido", "value": "prefers-reduced-motion: duración .01ms, sin retrasos", "purpose": "Movimiento reducido obligatorio." }
+    ],
+    "breakpoints": [
+      { "name": "tableta", "value": "1080px" },
+      { "name": "columna", "value": "900px" },
+      { "name": "celular", "value": "720px" }
+    ],
+    "layout": [
+      { "name": "ancho", "value": "1200px", "purpose": "Ancho máximo del contenedor." },
+      { "name": "encabezado", "value": "72px (64px bajo 720px)", "purpose": "Alto del encabezado fijo y margen de desplazamiento." },
+      { "name": "baldosa", "value": "96px (72px en celular)", "purpose": "Tamaño del patrón de piso en héroe y planes." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón pigmento",
+      "kind": "button",
+      "refersTo": "boton-pigmento",
+      "description": "Acción principal: ver planes, elegir el plan destacado, escribir por WhatsApp.",
+      "html": "<a class=\"ds-boton ds-boton--pigmento\" href=\"#\">Ver planes y precios <svg class=\"ds-icono\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
+      "css": ".ds-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 22px; border: 1.5px solid transparent; border-radius: 2px; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1rem; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color .2s cubic-bezier(.16,1,.3,1), color .2s cubic-bezier(.16,1,.3,1), border-color .2s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1); } .ds-boton:active { transform: translateY(1px); } .ds-boton:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; } .ds-icono { width: 1.15em; height: 1.15em; transition: transform .25s cubic-bezier(.16,1,.3,1); } .ds-boton:hover .ds-icono { transform: translateX(3px); } .ds-boton--pigmento { background: #0b6b60; color: #f7f8f7; border-color: #0b6b60; } .ds-boton--pigmento:hover { background: #07514a; border-color: #07514a; }"
+    },
+    {
+      "name": "Botón tinta",
+      "kind": "button",
+      "refersTo": "boton-tinta",
+      "description": "Acción de los planes no destacados.",
+      "html": "<a class=\"ds-boton-tinta\" href=\"#\">Elegir Esencial</a>",
+      "css": ".ds-boton-tinta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border: 1.5px solid #0f3b3a; border-radius: 2px; background: #0f3b3a; color: #f7f8f7; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1rem; text-decoration: none; transition: background-color .2s cubic-bezier(.16,1,.3,1), border-color .2s cubic-bezier(.16,1,.3,1); } .ds-boton-tinta:hover { background: #07514a; border-color: #07514a; } .ds-boton-tinta:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Botón trazo",
+      "kind": "button",
+      "refersTo": "boton-trazo",
+      "description": "Acción secundaria junto a la principal.",
+      "html": "<a class=\"ds-boton-trazo\" href=\"#\">Ver el sistema</a>",
+      "css": ".ds-boton-trazo { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border: 1.5px solid #0f3b3a; border-radius: 2px; background: transparent; color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1rem; text-decoration: none; transition: background-color .2s cubic-bezier(.16,1,.3,1), color .2s cubic-bezier(.16,1,.3,1); } .ds-boton-trazo:hover { background: #0f3b3a; color: #f7f8f7; } .ds-boton-trazo:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Contador con piezas",
+      "kind": "input",
+      "refersTo": "contador-boton",
+      "description": "Contador de personal por rol del elegidor; las piezas se llenan en pigmento (incluido) u ocre (extra).",
+      "html": "<div class=\"ds-contador\"><label class=\"ds-contador__nombre\" for=\"ds-meseros\">Meseros</label><div class=\"ds-contador__control\"><button type=\"button\" class=\"ds-contador__boton\" aria-label=\"Quitar uno\">−</button><input class=\"ds-contador__valor\" id=\"ds-meseros\" type=\"number\" value=\"3\"><button type=\"button\" class=\"ds-contador__boton\" aria-label=\"Agregar uno\">+</button></div><span class=\"ds-piezas\" aria-hidden=\"true\"><i class=\"ds-pieza ds-pieza--llena\"></i><i class=\"ds-pieza ds-pieza--llena\"></i><i class=\"ds-pieza ds-pieza--extra\"></i><i class=\"ds-pieza\"></i><i class=\"ds-pieza\"></i><i class=\"ds-pieza\"></i></span></div>",
+      "css": ".ds-contador { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding-block: 9px; border-block: 1px solid #bfc4c1; background: #f7f8f7; color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-contador__nombre { font-weight: 700; } .ds-contador__control { display: inline-flex; border: 1px solid #0f3b3a; } .ds-contador__boton { width: 44px; height: 44px; border: 0; background: transparent; color: #0f3b3a; font-size: 1.2rem; cursor: pointer; transition: background-color .15s cubic-bezier(.16,1,.3,1), color .15s cubic-bezier(.16,1,.3,1); } .ds-contador__boton:hover { background: #0f3b3a; color: #f7f8f7; } .ds-contador__boton:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; } .ds-contador__valor { width: 52px; border: 0; border-inline: 1px solid #0f3b3a; background: transparent; color: #0f3b3a; font: 600 1.05rem/1 'Martian Mono', ui-monospace, monospace; text-align: center; appearance: textfield; } .ds-contador__valor:focus-visible { outline: 2px solid #0f3b3a; outline-offset: -3px; } .ds-piezas { grid-column: 1 / -1; display: inline-flex; gap: 3px; } .ds-pieza { display: block; width: 14px; height: 14px; border: 1px solid #bfc4c1; background: #f7f8f7; transition: background-color .28s cubic-bezier(.16,1,.3,1); } .ds-pieza--llena { background: #0b6b60; border-color: #0b6b60; } .ds-pieza--extra { background: #b7791f; border-color: #b7791f; }"
+    },
+    {
+      "name": "Selector de periodo",
+      "kind": "chip",
+      "refersTo": "periodo-opcion",
+      "description": "Mensual / Anual contiguos; la opción activa en tinta, ahorro en velo de ocre.",
+      "html": "<fieldset class=\"ds-periodo\"><input type=\"radio\" name=\"ds-p\" id=\"ds-m\" checked><label for=\"ds-m\">Mensual</label><input type=\"radio\" name=\"ds-p\" id=\"ds-a\"><label for=\"ds-a\">Anual <span class=\"ds-ahorro\">2 meses gratis</span></label></fieldset>",
+      "css": ".ds-periodo { display: inline-flex; margin: 0; padding: 0; border: 1.5px solid #0f3b3a; background: #f7f8f7; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; color: #0f3b3a; } .ds-periodo input { position: absolute; opacity: 0; pointer-events: none; } .ds-periodo label { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 20px; font-weight: 700; cursor: pointer; transition: background-color .2s cubic-bezier(.16,1,.3,1), color .2s cubic-bezier(.16,1,.3,1); } .ds-periodo label + input + label { border-left: 1.5px solid #0f3b3a; } .ds-periodo label:hover { background: #eceeec; } .ds-periodo input:checked + label { background: #0f3b3a; color: #f7f8f7; } .ds-periodo input:focus-visible + label { outline: 2px solid #0b6b60; outline-offset: -5px; } .ds-ahorro { padding: 3px 8px; background: #f1e3c8; color: #8a5a12; font-size: .78rem; font-weight: 800; white-space: nowrap; } .ds-periodo input:checked + label .ds-ahorro { background: #b7791f; color: #0f3b3a; }"
+    },
+    {
+      "name": "Navegación del encabezado",
+      "kind": "nav",
+      "refersTo": "navegacion-enlace",
+      "description": "Enlaces de sección con línea de pigmento que crece al pasar el cursor; «Ver planes» siempre visible.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">El sistema</a><a href=\"#\">Planes</a><a href=\"#\">Preguntas</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 32px; padding: 0 24px; min-height: 72px; align-items: center; background: #dcdfdc; border-bottom: 1px solid #bfc4c1; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-nav a { color: #0f3b3a; font-weight: 600; font-size: .975rem; text-decoration: none; padding-block: 12px; background: linear-gradient(#0b6b60, #0b6b60) left bottom / 0 1.5px no-repeat; transition: background-size .3s cubic-bezier(.16,1,.3,1); } .ds-nav a:hover { background-size: 100% 1.5px; } .ds-nav a:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Módulo de plan",
+      "kind": "card",
+      "refersTo": "modulo",
+      "description": "Módulo de cal con trazo de tinta, banda de baldosa como cabecera, nombre, precio en Martian Mono y acción.",
+      "html": "<article class=\"ds-plan\"><svg class=\"ds-banda\" aria-hidden=\"true\"><defs><pattern id=\"ds-b2\" width=\"40\" height=\"40\" patternUnits=\"userSpaceOnUse\"><rect width=\"40\" height=\"40\" fill=\"#f7f8f7\"/><g fill=\"#0b6b60\"><path d=\"M0 0H20A20 20 0 0 1 0 20Z\"/><path d=\"M40 0V20A20 20 0 0 1 20 0Z\"/><path d=\"M40 40H20A20 20 0 0 1 40 20Z\"/><path d=\"M0 40V20A20 20 0 0 1 20 40Z\"/></g><path d=\"M20 11 29 20 20 29 11 20Z\" fill=\"none\" stroke=\"#0b6b60\"/><circle cx=\"20\" cy=\"20\" r=\"3\" fill=\"#b7791f\"/><rect x=\".5\" y=\".5\" width=\"39\" height=\"39\" fill=\"none\" stroke=\"#f7f8f7\"/></pattern></defs><rect width=\"100%\" height=\"100%\" fill=\"url(#ds-b2)\"/></svg><div class=\"ds-plan__cuerpo\"><div class=\"ds-plan__cabeza\"><h3>Profesional</h3><span class=\"ds-insignia\">Recomendado</span></div><p class=\"ds-plan__precio\"><span class=\"ds-monto\">$59</span><span class=\"ds-unidad\">USD/mes<br>+ IVA</span></p><p class=\"ds-plan__nota\">Con IVA: <span class=\"ds-cifra\">$66.67</span></p></div></article>",
+      "css": ".ds-plan { max-width: 360px; background: #f7f8f7; border: 3px solid #0b6b60; box-shadow: 0 1px 0 rgb(15 59 58 / .08), 0 12px 32px -18px rgb(15 59 58 / .45); color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-banda { display: block; width: 100%; height: 62px; border-bottom: 1.5px solid #0b6b60; } .ds-plan__cuerpo { padding: 26px; } .ds-plan__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ds-plan__cabeza h3 { margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.08; } .ds-insignia { padding: 5px 10px; background: #0b6b60; color: #f7f8f7; font-size: .8rem; font-weight: 800; } .ds-plan__precio { display: flex; align-items: flex-end; gap: 12px; margin: 22px 0 0; } .ds-monto { font-family: 'Martian Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 3.4rem; font-weight: 600; line-height: .95; letter-spacing: -.05em; } .ds-unidad { padding-bottom: 4px; font-size: .8rem; font-weight: 700; line-height: 1.25; color: #3b5654; } .ds-plan__nota { margin: 12px 0 0; font-size: .9rem; color: #3b5654; } .ds-cifra { font-family: 'Martian Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; font-size: .85rem; color: #0f3b3a; }"
+    },
+    {
+      "name": "Placa sobre el piso",
+      "kind": "card",
+      "refersTo": "placa",
+      "description": "Placa de cemento claro con junta, sobre el patrón de baldosa trazada; aloja titulares.",
+      "html": "<div class=\"ds-piso\"><div class=\"ds-placa\"><h2>Planes con su personal incluido</h2><p>Cada plan trae las cuentas de su equipo por rol.</p></div></div>",
+      "css": ".ds-piso { padding: 48px 24px; background-color: #dcdfdc; background-image: linear-gradient(#bfc4c1 1px, transparent 1px), linear-gradient(90deg, #bfc4c1 1px, transparent 1px); background-size: 96px 96px; } .ds-placa { max-width: 46rem; padding: 36px; background: #eceeec; border: 1px solid #bfc4c1; color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-placa h2 { margin: 0; font-size: 3.25rem; font-weight: 800; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; } .ds-placa p { margin: 14px 0 0; color: #3b5654; font-size: 1.125rem; max-width: 58ch; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El piso de baldosa trazado a compás",
+    "overview": "La página es un piso de baldosa hidráulica dibujado como plano técnico: cemento claro con juntas finas, módulos cuadrados de esquina recta y pigmento verde azulado profundo que cubre bandas y módulos completos. Cada plan es un módulo y su personal llena las piezas; el visitante arma su equipo por rol y ve qué plan le alcanza, en USD y con IVA. El tono es técnico y preciso, como el logotipo monolineal de la marca: trazos de grosor único, terminaciones cuadradas, un nodo en el centro.\n\nLa densidad es de ficha técnica, no de folleto: titulares pesados y apretados sobre placas de cemento, cifras en monoespaciada tabular, listas con rombos pequeños en vez de íconos decorativos. La profundidad es casi nula; el orden lo dan los trazos (1,5 px de tinta) y las juntas (1 px), no las sombras. La firma interactiva es que las piezas se llenan al sumar personal, tanto en el elegidor «Arme su equipo» como en cada plan.\n\nRechaza el héroe SaaS con vidrio, manchas de color y filas de tarjetas iguales con íconos.",
+    "keyCharacteristics": [
+      "Fondo de cemento con patrón de baldosa trazada (96 px) de borde a borde en héroe y planes.",
+      "Esquinas rectas; el único redondeo es el de 2 px de los botones.",
+      "Pigmento en superficies enteras (bandas, resultado, botón principal), nunca en degradados.",
+      "Ocre solo como señal: el nodo de la baldosa, el usuario extra y el ahorro anual.",
+      "Schibsted Grotesk pesada para palabras; Martian Mono para toda cifra."
+    ],
+    "rules": [
+      { "name": "The Pigmento Entero Rule", "body": "El pigmento se aplica como superficie completa o como trazo; nunca en degradado, mancha, brillo ni transparencia decorativa.", "section": "colors" },
+      { "name": "The Ocre Escaso Rule", "body": "El ocre solo marca el nodo y lo que se suma por encima del plan (usuario extra, ahorro). Si el ocre aparece en un botón o un titular, sobra.", "section": "colors" },
+      { "name": "The Cifra Medida Rule", "body": "Toda cifra que el comprador compara (precio, IVA, cantidad de usuarios, contador) va en Martian Mono con números tabulares. Las palabras nunca van en mono.", "section": "typography" },
+      { "name": "The Titular Apretado Rule", "body": "Los titulares usan peso 800 con tracking negativo y text-wrap: balance; no hay titulares en peso regular ni en mayúsculas sostenidas.", "section": "typography" },
+      { "name": "The Trazo Antes Que Sombra Rule", "body": "Un módulo se separa del piso con 1,5 px de tinta; la sombra --sombra se reserva para el módulo que decide (elegidor y plan destacado).", "section": "elevation" }
+    ],
+    "dos": [
+      "Do construir cada superficie nueva como placa (cemento claro) o módulo (cal con trazo de 1,5 px en tinta) sobre el piso de cemento.",
+      "Do escribir toda cifra comparable en Martian Mono tabular y mostrar USD e IVA junto al precio.",
+      "Do usar las piezas (pigmento = incluido, ocre = extra) cuando se cuente personal por rol.",
+      "Do coronar módulos importantes con la banda de baldosa, subiendo de nivel con la jerarquía.",
+      "Do mantener objetivos táctiles de 44 px como mínimo y el foco de 2 px en tinta.",
+      "Do usar la curva --salida (cubic-bezier(.16, 1, .3, 1)) para transiciones y respetar prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't usar vidrio, manchas difusas, brillos ni degradados de fondo; el degradado de marca vive solo en el logotipo.",
+      "Don't armar filas de tarjetas iguales con un ícono encima de cada título.",
+      "Don't redondear esquinas de placas, módulos o piezas; solo los botones llevan 2 px.",
+      "Don't usar ocre para acciones, titulares o el plan recomendado.",
+      "Don't reutilizar tokens ni fuentes del panel interno (public/css/sistema/*) en la página comercial, ni viceversa."
+    ]
+  }
+}

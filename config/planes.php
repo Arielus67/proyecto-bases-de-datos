@@ -29,6 +29,8 @@ return [
     'moneda' => 'USD',
     'simbolo' => '$',
     'meses_gratis_anual' => 2,
+    // IVA de Costa Rica que se suma a los precios (solo para mostrar el total al cliente)
+    'iva_porcentaje' => 13,
 
     'roles' => [
         'administrador' => ['nombre' => 'Administrador', 'plural' => 'Administradores', 'icono' => 'escudo'],

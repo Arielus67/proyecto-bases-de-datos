@@ -98,4 +98,18 @@ class PaginaInicialTest extends TestCase
             ->assertSee('mailto:ventas@ejemplo.test?subject=', false)
             ->assertSee(rawurlencode('plan Profesional (anual)'), false);
     }
+    public function test_la_pagina_ofrece_whatsapp_y_el_elegidor_de_equipo(): void
+    {
+        config(['restaurante.pagina_comercial' => true, 'restaurante.marca.whatsapp' => '50688887777']);
+
+        $this->get('/')->assertOk()
+            ->assertSee('https://wa.me/50688887777?text=', false)
+            ->assertSee('Arme su equipo')
+            ->assertSee('data-planes=', false)
+            ->assertSee('img/sistema/cocina.webp', false)
+            ->assertSee('Precios en dólares (USD)');
+
+        config(['restaurante.marca.whatsapp' => '']);
+        $this->get('/')->assertOk()->assertDontSee('wa.me', false);
+    }
 }
