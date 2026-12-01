@@ -16,7 +16,7 @@ return [
         'nombre' => env('SISTEMA_MARCA', 'Arqenta System'),
         'url' => env('SISTEMA_MARCA_URL'),
         // Correo de ventas: los botones «Elegir plan» de la página comercial abren un correo a esta dirección
-        'correo' => env('SISTEMA_MARCA_CORREO'),
+        'correo' => env('SISTEMA_MARCA_CORREO', 'arqentasystem@gmail.com'),
     ],
 
     // Página comercial con los planes en «/» para visitantes sin sesión. En la instalación de un

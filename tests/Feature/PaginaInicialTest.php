@@ -42,7 +42,9 @@ class PaginaInicialTest extends TestCase
         $respuesta->assertSee('Mensual')->assertSee('Anual')
             ->assertSee('Meseros')->assertSee('Cajeros')->assertSee('Cocina')
             ->assertSee('Usuario extra, cualquier rol')
-            ->assertSee(route('login'), false);
+            ->assertSee(route('login'), false)
+            ->assertSee('img/marca/arqenta-system-logo.svg', false)
+            ->assertSee('mailto:arqentasystem@gmail.com', false);
     }
 
     public function test_el_plan_anual_siempre_es_mas_barato_y_los_planes_crecen_en_usuarios(): void

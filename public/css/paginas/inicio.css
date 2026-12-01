@@ -2,13 +2,13 @@
    Página comercial de Arqenta System (planes y precios)
    Sistema de diseño generado con la skill ui-ux-pro-max:
    patrón «Pricing-Focused Landing», estilo Glassmorphism (modo claro),
-   azul de confianza + naranja para el llamado a la acción, Plus Jakarta Sans.
+   colores de la marca (verde azulado del logo) + naranja para el llamado a la acción, Plus Jakarta Sans.
    El naranja se oscureció a #C2410C para que el texto blanco cumpla 4.5:1.
    ============================================================================= */
 
 .comercial {
-    --color-primario: #2563eb;
-    --color-primario-hover: #1d4ed8;
+    --color-primario: #0f766e;
+    --color-primario-hover: #115e59;
     --color-sobre-primario: #ffffff;
     --color-acento: #c2410c;
     --color-acento-hover: #9a3412;
@@ -17,11 +17,11 @@
     --color-texto: #1e293b;
     --color-titulo: #0f172a;
     --color-tarjeta: #ffffff;
-    --color-suave: #e9eff8;
+    --color-suave: #e6f4f1;
     --color-texto-suave: #475569;
     --color-borde: #e2e8f0;
     --color-exito: #15803d;
-    --color-anillo: #2563eb;
+    --color-anillo: #0f766e;
 
     --vidrio-fondo: rgba(255, 255, 255, 0.74);
     --vidrio-borde: rgba(255, 255, 255, 0.65);
@@ -31,7 +31,7 @@
     --radio: 16px;
     --radio-grande: 24px;
     --sombra: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
-    --sombra-alta: 0 2px 4px rgba(15, 23, 42, 0.06), 0 20px 48px rgba(37, 99, 235, 0.16);
+    --sombra-alta: 0 2px 4px rgba(15, 23, 42, 0.06), 0 20px 48px rgba(15, 118, 110, 0.16);
 
     --fuente: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --transicion: 200ms cubic-bezier(0.2, 0, 0, 1);
@@ -253,21 +253,17 @@ html {
     letter-spacing: -0.01em;
 }
 
-.logo__emblema {
-    width: 34px;
+.logo__imagen {
+    display: block;
+    width: auto;
+    height: 46px;
+}
+
+.pie__logo {
+    display: block;
+    width: auto;
     height: 34px;
-}
-
-.logo__emblema rect {
-    fill: var(--color-primario);
-}
-
-.logo__emblema path {
-    fill: none;
-    stroke: #fff;
-    stroke-width: 2.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    margin-bottom: 6px;
 }
 
 .navegacion {
@@ -311,9 +307,9 @@ html {
     inset: 0;
     z-index: -1;
     background:
-        radial-gradient(40rem 28rem at 85% 10%, rgba(59, 130, 246, 0.28), transparent 70%),
+        radial-gradient(40rem 28rem at 85% 10%, rgba(20, 184, 166, 0.26), transparent 70%),
         radial-gradient(30rem 22rem at 70% 85%, rgba(234, 88, 12, 0.16), transparent 70%),
-        radial-gradient(36rem 26rem at 0% 0%, rgba(147, 197, 253, 0.35), transparent 70%),
+        radial-gradient(36rem 26rem at 0% 0%, rgba(14, 159, 110, 0.18), transparent 70%),
         var(--color-fondo);
 }
 
@@ -417,7 +413,7 @@ html {
 
 .punto--azul {
     background: var(--color-primario);
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.18);
 }
 
 .tarjeta-demo__lista li {
@@ -486,7 +482,7 @@ html {
 }
 
 .tarjeta-demo--caja .icono {
-    background: #dbeafe;
+    background: #ccfbf1;
     color: var(--color-primario-hover);
 }
 
@@ -496,7 +492,7 @@ html {
 }
 
 .seccion--suave {
-    background: linear-gradient(180deg, #eef3fb 0%, var(--color-fondo) 100%);
+    background: linear-gradient(180deg, #eaf6f3 0%, var(--color-fondo) 100%);
 }
 
 .seccion__cabecera {
@@ -534,7 +530,7 @@ html {
 }
 
 .funcion:hover {
-    border-color: #bfdbfe;
+    border-color: #99f6e4;
     box-shadow: var(--sombra-alta);
 }
 
@@ -545,7 +541,7 @@ html {
     height: 48px;
     margin-bottom: 18px;
     border-radius: 14px;
-    background: #dbeafe;
+    background: #ccfbf1;
     color: var(--color-primario-hover);
 }
 
@@ -889,7 +885,7 @@ html {
 }
 
 .comparacion .columna-destacada {
-    background: rgba(37, 99, 235, 0.06);
+    background: rgba(15, 118, 110, 0.07);
 }
 
 .comparacion thead .columna-destacada {
@@ -925,7 +921,7 @@ html {
 }
 
 .pregunta[open] {
-    border-color: #bfdbfe;
+    border-color: #99f6e4;
     box-shadow: var(--sombra);
 }
 
@@ -965,9 +961,9 @@ html {
     padding: 64px 40px;
     border-radius: 28px;
     background:
-        radial-gradient(30rem 20rem at 100% 0%, rgba(96, 165, 250, 0.45), transparent 70%),
-        linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
-    color: #e0e7ff;
+        radial-gradient(30rem 20rem at 100% 0%, rgba(20, 184, 166, 0.45), transparent 70%),
+        linear-gradient(135deg, #134e4a 0%, #0f766e 100%);
+    color: #ccfbf1;
     text-align: center;
 }
 

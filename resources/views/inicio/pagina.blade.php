@@ -16,10 +16,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#2563EB">
+    <meta name="theme-color" content="#0F766E">
     <meta name="description" content="{{ $marca }}: sistema para restaurantes con pedidos por mesa, pantalla de cocina, caja, inventario y reportes. Planes mensuales y anuales desde {{ $simbolo }}{{ $precio($minimo) }} al mes.">
     <title>{{ $marca }} · Sistema para restaurantes</title>
-    <link rel="icon" href="{{ asset('img/marca/favicon.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('img/marca/arqenta-favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('vendor/fuentes/fuentes.css') }}?v={{ @filemtime(public_path('vendor/fuentes/fuentes.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/paginas/inicio.css') }}?v={{ @filemtime(public_path('css/paginas/inicio.css')) }}">
     <script src="{{ asset('js/paginas/inicio.js') }}?v={{ @filemtime(public_path('js/paginas/inicio.js')) }}" defer></script>
@@ -32,11 +32,7 @@
     <header class="encabezado">
         <div class="contenedor encabezado__fila">
             <a class="logo" href="{{ route('inicio') }}" aria-label="{{ $marca }}, inicio">
-                <svg class="logo__emblema" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                    <rect width="32" height="32" rx="9" />
-                    <path d="M9 23 16 8l7 15M11.8 17.5h8.4" />
-                </svg>
-                <span class="logo__texto">{{ $marca }}</span>
+                <img class="logo__imagen" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="" width="137" height="46">
             </a>
 
             <nav class="navegacion" aria-label="Secciones">
@@ -318,7 +314,10 @@
     {{-- ============================================================ Pie --}}
     <footer class="pie">
         <div class="contenedor pie__fila">
-            <p>© {{ now()->year }} {{ $marca }}</p>
+            <div>
+                <img class="pie__logo" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="{{ $marca }}" width="101" height="34" loading="lazy">
+                <p>© {{ now()->year }} {{ $marca }}@if ($correoVentas) · <a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a>@endif</p>
+            </div>
             <nav aria-label="Legal">
                 <a href="{{ route('legal.terminos') }}">Términos y condiciones</a>
                 <a href="{{ route('legal.privacidad') }}">Privacidad</a>
