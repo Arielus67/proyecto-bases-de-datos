@@ -8,6 +8,23 @@
         info: 'ti-info-circle'
     };
 
+    // Red de seguridad: ningún script (propio ni de terceros, como Preline) puede abrir los
+    // diálogos nativos del navegador. alert se muestra como aviso propio; confirm y prompt son
+    // síncronos y no se pueden imitar, así que se cancelan (la acción no se ejecuta) y se avisa.
+    // Para confirmar, el sistema usa data-confirm o Restaurante.confirmar().
+    window.alert = function (mensaje) {
+        Restaurante.notificar(String(mensaje ?? ''), 'info');
+    };
+    window.confirm = function (mensaje) {
+        console.warn('Confirmación nativa bloqueada; use Restaurante.confirmar', mensaje);
+        Restaurante.notificar('Esta acción necesita confirmación y no se pudo mostrar. Intente de nuevo desde el botón del sistema.', 'aviso');
+        return false;
+    };
+    window.prompt = function (mensaje) {
+        console.warn('Cuadro de texto nativo bloqueado:', mensaje);
+        return null;
+    };
+
     Restaurante.datos = function (id) {
         const nodo = document.getElementById(id);
         if (!nodo) return {};

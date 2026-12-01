@@ -45,6 +45,15 @@ class MensajesPropiosTest extends TestCase
         }
     }
 
+    public function test_app_js_reemplaza_los_dialogos_nativos_incluso_de_librerias_de_terceros(): void
+    {
+        $app = file_get_contents(public_path('js/sistema/app.js'));
+
+        foreach (['alert', 'confirm', 'prompt'] as $dialogo) {
+            $this->assertStringContainsString("window.{$dialogo} = function", $app, "app.js debe interceptar {$dialogo}");
+        }
+    }
+
     public function test_las_pantallas_con_formularios_cargan_la_validacion_propia(): void
     {
         $this->get(route('login'))->assertOk()->assertSee('js/sistema/validacion.js', false);
