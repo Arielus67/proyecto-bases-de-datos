@@ -6,7 +6,7 @@ Instalación de **un restaurante** en un servidor propio (Windows o Linux) con M
 
 | Componente | Versión | Notas |
 |---|---|---|
-| PHP | **8.3 o 8.4** (8.2 deja de recibir parches de seguridad el 31/12/2026) | Extensiones: `pdo_mysql`, `mbstring`, `openssl`, `gd` (fotos y logo), `intl`, `fileinfo` |
+| PHP | **8.6** (mínimo 8.4; 8.2 y 8.3 ya no sirven) | Extensiones: `pdo_mysql`, `mbstring`, `openssl`, `gd` (fotos y logo), `intl`, `fileinfo` |
 | MySQL | 8.4 LTS | `mysqldump` y `mysql` disponibles (ruta en `MYSQL_BIN_PATH`) |
 | Servidor web | IIS, Apache o Nginx + PHP-FPM | La raíz del sitio debe ser la carpeta `public/` |
 | Composer | 2.x | Solo para instalar dependencias |

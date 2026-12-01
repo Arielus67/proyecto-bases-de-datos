@@ -35,6 +35,7 @@
 - En producción, `APP_DEBUG=true` se ignora y se registra.
 
 ### Cambios
+- **PHP 8.6 y Laravel 13** (13.44, PHPUnit 12, Symfony 8.x): sin avisos de obsolescencia; mínimo PHP 8.4. `config/database.php` usa `Pdo\Mysql::ATTR_SSL_CA` en PHP 8.5+.
 - El ticket se identifica como **comprobante interno** y muestra los datos fiscales de la empresa.
 - El cobro toma el IVA y el servicio de la configuración de la empresa.
 - Logs diarios (`LOG_STACK=daily`).

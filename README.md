@@ -6,7 +6,7 @@
 
 ## 2. Descripción general
 
-Aplicación web hecha en Laravel 12 sobre una sola base de datos **MySQL 8** (`RestauranteDB`): mesas, menú, inventario, recetas, pedidos, cola de cocina, facturas, pagos, turnos de caja, roles y permisos, auditoría, alertas de inventario, bitácora de eventos, tiempos de cocina, respaldos y sesiones activas. Las reglas de negocio importantes viven en procedimientos almacenados y triggers.
+Aplicación web hecha en Laravel 13 sobre una sola base de datos **MySQL 8** (`RestauranteDB`): mesas, menú, inventario, recetas, pedidos, cola de cocina, facturas, pagos, turnos de caja, roles y permisos, auditoría, alertas de inventario, bitácora de eventos, tiempos de cocina, respaldos y sesiones activas. Las reglas de negocio importantes viven en procedimientos almacenados y triggers.
 
 La llave con la que se cifran las cédulas de los clientes se guarda aparte, en el esquema `RestauranteDB_seguridad`, para que no viaje dentro de los respaldos.
 
@@ -22,14 +22,14 @@ Que el salón, la cocina y la caja trabajen sobre la misma información sin erro
 
 | Capa | Tecnología |
 |---|---|
-| Servidor web | PHP 8.2 o superior, Laravel 12 |
+| Servidor web | PHP 8.4 o superior (recomendado 8.6), Laravel 13 |
 | Base de datos | MySQL 8.0 o superior (probado con 8.4) |
 | Interfaz | Plantilla MaterialM (Tailwind CSS), Tabler Icons, Chart.js |
 | Pruebas | PHPUnit 11 (`php artisan test`) y un kit de pruebas para MySQL (`php artisan restaurante:pruebas-mysql`) |
 
 ## 5. Requisitos para ejecutarlo
 
-- PHP 8.2 o superior con las extensiones `pdo_mysql`, `openssl`, `mbstring` y `fileinfo` (XAMPP ya las trae).
+- PHP 8.4 o superior (recomendado **8.6**) con las extensiones `pdo_mysql`, `openssl`, `mbstring`, `fileinfo`, `gd`, `intl` y `sodium`. El PHP 8.2 de XAMPP ya no sirve: en Windows se usa `C:\php\8.6\php.exe` (ver `docs/DESPLIEGUE.md`).
 - Composer 2.
 - MySQL 8.0 o superior con una cuenta que pueda crear bases de datos (para instalar) y las herramientas `mysql` y `mysqldump` (vienen con MySQL Server; se usan para respaldar y restaurar).
 - Un cliente para ejecutar los scripts: la consola `mysql` o MySQL Workbench. El cliente de MariaDB que trae XAMPP no sirve con MySQL 8.4 (no tiene el método de autenticación `caching_sha2_password`).
