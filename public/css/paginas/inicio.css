@@ -1582,6 +1582,10 @@ h1, h2, h3 {
     font-size: .875rem;
 }
 
+.aviso[hidden] {
+    display: none;
+}
+
 .aviso .icono {
     margin-top: .15em;
 }
@@ -1644,6 +1648,80 @@ h1, h2, h3 {
     border: 1px solid var(--borde);
     border-radius: var(--radio-grande);
     box-shadow: var(--sombra);
+}
+
+/* Página de pago con el formulario de ONVO */
+.pago-onvo {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.pago-onvo__resumen,
+.pago-onvo__tarjeta {
+    padding: clamp(24px, 4vw, 40px);
+}
+
+.pago-onvo__resumen {
+    background: var(--niebla);
+    border-right: 1px solid var(--borde);
+}
+
+.pago-onvo h2 {
+    margin-bottom: 16px;
+    font-size: 1.125rem;
+    letter-spacing: -.01em;
+}
+
+.pago-onvo__comprobante {
+    margin: 20px 0 16px;
+    color: var(--tinta-suave);
+    font-size: .9375rem;
+}
+
+.pago-onvo__tarjeta .aviso {
+    margin-bottom: 16px;
+}
+
+.pago-onvo__formulario {
+    min-height: 420px;
+}
+
+.pago-onvo__formulario iframe {
+    display: block;
+    width: 100%;
+}
+
+.pago-onvo__cargando {
+    padding: 48px 0;
+    color: var(--tinta-suave);
+    text-align: center;
+}
+
+.pago-onvo__seguridad {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin-top: 16px;
+    color: var(--tinta-suave);
+    font-size: .875rem;
+}
+
+.pago-onvo__seguridad .icono {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+}
+
+@media (max-width: 860px) {
+    .pago-onvo {
+        grid-template-columns: 1fr;
+    }
+
+    .pago-onvo__resumen {
+        border-right: 0;
+        border-bottom: 1px solid var(--borde);
+    }
 }
 
 .resultado-pago {

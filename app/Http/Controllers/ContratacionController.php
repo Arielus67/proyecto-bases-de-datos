@@ -24,10 +24,10 @@ use Throwable;
  *
  * 1. La ventana de pago (o la página /contratar sin JavaScript) envía plan, periodo, usuarios extra
  *    y los datos del restaurante. El monto se calcula aquí con config/planes.php.
- * 2. Se guarda la contratación PENDIENTE, se crea una sesión de cobro en ONVO y se redirige a su
- *    formulario seguro.
- * 3. ONVO devuelve al visitante a /contratar/retorno (o avisa por webhook); el resultado se confirma
- *    consultando la sesión en ONVO desde el servidor, nunca con los parámetros del retorno.
+ * 2. Se guarda la contratación PENDIENTE, se crea el cobro en ONVO y se muestra su formulario de
+ *    tarjeta en /contratar/pagar/{orden}.
+ * 3. Al terminar, el formulario lleva a /contratar/retorno (y ONVO avisa por webhook); el resultado
+ *    se confirma consultando el cobro en ONVO desde el servidor, nunca con lo que diga el navegador.
  */
 class ContratacionController extends Controller
 {
@@ -137,32 +137,67 @@ class ContratacionController extends Controller
             return redirect()->route('contratar.simulador', $orden);
         }
 
-        $plan = PaginaInicialController::planes()[$cotizacion->clave]['nombre'] ?? $cotizacion->clave;
-        $extras = $cotizacion->usuariosExtra > 0 ? ' + ' . $cotizacion->usuariosExtra . ' ' . ($cotizacion->usuariosExtra === 1 ? 'usuario extra' : 'usuarios extra') : '';
-
         try {
-            $sesion = Onvo::crearSesion([
-                'total' => $cotizacion->total,
-                'moneda' => $cotizacion->moneda,
-                'descripcion' => self::datosVentana()['marca'] . ": plan {$plan} ({$cotizacion->periodo}){$extras}, IVA incluido. Orden {$orden}",
-                'correo' => $contratacion->correo,
-                'orden' => $orden,
-                'retorno' => route('contratar.retorno', ['order' => $orden]),
-                'cancelado' => route('contratar.retorno', ['order' => $orden, 'cancelado' => 1]),
-            ]);
+            $this->crearCobro($contratacion);
         } catch (Throwable $e) {
-            Log::error('ONVO: no se pudo abrir el formulario de pago', ['orden' => $orden, 'error' => $e->getMessage()]);
+            Log::error('ONVO: no se pudo crear el cobro', ['orden' => $orden, 'error' => $e->getMessage()]);
 
             return back()->withInput()->with('pago_error', 'No pudimos abrir el formulario de pago en este momento. Intente de nuevo en unos minutos o escríbanos y le ayudamos.');
         }
 
-        $contratacion->update(['sesion_pasarela' => $sesion['id']]);
-        $url = $sesion['url'];
-
-        return redirect()->away($url);
+        return redirect()->route('contratar.pagar', $orden);
     }
 
-    /** ONVO devuelve aquí al visitante (pagó o canceló); el resultado se confirma consultando la sesión. */
+    /** Página con el formulario de tarjeta de ONVO para la orden. */
+    public function pagar(Request $request, string $orden)
+    {
+        abort_unless(Onvo::configurado(), 404);
+        abort_unless(in_array($orden, (array) $request->session()->get('contrataciones', []), true), 404);
+
+        $contratacion = Contratacion::where('numero_orden', $orden)->firstOrFail();
+        if ($contratacion->estado !== Contratacion::PENDIENTE) {
+            return redirect()->route('contratar.resultado', $orden);
+        }
+
+        if (! $contratacion->sesion_pasarela) {
+            try {
+                $this->crearCobro($contratacion);
+            } catch (Throwable $e) {
+                Log::error('ONVO: no se pudo crear el cobro', ['orden' => $orden, 'error' => $e->getMessage()]);
+                abort(503);
+            }
+        }
+
+        // El formulario de ONVO vive en un iframe de sdk.onvopay.com y pone estilos en línea en esta
+        // página: solo aquí se permiten su script, su iframe y esos estilos (los scripts siguen estrictos)
+        return response()->view('contratar.pagar', self::datosVentana() + [
+            'contratacion' => $contratacion,
+            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+            'llavePublica' => Onvo::llavePublica(),
+            'sdk' => Onvo::SDK,
+        ])->withHeaders([
+            'Content-Security-Policy' => \App\Http\Middleware\CabecerasSeguridad::politica(pagoOnvo: true),
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(self "https://sdk.onvopay.com")',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    private function crearCobro(Contratacion $contratacion): void
+    {
+        $plan = PaginaInicialController::planes()[$contratacion->plan]['nombre'] ?? $contratacion->plan;
+        $extras = $contratacion->usuarios_extra > 0 ? ' + ' . $contratacion->usuarios_extra . ' ' . ($contratacion->usuarios_extra === 1 ? 'usuario extra' : 'usuarios extra') : '';
+
+        $intento = Onvo::crearIntento(
+            (float) $contratacion->total,
+            $contratacion->moneda,
+            self::datosVentana()['marca'] . ": plan {$plan} ({$contratacion->periodo}){$extras}, IVA incluido. Orden {$contratacion->numero_orden}",
+        );
+
+        $contratacion->update(['sesion_pasarela' => $intento]);
+    }
+
+
+    /** El formulario de ONVO trae aquí al visitante al terminar; el resultado se confirma consultando el cobro. */
     public function retorno(Request $request): RedirectResponse
     {
         $orden = (string) $request->query('order', '');
@@ -261,9 +296,9 @@ class ContratacionController extends Controller
                 if (! $contratacion->sesion_pasarela) {
                     return;
                 }
-                $resultado = Onvo::consultar($contratacion->sesion_pasarela, $request->boolean('cancelado'));
+                $resultado = Onvo::consultar($contratacion->sesion_pasarela);
             } catch (Throwable $e) {
-                Log::error('ONVO: no se pudo consultar la sesión', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+                Log::error('ONVO: no se pudo consultar el cobro', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
 
                 return; // Queda PENDIENTE; la página de resultado lo explica
             }

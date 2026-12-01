@@ -22,21 +22,7 @@ class CabecerasSeguridad
         $respuesta = $next($request);
 
         $cabeceras = [
-            'Content-Security-Policy' => implode('; ', [
-                "default-src 'self'",
-                "script-src 'self'",
-                "style-src 'self'",
-                "img-src 'self' data: blob:",
-                "font-src 'self' data:",
-                "connect-src 'self'",
-                "form-action 'self' https://*.onvopay.com",
-                "frame-ancestors 'none'",
-                "base-uri 'self'",
-                "object-src 'none'",
-                "frame-src 'none'",
-                "worker-src 'self'",
-                "manifest-src 'self'",
-            ]),
+            'Content-Security-Policy' => self::politica(),
             'X-Frame-Options' => 'DENY',
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'same-origin',
@@ -57,5 +43,31 @@ class CabecerasSeguridad
         $respuesta->headers->remove('X-Powered-By');
 
         return $respuesta;
+    }
+
+    /**
+     * Política de contenido. Con $pagoOnvo (solo la página de pago) se permite el formulario de
+     * ONVO: su script y su iframe de sdk.onvopay.com, y los estilos en línea que ese script pone
+     * en la página. Los scripts siguen limitados a este servidor y a ONVO.
+     */
+    public static function politica(bool $pagoOnvo = false): string
+    {
+        $onvo = $pagoOnvo ? ' https://sdk.onvopay.com' : '';
+
+        return implode('; ', [
+            "default-src 'self'",
+            "script-src 'self'" . $onvo,
+            "style-src 'self'" . ($pagoOnvo ? " 'unsafe-inline'" : ''),
+            "img-src 'self' data: blob:",
+            "font-src 'self' data:",
+            "connect-src 'self'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+            "base-uri 'self'",
+            "object-src 'none'",
+            'frame-src ' . ($pagoOnvo ? 'https://sdk.onvopay.com' : "'none'"),
+            "worker-src 'self'",
+            "manifest-src 'self'",
+        ]);
     }
 }

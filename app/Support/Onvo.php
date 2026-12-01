@@ -10,19 +10,29 @@ use RuntimeException;
 /**
  * Cliente mínimo de la API de ONVO Pay (https://docs.onvopay.com).
  *
- * - POST /v1/checkout/sessions/one-time-link: crea una sesión de cobro y devuelve la URL del
- *   formulario alojado por ONVO; el número de tarjeta se escribe allí y nunca pasa por este servidor.
- * - GET /v1/checkout/sessions/{id} y GET /v1/payment-intents/{id}: estado real del cobro. El
- *   retorno del navegador y los webhooks solo avisan; el resultado se decide con esta consulta.
+ * - POST /v1/payment-intents: el servidor crea el cobro con el monto calculado aquí.
+ * - El formulario de ONVO (SDK https://sdk.onvopay.com/sdk.js, dentro de un iframe de ONVO) se
+ *   muestra en nuestra página con la llave pública y el id del cobro; el número de tarjeta se
+ *   escribe allí y nunca pasa por este servidor.
+ * - GET /v1/payment-intents/{id}: estado real del cobro. El aviso del formulario, el retorno y los
+ *   webhooks solo dicen qué revisar; el resultado se decide con esta consulta.
  *
- * Los montos van en la unidad menor de la moneda (centavos de dólar). La llave secreta decide el
- * modo: onvo_test_secret_key_… cobra con tarjetas de prueba, onvo_live_secret_key_… cobra de verdad.
+ * Los montos van en la unidad menor de la moneda (centavos de dólar). Las llaves deciden el modo:
+ * onvo_test_… cobra con tarjetas de prueba, onvo_live_… cobra de verdad.
  */
 class Onvo
 {
+    public const SDK = 'https://sdk.onvopay.com/sdk.js';
+
     public static function configurado(): bool
     {
-        return str_starts_with((string) config('services.onvo.secret_key'), 'onvo_');
+        return str_starts_with((string) config('services.onvo.secret_key'), 'onvo_')
+            && str_starts_with((string) config('services.onvo.public_key'), 'onvo_');
+    }
+
+    public static function llavePublica(): string
+    {
+        return (string) config('services.onvo.public_key');
     }
 
     /**
@@ -47,79 +57,56 @@ class Onvo
         return (int) round($monto * 100);
     }
 
-    /**
-     * Crea la sesión de cobro.
-     *
-     * @return array{id: string, url: string}
-     */
-    public static function crearSesion(array $datos): array
+    /** Crea el cobro y devuelve su id. */
+    public static function crearIntento(float $total, string $moneda, string $descripcion): string
     {
-        $respuesta = self::cliente()->post('checkout/sessions/one-time-link', [
-            'lineItems' => [[
-                'quantity' => 1,
-                'unitAmount' => self::centavos($datos['total']),
-                'currency' => $datos['moneda'],
-                'description' => $datos['descripcion'],
-            ]],
-            'customerEmail' => $datos['correo'],
-            'redirectUrl' => $datos['retorno'],
-            'cancelUrl' => $datos['cancelado'],
-            'metadata' => ['orden' => $datos['orden']],
+        $respuesta = self::cliente()->post('payment-intents', [
+            'amount' => self::centavos($total),
+            'currency' => $moneda,
+            'description' => $descripcion,
         ]);
 
         $id = $respuesta->json('id');
-        $url = $respuesta->json('url');
-
-        if (! $respuesta->successful() || ! is_string($id) || $id === '' || ! is_string($url) || ! str_starts_with($url, 'https://')) {
-            throw new RuntimeException('ONVO no generó el formulario de pago (' . $respuesta->status() . '): ' . self::mensaje($respuesta->json()));
+        if (! $respuesta->successful() || ! is_string($id) || $id === '') {
+            throw new RuntimeException('ONVO no creó el cobro (' . $respuesta->status() . '): ' . self::mensaje($respuesta->json()));
         }
 
-        return ['id' => $id, 'url' => $url];
+        return $id;
     }
 
     /**
-     * Resultado de la sesión según ONVO, o null si todavía no hay resultado (el cliente no ha pagado).
+     * Resultado del cobro según ONVO, o null si todavía no hay uno definitivo
+     * (sin pagar, o un intento fallido que el cliente puede repetir).
      *
      * @return array{aprobada: bool, auth: ?string, id: ?string, last: ?string, amount: ?string, currency: ?string, response: ?string, environment: ?string}|null
      */
-    public static function consultar(string $sesion, bool $cancelada = false): ?array
+    public static function consultar(string $intento): ?array
     {
-        $respuesta = self::cliente()->get('checkout/sessions/' . rawurlencode($sesion));
+        $respuesta = self::cliente()->get('payment-intents/' . rawurlencode($intento));
         if (! $respuesta->successful()) {
-            throw new RuntimeException('No se pudo consultar la sesión en ONVO (' . $respuesta->status() . ').');
+            throw new RuntimeException('No se pudo consultar el cobro en ONVO (' . $respuesta->status() . ').');
         }
 
-        $s = $respuesta->json();
-        $pagada = ($s['paymentStatus'] ?? null) === 'paid';
-        $intento = null;
+        $i = $respuesta->json();
+        $estado = $i['status'] ?? null;
 
-        if (! empty($s['paymentIntentId'])) {
-            $consulta = self::cliente()->get('payment-intents/' . rawurlencode($s['paymentIntentId']));
-            $intento = $consulta->successful() ? $consulta->json() : null;
+        if (! in_array($estado, ['succeeded', 'canceled'], true)) {
+            return null;
         }
 
-        if ($pagada) {
-            // Con el intento a mano, solo cuenta si ONVO lo da por cobrado
-            $aprobada = $intento === null || ($intento['status'] ?? null) === 'succeeded';
-        } elseif (($s['status'] ?? null) === 'expired' || $cancelada) {
-            $aprobada = false;
-        } else {
-            return null; // Sesión abierta: el cliente todavía puede pagar
-        }
-
-        $centavos = $intento['amount'] ?? $s['amountTotal'] ?? null;
-        $last = $intento['paymentMethod']['card']['last4'] ?? null;
-        $error = $intento['lastPaymentError']['message'] ?? null;
+        $aprobada = $estado === 'succeeded';
+        $last = $i['paymentMethod']['card']['last4'] ?? null;
+        $error = $i['lastPaymentError']['message'] ?? null;
 
         return [
             'aprobada' => $aprobada,
             'auth' => null,
-            'id' => $s['paymentIntentId'] ?? null,
+            'id' => $i['id'] ?? $intento,
             'last' => $last !== null ? substr(preg_replace('/\D+/', '', (string) $last), -4) : null,
-            'amount' => $centavos !== null ? number_format(((int) $centavos) / 100, 2, '.', '') : null,
-            'currency' => $intento['currency'] ?? $s['currency'] ?? null,
-            'response' => $aprobada ? 'Pago aprobado' : ($error ?: ($cancelada ? 'Pago cancelado' : 'La sesión de pago venció')),
-            'environment' => $s['mode'] ?? null,
+            'amount' => isset($i['amount']) ? number_format(((int) $i['amount']) / 100, 2, '.', '') : null,
+            'currency' => $i['currency'] ?? null,
+            'response' => $aprobada ? 'Pago aprobado' : ($error ?: 'Cobro cancelado'),
+            'environment' => $i['mode'] ?? null,
         ];
     }
 

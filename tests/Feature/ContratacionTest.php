@@ -25,6 +25,7 @@ class ContratacionTest extends TestCase
         $this->sembrarDatosBase();
         config([
             'services.onvo.secret_key' => null,
+            'services.onvo.public_key' => null,
             'services.onvo.webhook_secret' => null,
             'services.onvo.simular' => false,
             'services.onvo.url' => 'https://api.onvopay.com/v1',
@@ -70,17 +71,21 @@ class ContratacionTest extends TestCase
 
     private function configurarOnvo(): void
     {
-        config(['services.onvo.secret_key' => 'onvo_test_secret_key_prueba', 'services.onvo.webhook_secret' => 'whsec_prueba']);
+        config(['services.onvo.secret_key' => 'onvo_test_secret_key_prueba', 'services.onvo.public_key' => 'onvo_test_publishable_key_prueba', 'services.onvo.webhook_secret' => 'whsec_prueba']);
     }
 
-    /** ONVO falso: crea la sesión y responde la consulta con el estado indicado. */
-    private function fingirOnvo(array $sesion = [], ?array $intento = null): void
+    /** ONVO falso: crea el cobro y responde su consulta con el estado indicado. */
+    private function fingirOnvo(array $intento = []): void
     {
         Http::fake([
-            'api.onvopay.com/v1/checkout/sessions/one-time-link' => Http::response(['id' => 'cs_prueba123', 'url' => 'https://checkout.onvopay.com/pay/cs_prueba123', 'status' => 'open', 'paymentStatus' => 'unpaid']),
-            'api.onvopay.com/v1/checkout/sessions/cs_prueba123' => Http::response($sesion + ['id' => 'cs_prueba123', 'status' => 'open', 'paymentStatus' => 'unpaid', 'mode' => 'test']),
-            'api.onvopay.com/v1/payment-intents/*' => Http::response($intento ?? [], $intento === null ? 404 : 200),
+            'api.onvopay.com/v1/payment-intents/pi_prueba9' => Http::response($intento + ['id' => 'pi_prueba9', 'status' => 'requires_payment_method', 'mode' => 'test']),
+            'api.onvopay.com/v1/payment-intents' => Http::response(['id' => 'pi_prueba9', 'status' => 'requires_payment_method'], 201),
         ]);
+    }
+
+    private function cobrado(int $centavos, string $last4 = '4242'): array
+    {
+        return ['status' => 'succeeded', 'amount' => $centavos, 'currency' => 'USD', 'paymentMethod' => ['card' => ['last4' => $last4, 'brand' => 'visa']]];
     }
 
     private function totalEnCentavos(): int
@@ -137,41 +142,48 @@ class ContratacionTest extends TestCase
         $this->assertSame(0, Contratacion::count());
     }
 
-    public function test_el_monto_lo_calcula_el_servidor_y_onvo_recibe_la_orden(): void
+    public function test_el_monto_lo_calcula_el_servidor_y_se_muestra_el_formulario_de_onvo(): void
     {
         $this->configurarOnvo();
         $this->fingirOnvo();
 
         // Un total inventado en el formulario se ignora
-        $this->post('/contratar', $this->datos(['total' => '1.00']))
-            ->assertRedirect('https://checkout.onvopay.com/pay/cs_prueba123');
-
+        $respuesta = $this->post('/contratar', $this->datos(['total' => '1.00']));
         $contratacion = Contratacion::sole();
+        $respuesta->assertRedirect(route('contratar.pagar', $contratacion->numero_orden));
+
         $esperado = Cotizacion::calcular('profesional', 'anual', 2);
         $this->assertSame(Contratacion::PENDIENTE, $contratacion->estado);
-        $this->assertSame('cs_prueba123', $contratacion->sesion_pasarela);
+        $this->assertSame('pi_prueba9', $contratacion->sesion_pasarela);
         $this->assertEqualsWithDelta($esperado->total, (float) $contratacion->total, 0.001);
 
-        Http::assertSent(function ($peticion) use ($contratacion) {
-            $linea = $peticion['lineItems'][0] ?? [];
+        Http::assertSent(fn ($peticion) => $peticion->method() === 'POST'
+            && str_ends_with($peticion->url(), '/v1/payment-intents')
+            && $peticion->hasHeader('Authorization', 'Bearer onvo_test_secret_key_prueba')
+            && $peticion['amount'] === $this->totalEnCentavos()
+            && $peticion['currency'] === 'USD'
+            && str_contains($peticion['description'], $contratacion->numero_orden));
 
-            return str_ends_with($peticion->url(), '/checkout/sessions/one-time-link')
-                && $peticion->hasHeader('Authorization', 'Bearer onvo_test_secret_key_prueba')
-                && $linea['unitAmount'] === $this->totalEnCentavos()
-                && $linea['currency'] === 'USD'
-                && $linea['quantity'] === 1
-                && str_contains($linea['description'], $contratacion->numero_orden)
-                && $peticion['customerEmail'] === 'maria@sodalaesquina.cr'
-                && $peticion['metadata'] === ['orden' => $contratacion->numero_orden]
-                && $peticion['redirectUrl'] === route('contratar.retorno', ['order' => $contratacion->numero_orden])
-                && str_contains($peticion['cancelUrl'], 'cancelado=1');
-        });
+        $pagina = $this->get(route('contratar.pagar', $contratacion->numero_orden))->assertOk()
+            ->assertSee('https://sdk.onvopay.com/sdk.js', false)
+            ->assertSee('js/paginas/onvo-pago.js', false)
+            ->assertSee('data-llave="onvo_test_publishable_key_prueba"', false)
+            ->assertSee('data-intento="pi_prueba9"', false)
+            ->assertSee('Modo de prueba de ONVO')
+            ->assertDontSee('onvo_test_secret_key_prueba');
+
+        // Solo esta página permite el script y el iframe de ONVO; los scripts siguen estrictos
+        $csp = $pagina->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' https://sdk.onvopay.com;", $csp);
+        $this->assertStringContainsString('frame-src https://sdk.onvopay.com', $csp);
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
+        $this->assertStringContainsString("frame-src 'none'", $this->get('/contratar')->headers->get('Content-Security-Policy'));
     }
 
-    public function test_si_onvo_falla_no_se_redirige_y_se_avisa(): void
+    public function test_si_onvo_falla_no_se_sigue_y_se_avisa(): void
     {
         $this->configurarOnvo();
-        Http::fake(['api.onvopay.com/*' => Http::response(['message' => ['unitAmount must be positive']], 400)]);
+        Http::fake(['api.onvopay.com/*' => Http::response(['message' => ['amount must be positive']], 400)]);
 
         $this->from('/contratar')->post('/contratar', $this->datos())
             ->assertRedirect('/contratar')
@@ -181,19 +193,27 @@ class ContratacionTest extends TestCase
     public function test_el_retorno_se_confirma_consultando_a_onvo_y_no_por_los_parametros(): void
     {
         $this->configurarOnvo();
-        $this->fingirOnvo(); // La sesión sigue abierta y sin pagar
+        $this->fingirOnvo(); // El cobro sigue sin pagar
 
         $this->post('/contratar', $this->datos());
         $orden = Contratacion::sole()->numero_orden;
 
-        // El navegador vuelve con parámetros de «aprobado», pero ONVO dice que no se ha pagado
-        $this->get('/contratar/retorno?order=' . $orden . '&code=1&status=succeeded')
+        // El navegador vuelve diciendo «aprobado», pero ONVO dice que no se ha cobrado
+        $this->get('/contratar/retorno?order=' . $orden . '&status=succeeded')
             ->assertRedirect(route('contratar.resultado', $orden));
         $this->assertSame(Contratacion::PENDIENTE, Contratacion::sole()->estado);
         $this->get(route('contratar.resultado', $orden))->assertSee('Estamos confirmando su pago');
+    }
 
-        // Si canceló en ONVO, queda rechazada
-        $this->get('/contratar/retorno?order=' . $orden . '&cancelado=1');
+    public function test_un_cobro_cancelado_en_onvo_queda_rechazado(): void
+    {
+        $this->configurarOnvo();
+        $this->fingirOnvo(['status' => 'canceled']);
+
+        $this->post('/contratar', $this->datos());
+        $orden = Contratacion::sole()->numero_orden;
+        $this->get('/contratar/retorno?order=' . $orden);
+
         $this->assertSame(Contratacion::RECHAZADA, Contratacion::sole()->estado);
         $this->get(route('contratar.resultado', $orden))->assertSee('El pago no se aprobó');
     }
@@ -201,10 +221,7 @@ class ContratacionTest extends TestCase
     public function test_un_pago_aprobado_por_el_monto_correcto_queda_pagado(): void
     {
         $this->configurarOnvo();
-        $this->fingirOnvo(
-            ['status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => $this->totalEnCentavos(), 'currency' => 'USD'],
-            ['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => $this->totalEnCentavos(), 'currency' => 'USD', 'paymentMethod' => ['card' => ['last4' => '4242', 'brand' => 'visa']]],
-        );
+        $this->fingirOnvo($this->cobrado($this->totalEnCentavos()));
 
         $this->post('/contratar', $this->datos());
         $orden = Contratacion::sole()->numero_orden;
@@ -221,15 +238,15 @@ class ContratacionTest extends TestCase
             ->assertSee('Pago recibido')
             ->assertSee('•••• 4242')
             ->assertDontSee('8888 1234');
+
+        // Ya pagada, la página de pago lleva al resultado
+        $this->get(route('contratar.pagar', $orden))->assertRedirect(route('contratar.resultado', $orden));
     }
 
     public function test_un_monto_cobrado_distinto_no_se_da_por_pagado(): void
     {
         $this->configurarOnvo();
-        $this->fingirOnvo(
-            ['status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => 100, 'currency' => 'USD'],
-            ['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => 100, 'currency' => 'USD'],
-        );
+        $this->fingirOnvo($this->cobrado(100));
 
         $this->post('/contratar', $this->datos());
         $this->get('/contratar/retorno?order=' . Contratacion::sole()->numero_orden);
@@ -252,14 +269,10 @@ class ContratacionTest extends TestCase
     public function test_el_webhook_firmado_confirma_el_pago_aunque_el_cliente_no_vuelva(): void
     {
         $this->configurarOnvo();
-        $this->fingirOnvo(
-            ['status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => $this->totalEnCentavos(), 'currency' => 'USD'],
-            ['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => $this->totalEnCentavos(), 'currency' => 'USD', 'paymentMethod' => ['card' => ['last4' => '4242']]],
-        );
+        $this->fingirOnvo($this->cobrado($this->totalEnCentavos()));
         $this->post('/contratar', $this->datos());
-        $orden = Contratacion::sole()->numero_orden;
 
-        $evento = ['id' => 'evt_1', 'object' => 'event', 'type' => 'checkout_session.succeeded', 'data' => ['object' => ['object' => 'checkout_session', 'id' => 'cs_prueba123', 'metadata' => ['orden' => $orden]]]];
+        $evento = ['id' => 'evt_1', 'object' => 'event', 'type' => 'payment_intent.succeeded', 'data' => ['object' => ['object' => 'payment_intent', 'id' => 'pi_prueba9', 'status' => 'succeeded']]];
 
         // Firma inválida o vencida: no se toca nada
         $this->webhook($evento, 'whsec_otro')->assertStatus(401);
@@ -271,25 +284,6 @@ class ContratacionTest extends TestCase
 
         // Llega repetido: no pasa nada más
         $this->webhook($evento)->assertOk();
-        $this->assertSame(Contratacion::PAGADA, Contratacion::sole()->estado);
-    }
-
-    public function test_si_cancelo_y_despues_pago_en_la_misma_sesion_queda_pagada(): void
-    {
-        $this->configurarOnvo();
-        Http::fake([
-            'api.onvopay.com/v1/checkout/sessions/one-time-link' => Http::response(['id' => 'cs_prueba123', 'url' => 'https://checkout.onvopay.com/pay/cs_prueba123']),
-            'api.onvopay.com/v1/checkout/sessions/cs_prueba123' => Http::sequence()
-                ->push(['id' => 'cs_prueba123', 'status' => 'open', 'paymentStatus' => 'unpaid'])
-                ->push(['id' => 'cs_prueba123', 'status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => $this->totalEnCentavos(), 'currency' => 'USD']),
-            'api.onvopay.com/v1/payment-intents/*' => Http::response(['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => $this->totalEnCentavos(), 'currency' => 'USD']),
-        ]);
-        $this->post('/contratar', $this->datos());
-        $orden = Contratacion::sole()->numero_orden;
-        $this->get('/contratar/retorno?order=' . $orden . '&cancelado=1');
-        $this->assertSame(Contratacion::RECHAZADA, Contratacion::sole()->estado);
-
-        $this->get('/contratar/retorno?order=' . $orden);
         $this->assertSame(Contratacion::PAGADA, Contratacion::sole()->estado);
     }
 
@@ -321,13 +315,15 @@ class ContratacionTest extends TestCase
         $this->app['env'] = 'testing';
     }
 
-    public function test_la_csp_permite_ir_al_formulario_de_onvo(): void
+    public function test_fuera_de_la_pagina_de_pago_la_csp_sigue_estricta(): void
     {
         config(['restaurante.pagina_comercial' => true]);
 
         $csp = $this->get('/')->headers->get('Content-Security-Policy');
-        $this->assertStringContainsString("form-action 'self' https://*.onvopay.com", $csp);
-        $this->assertStringContainsString("script-src 'self'", $csp);
+        $this->assertStringContainsString("script-src 'self';", $csp);
+        $this->assertStringContainsString("style-src 'self';", $csp);
+        $this->assertStringContainsString("form-action 'self';", $csp);
+        $this->assertStringNotContainsString('onvopay', $csp);
     }
 
     public function test_un_correo_cuyo_dominio_no_recibe_mensajes_no_llega_a_la_pasarela(): void

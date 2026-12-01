@@ -1,7 +1,8 @@
 @php
     $ancho = request('ancho') === '58' ? 58 : 80;
     $recienEmitido = request()->boolean('nuevo');
-    $fmt = fn ($v) => '₡' . number_format((float) $v, 2, ',', ' ');
+    // Espacio de miles que no se parte: en papel de 58 mm un monto nunca queda en dos líneas
+    $fmt = fn ($v) => '₡' . number_format((float) $v, 2, ',', "\u{00A0}");
     $fecha = \Carbon\Carbon::parse($factura->fecha_hora);
     $codigo = \App\Support\CodigoBarras::code39($factura->numero_factura);
     $textoCodigo = \App\Support\CodigoBarras::texto($factura->numero_factura);
@@ -15,7 +16,7 @@
 <head>
     @section('titulo', 'Ticket ' . $factura->numero_factura)
     @include('layouts.partials.head')
-    <link rel="stylesheet" href="{{ asset('css/modulos/ticket.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/modulos/ticket.css') }}?v={{ @filemtime(public_path('css/modulos/ticket.css')) }}">
 </head>
 <body class="ticket-pagina ticket-{{ $ancho }}" data-imprimir="{{ request('imprimir') ? '1' : '0' }}">
     <main class="impresion">
@@ -133,6 +134,6 @@
     </main>
 
     <script src="{{ asset('js/sistema/app.js') }}"></script>
-    <script src="{{ asset('js/modulos/ticket.js') }}"></script>
+    <script src="{{ asset('js/modulos/ticket.js') }}?v={{ @filemtime(public_path('js/modulos/ticket.js')) }}"></script>
 </body>
 </html>

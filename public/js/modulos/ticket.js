@@ -8,6 +8,26 @@
 
     if (!impresora || !ticket) return;
 
+    // Largo del papel = largo del ticket (impreso tiene las mismas medidas que en pantalla),
+    // más 2 mm de margen para el corte.
+    const ancho = document.body.classList.contains('ticket-58') ? 58 : 80;
+    const hoja = Array.from(document.styleSheets).find(h => (h.href || '').indexOf('/css/modulos/ticket.css') !== -1);
+    let reglaLargo = -1;
+
+    function ajustarLargoDelPapel() {
+        if (!hoja) return;
+        const largo = Math.max(60, Math.ceil(ticket.offsetHeight * 25.4 / 96) + 2);
+        try {
+            if (reglaLargo >= 0) hoja.deleteRule(reglaLargo);
+            reglaLargo = hoja.insertRule('@page ticket' + ancho + ' { size: ' + ancho + 'mm ' + largo + 'mm; margin: 0; }', hoja.cssRules.length);
+        } catch (e) {
+            // Sin acceso a la hoja queda el largo de respaldo del CSS
+        }
+    }
+
+    ajustarLargoDelPapel();
+    window.addEventListener('beforeprint', ajustarLargoDelPapel);
+
     if (botonImprimir) botonImprimir.addEventListener('click', () => window.print());
 
     function cambiarFase(fase) {

@@ -3,6 +3,11 @@
 ## [Sin publicar] — 2026-11-30 · Correcciones de la auditoría comercial
 
 ### Nuevo
+- **Formulario de tarjeta de ONVO dentro del sitio** (`/contratar/pagar/{orden}`): el servidor crea el cobro (`POST /v1/payment-intents`) y la página muestra el formulario de ONVO (SDK en un iframe de `sdk.onvopay.com`) junto al resumen del plan, con aviso de modo de prueba y mensajes claros si el banco rechaza la tarjeta. Solo esa página permite en la CSP el script y el iframe de ONVO y sus estilos en línea; el resto del sitio sigue estricto. Nueva variable `ONVO_PUBLIC_KEY`.
+
+### Corregido
+- **Impresión del ticket**: salía en hoja carta estirada porque `@page { size: 80mm auto }` no es CSS válido. Ahora la hoja tiene el ancho del rollo (80 o 58 mm) y el largo del ticket, en una sola página; en 58 mm los montos ya no se parten en dos líneas.
+- El service worker pide a la red los archivos sin versión (`?v=`), para no mostrar un estilo o script viejo después de una actualización.
 - **La pasarela de pago pasa de Tilopay a ONVO Pay**: la ventana crea una sesión de cobro en ONVO (monto en centavos calculado en el servidor, correo del cliente y número de orden) y lleva a su formulario seguro. Al volver, o al llegar el webhook firmado (`/contratar/webhook/onvo`, HMAC con `ONVO_WEBHOOK_SECRET`), el resultado se confirma consultando la sesión y el cobro en ONVO; un pago confirmado gana aunque antes se hubiera cancelado. Actualización 005 (`sesion_pasarela`). Variables `ONVO_SECRET_KEY`, `ONVO_WEBHOOK_SECRET` y `ONVO_SIMULAR` en lugar de las de Tilopay.
 - **Aplicación instalable (PWA)**: el sistema se instala en celulares, tablets y computadoras con el nombre del restaurante (`/manifest.webmanifest`, íconos en `public/img/pwa/`). El ingreso ofrece «Instalar la aplicación» (o explica cómo hacerlo en iPhone). El service worker (`public/sw.js`) guarda solo archivos estáticos y la pantalla «Sin conexión»; las pantallas con pedidos, cuentas o existencias siempre se piden al servidor. Requiere HTTPS (o `localhost`).
 - **Comprobante por correo al cliente** al confirmarse el pago: personalizado con su nombre, restaurante, plan, desglose con IVA, orden, tarjeta, próximo cobro y pasos siguientes, con «responder a» ventas y el enlace «Ver mi plan».

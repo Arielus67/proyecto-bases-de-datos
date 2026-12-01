@@ -1,10 +1,13 @@
+/* Papel de rollo: el ancho es el del rollo y el largo, uno de respaldo. Antes de imprimir,
+   ticket.js ajusta el largo al del ticket para que la impresora no corte a medias ni deje
+   papel en blanco. («80mm auto» no es válido en @page y hacía que se imprimiera en carta.) */
 @page ticket80 {
-    size: 80mm auto;
+    size: 80mm 297mm;
     margin: 0;
 }
 
 @page ticket58 {
-    size: 58mm auto;
+    size: 58mm 297mm;
     margin: 0;
 }
 
@@ -469,8 +472,9 @@
 }
 
 @media print {
-    .ticket-80 .ticket { page: ticket80; }
-    .ticket-58 .ticket { page: ticket58; }
+    /* El nombre de página va en el body: en un elemento anidado Chrome no lo aplica */
+    .ticket-pagina.ticket-80 { page: ticket80; }
+    .ticket-pagina.ticket-58 { page: ticket58; }
 
     .ticket-pagina {
         min-height: 0;
@@ -492,11 +496,11 @@
         overflow: visible;
     }
 
+    /* Mismo ancho y relleno que en pantalla: así el largo que mide ticket.js es el que se imprime */
     .ticket {
-        width: 100%;
+        width: var(--ancho-ticket);
         max-width: none;
         margin: 0;
-        padding: 3mm 2mm 4mm;
         background: #fff;
         box-shadow: none;
         color: #000;

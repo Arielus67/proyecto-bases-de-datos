@@ -3,7 +3,7 @@
 // - Las pantallas del sistema siempre se piden a la red: tienen pedidos, cuentas y existencias
 //   que no pueden mostrarse desactualizados. Sin red, se muestra «Sin conexión».
 // - Nunca intercepta envíos de formularios (POST) ni otros sitios.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const ESTATICOS = 'estaticos-' + VERSION;
 const SIN_CONEXION = '/sin-conexion';
 const PRECARGA = [
@@ -65,7 +65,24 @@ self.addEventListener('fetch', function (evento) {
         return; // API, imágenes subidas y demás: siempre de la red
     }
 
-    // Archivos estáticos: se sirven de la caché al instante y se actualizan por detrás
+    // Sin versión en la URL (?v=…): primero la red, para no mostrar un archivo viejo tras una
+    // actualización; la copia guardada solo se usa sin conexión
+    if (!url.searchParams.has('v')) {
+        evento.respondWith(
+            fetch(peticion).then(function (respuesta) {
+                if (respuesta.ok && respuesta.type === 'basic') {
+                    var copia = respuesta.clone();
+                    caches.open(ESTATICOS).then(function (cache) { cache.put(peticion, copia); });
+                }
+                return respuesta;
+            }).catch(function () {
+                return caches.match(peticion).then(function (guardada) { return guardada || Response.error(); });
+            })
+        );
+        return;
+    }
+
+    // Con versión: el archivo no cambia mientras la versión sea la misma; se sirve de la caché al instante
     evento.respondWith(
         caches.open(ESTATICOS).then(function (cache) {
             return cache.match(peticion).then(function (guardada) {

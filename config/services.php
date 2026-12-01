@@ -32,6 +32,8 @@ return [
     // La llave secreta decide el modo: onvo_test_secret_key_… (pruebas) u onvo_live_secret_key_….
     'onvo' => [
         'secret_key' => env('ONVO_SECRET_KEY'),
+        // Llave pública: la usa el formulario de ONVO en el navegador
+        'public_key' => env('ONVO_PUBLIC_KEY'),
         'webhook_secret' => env('ONVO_WEBHOOK_SECRET'),
         'url' => env('ONVO_URL', 'https://api.onvopay.com/v1'),
         // Sin llave y fuera de producción: pasarela simulada para probar el flujo completo

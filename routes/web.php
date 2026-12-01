@@ -75,6 +75,7 @@ Route::prefix('contratar')->name('contratar.')->group(function () {
     Route::post('/', [ContratacionController::class, 'crear'])->middleware('throttle:6,10')->name('crear');
     Route::get('/retorno', [ContratacionController::class, 'retorno'])->middleware('throttle:30,1')->name('retorno');
     Route::get('/resultado/{orden}', [ContratacionController::class, 'resultado'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('resultado');
+    Route::get('/pagar/{orden}', [ContratacionController::class, 'pagar'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('pagar');
     Route::get('/simulador/{orden}', [ContratacionController::class, 'simulador'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('simulador');
 });
 
