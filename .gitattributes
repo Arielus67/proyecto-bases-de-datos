@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Los scripts de Linux deben tener siempre saltos de línea LF
+*.sh text eol=lf
