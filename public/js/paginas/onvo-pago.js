@@ -5,6 +5,11 @@
 
     var MENSAJES = {
         issuer_declined: 'Su banco rechazó el pago. Pruebe con otra tarjeta o pida a su banco que autorice compras en línea.',
+        declined: 'La tarjeta fue rechazada. Pruebe con otra tarjeta o pida a su banco que autorice compras en línea.',
+        card_declined: 'La tarjeta fue rechazada. Pruebe con otra tarjeta o pida a su banco que autorice compras en línea.',
+        insufficient_funds: 'La tarjeta no tiene fondos suficientes. Pruebe con otra tarjeta.',
+        expired_card: 'La tarjeta está vencida. Revise la fecha o use otra tarjeta.',
+        incorrect_cvc: 'El CVV no es correcto. Revíselo e intente de nuevo.',
         gateway_declined: 'El pago no se aprobó por seguridad. Pruebe con otra tarjeta.',
         onvo_declined: 'El pago no se aprobó por seguridad. Pruebe con otra tarjeta.',
         processor_error: 'El procesador de pagos tuvo un problema. Intente de nuevo en unos minutos; no se hizo ningún cobro.'
@@ -51,8 +56,24 @@
                 window.location.href = contenedor.getAttribute('data-retorno');
             },
             onError: function (datos) {
-                var razon = datos && datos.details && datos.details.card ? datos.details.card.reason : null;
-                avisar(MENSAJES[razon] || (datos && datos.message) || 'No se pudo procesar el pago. Revise los datos de la tarjeta e intente de nuevo.');
+                if (window.console) {
+                    console.warn('[pago] ONVO informó un error', datos);
+                }
+                datos = datos || {};
+                var razon = datos.details && datos.details.card ? datos.details.card.reason : null;
+                var error = datos.lastPaymentError || {};
+                var codigo = razon || error.code || datos.code;
+                var hayError = !!(codigo || datos.message || error.message);
+
+                // Al cargar, ONVO llama a onError con el propio cobro todavía sin pagar: no es un error
+                if (!hayError && datos.status === 'requires_payment_method') {
+                    return;
+                }
+
+                // ONVO responde en inglés: se muestra el mensaje en español según el código
+                var mensaje = MENSAJES[codigo];
+
+                avisar(mensaje || 'No se pudo procesar el pago. Revise los datos de la tarjeta e intente de nuevo.');
             }
         }).render('#formulario-onvo');
     });
