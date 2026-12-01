@@ -133,6 +133,20 @@ class CorreccionesAuditoriaTest extends TestCase
         $this->iniciarSesionComo($mesero)->get(route('mesero.index'))->assertOk();
     }
 
+    public function test_sin_acceso_a_la_base_el_sistema_arranca_con_valores_por_defecto(): void
+    {
+        // Servidor recién instalado: composer install y artisan corren antes de crear la base
+        config([
+            'database.connections.inaccesible' => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 1, 'database' => 'x', 'username' => 'x', 'password' => 'x'],
+            'cache.stores.inaccesible' => ['driver' => 'database', 'connection' => 'inaccesible', 'table' => 'cache'],
+            'cache.default' => 'inaccesible',
+        ]);
+        Empresa::olvidar();
+
+        $this->assertSame(config('app.name'), Empresa::nombre());
+        $this->assertSame(13.0, Empresa::tasaIva());
+    }
+
     public function test_el_cifrado_de_copias_externas_se_puede_revertir_solo_con_la_frase(): void
     {
         $origen = tempnam(sys_get_temp_dir(), 'orig');

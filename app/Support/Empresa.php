@@ -20,13 +20,30 @@ final class Empresa
 
     public static function datos(): object
     {
-        return self::$memoria ??= (object) (Cache::rememberForever(self::CLAVE_CACHE, fn () => self::leer()) ?? self::porDefecto());
+        if (self::$memoria !== null) {
+            return self::$memoria;
+        }
+
+        try {
+            $datos = Cache::rememberForever(self::CLAVE_CACHE, fn () => self::leer());
+        } catch (\Throwable) {
+            // Sin base de datos todavía (instalación, composer install) o con la caché en la base
+            // inaccesible: el sistema arranca con los valores por defecto en lugar de caerse
+            $datos = null;
+        }
+
+        return self::$memoria = (object) ($datos ?? self::porDefecto());
     }
 
     public static function olvidar(): void
     {
         self::$memoria = null;
-        Cache::forget(self::CLAVE_CACHE);
+
+        try {
+            Cache::forget(self::CLAVE_CACHE);
+        } catch (\Throwable) {
+            // Sin caché disponible no hay nada que olvidar
+        }
     }
 
     public static function nombre(): string
