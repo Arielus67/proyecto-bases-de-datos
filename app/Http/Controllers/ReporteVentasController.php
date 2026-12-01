@@ -29,7 +29,60 @@ class ReporteVentasController extends Controller
     /** Columnas enteras que no tiene sentido sumar. */
     private const COLUMNAS_ENTERAS = ['Mesa', 'Ranking'];
 
+    private const POR_PAGINA = 50;
+
     public function index(Request $request)
+    {
+        $reporte = $this->generar($request);
+
+        // Los totales se calculan sobre todas las filas; la tabla muestra una página
+        $reporte['pagina'] = new \Illuminate\Pagination\LengthAwarePaginator(
+            $reporte['filas']->forPage(\Illuminate\Pagination\Paginator::resolveCurrentPage(), self::POR_PAGINA)->values(),
+            $reporte['filas']->count(),
+            self::POR_PAGINA,
+            null,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return view('admin.reportes.ventas', $reporte);
+    }
+
+    /** CSV para Excel (separador «;», coma decimal y BOM UTF-8 para que las tildes se vean bien). */
+    public function exportar(Request $request)
+    {
+        $reporte = $this->generar($request);
+
+        if ($reporte['error']) {
+            return back()->with('error', $reporte['error']);
+        }
+
+        $nombre = 'ventas_' . strtolower($reporte['agrupar']) . '_' . $reporte['inicio'] . '_' . $reporte['fin'] . '.csv';
+
+        return response()->streamDownload(function () use ($reporte) {
+            $salida = fopen('php://output', 'w');
+            fwrite($salida, "﻿");
+            fputcsv($salida, array_map(fn ($c) => str_replace('_', ' ', $c), $reporte['columnas']), ';');
+
+            foreach ($reporte['filas'] as $fila) {
+                fputcsv($salida, array_map(
+                    fn ($columna) => in_array($reporte['tipos'][$columna], ['dinero'], true)
+                        ? number_format((float) $fila[$columna], 2, ',', '')
+                        : self::celdaSegura((string) $fila[$columna]),
+                    $reporte['columnas']
+                ), ';');
+            }
+
+            fclose($salida);
+        }, $nombre, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Evita la inyección de fórmulas al abrir el CSV en Excel (=, +, -, @ al inicio). */
+    private static function celdaSegura(string $valor): string
+    {
+        return preg_match('/^[=+\-@	]/', $valor) && ! is_numeric($valor) ? "'" . $valor : $valor;
+    }
+
+    private function generar(Request $request): array
     {
         $datos = $request->validate([
             'fecha_inicio' => ['nullable', 'date'],
@@ -72,7 +125,7 @@ class ReporteVentasController extends Controller
             ->map(fn ($tipo, $c) => $filas->sum(fn ($f) => (float) $f[$c]))
             ->all();
 
-        return view('admin.reportes.ventas', [
+        return [
             'filas'        => $filas,
             'columnas'     => $columnas,
             'tipos'        => $tipos,
@@ -82,6 +135,6 @@ class ReporteVentasController extends Controller
             'agrupar'      => $agrupar,
             'agrupaciones' => self::AGRUPACIONES,
             'error'        => $error,
-        ]);
+        ];
     }
 }

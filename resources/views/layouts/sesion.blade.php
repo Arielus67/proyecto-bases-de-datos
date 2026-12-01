@@ -1,10 +1,14 @@
 @auth
-    <div class="flex items-center gap-3">
-        <span class="text-sm font-medium">{{ auth()->user()->nombre }} {{ auth()->user()->apellido }} · {{ auth()->user()->rol->nombre_rol ?? $etiqueta }}</span>
+    <div class="sesion">
+        <span class="sesion__avatar" aria-hidden="true">{{ mb_substr(auth()->user()->nombre, 0, 1) }}{{ mb_substr(auth()->user()->apellido ?? '', 0, 1) }}</span>
+        <span class="sesion__datos">
+            <span class="sesion__nombre">{{ auth()->user()->nombre }} {{ auth()->user()->apellido }}</span>
+            <span class="sesion__rol">{{ auth()->user()->rol->nombre_rol ?? $etiqueta }}</span>
+        </span>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
-            <button type="submit" title="Cerrar sesión" class="text-sm text-gray-500 hover:text-primary">
-                <i class="ti ti-logout"></i> Salir
+            <button type="submit" class="sesion__salir" aria-label="Cerrar sesión">
+                <i class="ti ti-logout" aria-hidden="true"></i><span>Salir</span>
             </button>
         </form>
     </div>

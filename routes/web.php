@@ -10,6 +10,9 @@ use App\Http\Controllers\ControllerCocina;
 use App\Http\Controllers\ControllerMesa;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmpleadoController;
+use App\Http\Controllers\EmpresaController;
+use App\Http\Controllers\LegalController;
+use App\Http\Controllers\RestablecerContrasenaController;
 use App\Http\Controllers\EstacionController;
 use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\InsumoController;
@@ -28,7 +31,17 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+
+    // Recuperación de contraseña: enlace firmado que vence en 30 minutos y sirve una sola vez
+    Route::get('/contrasena/olvido', [RestablecerContrasenaController::class, 'solicitar'])->name('contrasena.solicitar');
+    Route::post('/contrasena/olvido', [RestablecerContrasenaController::class, 'enviar'])->middleware('throttle:5,10')->name('contrasena.enviar');
+    Route::get('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'formulario'])->middleware('signed')->name('contrasena.restablecer');
+    Route::post('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'guardar'])->middleware(['signed', 'throttle:5,10'])->name('contrasena.guardar');
 });
+
+// Documentos legales (públicos)
+Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.privacidad');
+Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
@@ -62,6 +75,12 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
             ->middlewareFor('destroy', "can:{$permiso}.eliminar");
     }
 
+    Route::get('empresa', [EmpresaController::class, 'edit'])->middleware('can:empresa.configurar')->name('empresa.edit');
+    Route::put('empresa', [EmpresaController::class, 'update'])->middleware('can:empresa.configurar')->name('empresa.update');
+
+    Route::get('clientes/{cliente}/exportar', [ClienteController::class, 'exportar'])->middleware('can:clientes.privacidad')->name('clientes.exportar');
+    Route::patch('clientes/{cliente}/anonimizar', [ClienteController::class, 'anonimizar'])->middleware('can:clientes.privacidad')->name('clientes.anonimizar');
+
     Route::delete('empleados/{empleado}/sesion', [EmpleadoController::class, 'cerrarSesion'])->middleware('can:empleados.editar')->name('empleados.cerrar-sesion');
 
     Route::resource('turnos', TurnoCajaController::class)
@@ -84,6 +103,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
 
     Route::get('pagos', [PagoController::class, 'index'])->middleware('can:pagos.ver')->name('pagos.index');
     Route::get('reportes/ventas', [ReporteVentasController::class, 'index'])->middleware('can:reportes.ver')->name('reportes.ventas');
+    Route::get('reportes/ventas/exportar', [ReporteVentasController::class, 'exportar'])->middleware('can:reportes.ver')->name('reportes.ventas.exportar');
     Route::get('auditoria', [AuditoriaController::class, 'index'])->middleware('can:auditoria.ver')->name('auditoria.index');
     Route::get('alertas', [AlertaStockController::class, 'index'])->middleware('can:alertas.ver')->name('alertas.index');
     Route::patch('alertas/{alerta}/atender', [AlertaStockController::class, 'atender'])->middleware('can:alertas.atender')->name('alertas.atender');

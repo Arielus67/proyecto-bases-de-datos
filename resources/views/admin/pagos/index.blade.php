@@ -17,7 +17,7 @@
                 <td class="px-4 py-3">{{ $item->id_pago }}</td>
                 <td class="px-4 py-3"><a href="{{ route('admin.facturas.show', $item->id_factura) }}" class="text-primary hover:underline">{{ $item->factura->numero_factura ?? '#' . $item->id_factura }}</a></td>
                 <td class="px-4 py-3">{{ $item->metodo->nombre_metodo ?? '—' }}</td>
-                <td class="px-4 py-3">₡{{ number_format($item->monto, 2) }}</td>
+                <td class="px-4 py-3">@colones($item->monto)</td>
                 <td class="px-4 py-3">{{ $item->referencia ?? '—' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
             </tr>

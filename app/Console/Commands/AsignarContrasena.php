@@ -29,12 +29,12 @@ class AsignarContrasena extends Command
             return self::FAILURE;
         }
 
-        $contrasena = (string) $this->secret('Nueva contraseña (mínimo 12 caracteres)');
+        $contrasena = (string) $this->secret('Nueva contraseña (mínimo 12 caracteres, con mayúsculas, minúsculas y números)');
         $confirmacion = (string) $this->secret('Repita la contraseña');
 
         $validador = Validator::make(
             ['contrasena' => $contrasena, 'confirmacion' => $confirmacion],
-            ['contrasena' => ['required', 'string', 'min:12', 'same:confirmacion']]
+            ['contrasena' => ['required', 'string', 'same:confirmacion', \Illuminate\Validation\Rules\Password::defaults()]]
         );
 
         if ($validador->fails()) {
@@ -47,6 +47,8 @@ class AsignarContrasena extends Command
             'contrasena_hash' => Hash::make($contrasena),
             'activo' => 1,
         ])->save();
+
+        \App\Support\SesionUnica::cerrar((int) $empleado->id_empleado);
 
         $this->info('Contraseña asignada y cuenta activada para ' . $correo . '.');
 

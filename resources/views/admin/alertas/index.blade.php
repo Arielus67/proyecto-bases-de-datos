@@ -9,8 +9,8 @@
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_alerta }}</td>
                 <td class="px-4 py-3 font-medium">{{ $item->insumo->nombre_insumo ?? '—' }}</td>
-                <td class="px-4 py-3">{{ number_format($item->stock_actual, 2) }}</td>
-                <td class="px-4 py-3">{{ number_format($item->stock_minimo, 2) }}</td>
+                <td class="px-4 py-3">@numero($item->stock_actual)</td>
+                <td class="px-4 py-3">@numero($item->stock_minimo)</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$item->atendida ? 'green' : 'red'">{{ $item->atendida ? 'Atendida' : 'Pendiente' }}</x-admin.badge></td>
                 <td class="px-4 py-3">

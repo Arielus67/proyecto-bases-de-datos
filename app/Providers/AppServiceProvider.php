@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\Empleado;
 use App\Support\Acceso;
+use App\Support\Empresa;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Blade;
 use App\View\Composers\RecursosPlantilla;
 use Illuminate\Support\Facades\Gate;
@@ -15,12 +17,36 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // En producción nunca se muestran trazas de error, aunque el .env diga APP_DEBUG=true
+        if ($this->app->isProduction() && config('app.debug')) {
+            config(['app.debug' => false]);
+            \Illuminate\Support\Facades\Log::critical('APP_DEBUG=true en producción: se desactivó. Corrija el archivo .env.');
+        }
+
+        if (config('restaurante.forzar_https')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
+
         Paginator::defaultView('vendor.pagination.sistema');
+
+        // @colones($monto) → ₡4 200,00 · @numero($cantidad) → 4 200,00
+        Blade::directive('colones', fn ($expresion) => "<?php echo e(\App\Support\Formato::colones({$expresion})); ?>");
+        Blade::directive('numero', fn ($expresion) => "<?php echo e(\App\Support\Formato::numero({$expresion})); ?>");
 
         View::composer(['layouts.app', 'layouts.operativo'], RecursosPlantilla::class);
 
         Blade::if('accesible', fn (?string $url, string $metodo = 'GET') => Acceso::permite($url, $metodo));
 
         Gate::before(fn (Empleado $empleado, string $permiso) => $empleado->tienePermiso($permiso) ?: null);
+
+        // Contraseñas: una sola política para el formulario de empleados, el restablecimiento y la consola
+        Password::defaults(fn () => Password::min(12)->letters()->mixedCase()->numbers()->max(100));
+
+        // El nombre de la empresa (Administración → Empresa) reemplaza a APP_NAME en todo el sistema
+        if (! $this->app->runningUnitTests()) {
+            config(['app.name' => Empresa::nombre()]);
+        }
+
+        View::composer('*', fn ($vista) => $vista->with('empresa', Empresa::datos()));
     }
 }

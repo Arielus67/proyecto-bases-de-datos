@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Datos de la empresa (tabla EMPRESA, una sola fila): nombre comercial, datos fiscales,
+ * contacto, logo y tasas. Se guardan en caché y se olvidan al editarlos.
+ *
+ * Si la tabla todavía no existe (base sin la actualización 001 o pruebas en SQLite), devuelve
+ * valores por defecto: el nombre de APP_NAME, IVA 13 % y servicio 10 %.
+ */
+final class Empresa
+{
+    private const CLAVE_CACHE = 'empresa.datos';
+
+    private static ?object $memoria = null;
+
+    public static function datos(): object
+    {
+        return self::$memoria ??= (object) (Cache::rememberForever(self::CLAVE_CACHE, fn () => self::leer()) ?? self::porDefecto());
+    }
+
+    public static function olvidar(): void
+    {
+        self::$memoria = null;
+        Cache::forget(self::CLAVE_CACHE);
+    }
+
+    public static function nombre(): string
+    {
+        return (string) self::datos()->nombre_comercial;
+    }
+
+    public static function tasaIva(): float
+    {
+        return (float) self::datos()->tasa_iva;
+    }
+
+    public static function tasaServicio(): float
+    {
+        return (float) self::datos()->tasa_servicio;
+    }
+
+    public static function logoUrl(): ?string
+    {
+        $logo = self::datos()->logo ?? null;
+
+        return $logo ? asset($logo) : null;
+    }
+
+    /** Línea de identificación fiscal, p. ej. «Cédula jurídica 3-101-123456». */
+    public static function identificacionTexto(): ?string
+    {
+        $datos = self::datos();
+
+        if (blank($datos->identificacion ?? null)) {
+            return null;
+        }
+
+        $tipos = [
+            'FISICA' => 'Cédula física',
+            'JURIDICA' => 'Cédula jurídica',
+            'DIMEX' => 'DIMEX',
+            'NITE' => 'NITE',
+        ];
+
+        return ($tipos[$datos->tipo_identificacion] ?? 'Identificación') . ' ' . $datos->identificacion;
+    }
+
+    /** Provincia, cantón, distrito y dirección en una línea. */
+    public static function direccionTexto(): ?string
+    {
+        $datos = self::datos();
+        $partes = array_filter([$datos->direccion ?? null, $datos->distrito ?? null, $datos->canton ?? null, $datos->provincia ?? null], 'filled');
+
+        return $partes ? implode(', ', $partes) : null;
+    }
+
+    private static function leer(): ?array
+    {
+        try {
+            $fila = DB::connection()->table('EMPRESA')->where('id_empresa', 1)->first();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $fila ? (array) $fila : null;
+    }
+
+    private static function porDefecto(): array
+    {
+        return [
+            'nombre_comercial' => (string) config('app.name'),
+            'razon_social' => null,
+            'tipo_identificacion' => 'JURIDICA',
+            'identificacion' => null,
+            'actividad_economica' => null,
+            'telefono' => null,
+            'correo' => null,
+            'sitio_web' => null,
+            'provincia' => null,
+            'canton' => null,
+            'distrito' => null,
+            'direccion' => null,
+            'logo' => null,
+            'moneda' => 'CRC',
+            'tasa_iva' => 13.00,
+            'tasa_servicio' => 10.00,
+            'mensaje_ticket' => '¡Gracias por su visita!',
+            'responsable_datos' => null,
+            'correo_privacidad' => null,
+            'dias_retencion_bitacora' => 365,
+        ];
+    }
+}

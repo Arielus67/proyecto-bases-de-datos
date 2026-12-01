@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\Empresa;
+use App\Support\ImagenSegura;
+use App\Support\Sp;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Validation\Rule;
+
+/**
+ * Configuración de la empresa: nombre comercial, datos fiscales, contacto, logo, tasas de
+ * IVA y servicio, y datos del responsable de privacidad. Se guarda con sp_empresa_actualizar.
+ * El nombre comercial reemplaza a APP_NAME en todo el sistema (login, menú, ticket, títulos).
+ */
+class EmpresaController extends Controller
+{
+    private const CARPETA_LOGO = 'img/empresa';
+
+    public const TIPOS_IDENTIFICACION = [
+        'JURIDICA' => 'Cédula jurídica',
+        'FISICA' => 'Cédula física',
+        'DIMEX' => 'DIMEX',
+        'NITE' => 'NITE',
+    ];
+
+    public const PROVINCIAS = ['San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón'];
+
+    public function edit()
+    {
+        return view('admin.empresa.edit', [
+            'datos' => Empresa::datos(),
+            'disponible' => Sp::disponibles() && $this->tablaExiste(),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        if (! Sp::disponibles() || ! $this->tablaExiste()) {
+            return back()->with('error', 'Falta la tabla EMPRESA. Ejecute php artisan restaurante:actualizar.');
+        }
+
+        $datos = $request->validate([
+            'nombre_comercial' => ['required', 'string', 'max:100'],
+            'razon_social' => ['nullable', 'string', 'max:150'],
+            'tipo_identificacion' => ['required', Rule::in(array_keys(self::TIPOS_IDENTIFICACION))],
+            'identificacion' => ['nullable', 'string', 'max:20', 'regex:/^[0-9A-Za-z-]+$/'],
+            'actividad_economica' => ['nullable', 'string', 'max:20', 'regex:/^[0-9.]+$/'],
+            'telefono' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+() -]+$/'],
+            'correo' => ['nullable', 'email', 'max:100'],
+            'sitio_web' => ['nullable', 'url:http,https', 'max:150'],
+            'provincia' => ['nullable', Rule::in(self::PROVINCIAS)],
+            'canton' => ['nullable', 'string', 'max:50'],
+            'distrito' => ['nullable', 'string', 'max:50'],
+            'direccion' => ['nullable', 'string', 'max:255'],
+            'tasa_iva' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
+            'tasa_servicio' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:100'],
+            'mensaje_ticket' => ['nullable', 'string', 'max:255'],
+            'responsable_datos' => ['nullable', 'string', 'max:150'],
+            'correo_privacidad' => ['nullable', 'email', 'max:100'],
+            'dias_retencion_bitacora' => ['required', 'integer', 'min:30', 'max:3650'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024', 'dimensions:max_width=4000,max_height=4000'],
+            'quitar_logo' => ['nullable', 'boolean'],
+        ], [
+            'identificacion.regex' => 'La identificación solo puede tener números, letras y guiones.',
+            'actividad_economica.regex' => 'El código de actividad económica solo lleva números y puntos.',
+            'telefono.regex' => 'El teléfono solo puede tener números, espacios, +, paréntesis y guiones.',
+            'logo.max' => 'El logo no puede pesar más de 1 MB.',
+        ]);
+
+        $logoAnterior = Empresa::datos()->logo ?? null;
+        $logo = $logoAnterior;
+
+        if ($request->boolean('quitar_logo')) {
+            $logo = null;
+        }
+
+        if ($request->hasFile('logo')) {
+            $logo = ImagenSegura::guardar($request->file('logo'), self::CARPETA_LOGO, 600);
+        }
+
+        unset($datos['quitar_logo']);
+        $datos['logo'] = $logo;
+
+        try {
+            Sp::ejecutar('sp_empresa_actualizar', $datos);
+        } catch (\Throwable $e) {
+            // El procedimiento rechazó los datos: el logo recién subido no se usa
+            if ($logo && $logo !== $logoAnterior) {
+                File::delete(public_path($logo));
+            }
+
+            return back()->withInput()->with('error', $this->mensajeSql($e));
+        }
+
+        Empresa::olvidar();
+
+        if ($logoAnterior && $logoAnterior !== $logo && str_starts_with($logoAnterior, self::CARPETA_LOGO . '/')) {
+            File::delete(public_path($logoAnterior));
+        }
+
+        return redirect()->route('admin.empresa.edit')->with('success', 'Datos de la empresa guardados. El nombre y las tasas ya se aplican en todo el sistema.');
+    }
+
+    private function tablaExiste(): bool
+    {
+        try {
+            \Illuminate\Support\Facades\DB::connection()->table('EMPRESA')->limit(1)->exists();
+
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+}

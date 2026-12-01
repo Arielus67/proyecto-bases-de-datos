@@ -107,9 +107,18 @@ trait EsquemaSqlite
 
     protected function catalogoPermisos(): array
     {
-        $sql = file_get_contents(base_path('database/sql/3_datos_iniciales.sql'));
-        preg_match('/INSERT INTO PERMISO.*?;/s', $sql, $bloque);
-        preg_match_all("/\('([a-z_]+\.[a-z]+)', '([^']+)', '([^']+)'\)/u", $bloque[0], $filas, PREG_SET_ORDER);
+        // Script 3 más las actualizaciones (database/sql/actualizaciones) que agregan permisos
+        $archivos = [base_path('database/sql/3_datos_iniciales.sql'), ...glob(base_path('database/sql/actualizaciones/*.sql'))];
+        $filas = [];
+
+        foreach ($archivos as $archivo) {
+            preg_match_all('/INSERT INTO PERMISO \(clave.*?;/s', file_get_contents($archivo), $bloques);
+
+            foreach ($bloques[0] as $bloque) {
+                preg_match_all("/\('([a-z_]+\.[a-z]+)', '([^']+)', '([^']+)'\)/u", $bloque, $encontradas, PREG_SET_ORDER);
+                array_push($filas, ...$encontradas);
+            }
+        }
 
         return array_map(fn ($fila) => ['clave' => $fila[1], 'modulo' => $fila[2], 'descripcion' => $fila[3]], $filas);
     }

@@ -114,8 +114,28 @@ final class RespaldoMysql
         }
     }
 
-    /** @param resource|null $entrada */
-    private static function ejecutar(string $programa, array $argumentos, $entrada = null): void
+    /**
+     * Ejecuta SQL (puede incluir DELIMITER) con el cliente mysql y la cuenta administradora.
+     * Sin $base, el SQL elige su base (USE). Devuelve la salida en texto (-N -B: sin encabezados).
+     */
+    public static function ejecutarSql(string $sql, ?string $base = null): string
+    {
+        $argumentos = ['--default-character-set=utf8mb4', '-N', '-B'];
+
+        if ($base !== null) {
+            $argumentos[] = $base;
+        }
+
+        return self::ejecutar('mysql', $argumentos, $sql);
+    }
+
+    public static function baseDeDatos(): string
+    {
+        return (string) self::conexion()['database'];
+    }
+
+    /** @param resource|string|null $entrada */
+    private static function ejecutar(string $programa, array $argumentos, $entrada = null): string
     {
         $opciones = self::archivoOpciones();
 
@@ -138,6 +158,8 @@ final class RespaldoMysql
 
             throw new \RuntimeException($programa . ' falló: ' . ($error !== '' ? mb_substr($error, 0, 400) : 'código ' . $proceso->getExitCode()));
         }
+
+        return $proceso->getOutput();
     }
 
     private static function binario(string $programa): string

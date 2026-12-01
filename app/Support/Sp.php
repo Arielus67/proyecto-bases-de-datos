@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use PDO;
@@ -130,6 +131,43 @@ final class Sp
         }
 
         return ["CALL {$procedimiento}(" . implode(', ', $marcas) . ')', $valores];
+    }
+
+    /**
+     * Lee de una vez las firmas de todos los procedimientos de la base. Se llama antes de
+     * SET ROLE rol_x: MySQL oculta los procedimientos en information_schema cuando el permiso
+     * EXECUTE viene de un rol (aunque sí deja ejecutarlos), así que después del cambio de rol
+     * ya no se podrían leer. Queda en caché 10 minutos (php artisan cache:clear la renueva).
+     */
+    public static function precargarFirmas(): void
+    {
+        $bd = self::conexion();
+
+        if ($bd->getDriverName() !== 'mysql') {
+            return;
+        }
+
+        $firmas = Cache::remember('sp.firmas.' . $bd->getDatabaseName(), 600, function () use ($bd) {
+            $todas = array_fill_keys(array_map(
+                fn ($fila) => $fila->nombre,
+                $bd->select("SELECT ROUTINE_NAME AS nombre FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_TYPE = 'PROCEDURE'")
+            ), []);
+
+            foreach ($bd->select(
+                "SELECT SPECIFIC_NAME AS procedimiento, PARAMETER_NAME AS nombre, PARAMETER_MODE AS modo
+                 FROM information_schema.PARAMETERS
+                 WHERE SPECIFIC_SCHEMA = DATABASE() AND ROUTINE_TYPE = 'PROCEDURE' AND ORDINAL_POSITION > 0
+                 ORDER BY SPECIFIC_NAME, ORDINAL_POSITION"
+            ) as $fila) {
+                $todas[$fila->procedimiento][] = ['nombre' => preg_replace('/^p_/', '', $fila->nombre), 'modo' => strtoupper($fila->modo)];
+            }
+
+            return $todas;
+        });
+
+        if ($firmas !== []) {
+            self::$firmas = $firmas + self::$firmas;
+        }
     }
 
     /** @return list<array{nombre: string, modo: string}> */

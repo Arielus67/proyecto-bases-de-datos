@@ -35,7 +35,7 @@
                 <td class="px-4 py-3">Mesa {{ $item->mesa->numero_mesa ?? '—' }}</td>
                 <td class="px-4 py-3">{{ $item->empleado->nombre ?? '—' }} {{ $item->empleado->apellido ?? '' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
-                <td class="px-4 py-3">₡{{ number_format($item->subtotal, 2) }}</td>
+                <td class="px-4 py-3">@colones($item->subtotal)</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$colores[$item->estado] ?? 'gray'">{{ $item->estado }}</x-admin.badge></td>
                 <td class="px-4 py-3"><x-admin.actions :show="route('admin.pedidos.show', $item->id_pedido)" /></td>
             </tr>

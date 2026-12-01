@@ -1,0 +1,357 @@
+/* ==========================================================================
+   Superficies y ajustes comunes de los layouts app y operativo.
+   Reemplaza el fondo fotográfico con paneles translúcidos (cristal.css): sobre la foto
+   desenfocada los textos grises quedaban por debajo del contraste 4.5:1 y cada pantalla
+   cambiaba de tono según la zona de la imagen. Ahora todo usa superficies sólidas de la
+   paleta del restaurante, igual que salón, cocina y caja.
+   ========================================================================== */
+
+/* Cifras alineadas en tablas, montos y relojes sin cambiar de fuente */
+:root {
+    --fuente-mono: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+body.DEFAULT_THEME {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Barra superior ---------- */
+
+.barra-superior {
+    border-bottom: 1px solid var(--borde);
+    background: rgb(255 255 255 / 92%);
+    -webkit-backdrop-filter: saturate(140%) blur(8px);
+    backdrop-filter: saturate(140%) blur(8px);
+}
+
+.barra-superior__interior {
+    gap: var(--esp-4);
+    min-height: var(--alto-barra);
+    padding-top: var(--esp-3) !important;
+    padding-bottom: var(--esp-3) !important;
+}
+
+.barra-superior__marca {
+    margin: 0;
+    color: var(--texto);
+    font-size: var(--texto-md);
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.barra-superior__lugar {
+    margin: 2px 0 0;
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+}
+
+/* ---------- Sesión (usuario y salir) ---------- */
+
+.sesion {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--esp-3);
+}
+
+.sesion__avatar {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radio-total);
+    background: var(--primario-suave);
+    color: var(--primario-texto);
+    font-size: var(--texto-xs);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.sesion__datos {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+}
+
+.sesion__nombre {
+    color: var(--texto);
+    font-size: var(--texto-sm);
+    font-weight: 600;
+}
+
+.sesion__rol {
+    color: var(--texto-suave);
+    font-size: var(--texto-xs);
+}
+
+.sesion__salir {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--esp-2);
+    min-height: 40px;
+    padding: 0 var(--esp-3);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    color: var(--texto-medio);
+    font-size: var(--texto-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--duracion-rapida) var(--curva), border-color var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+}
+
+.sesion__salir .ti {
+    font-size: 17px;
+}
+
+.sesion__salir:hover {
+    border-color: var(--peligro-200);
+    background: var(--peligro-50);
+    color: var(--peligro-700);
+}
+
+/* ---------- Foco visible con teclado en todo el sistema ---------- */
+
+.page-wrapper :is(a, button, [role="button"], summary):focus-visible,
+.barra-superior :is(a, button):focus-visible {
+    outline: 2px solid var(--primario);
+    outline-offset: 2px;
+}
+
+.page-wrapper :is(button, [role="button"], a.rounded-md, label[for]) {
+    cursor: pointer;
+}
+
+/* ---------- Campo de imagen del producto ----------
+   El input de archivo estaba posicionado contra la página y una regla de la plantilla le
+   devolvía el ancho completo: empujaba el formulario y aparecía scroll horizontal. */
+
+.campo-imagen,
+.campo-imagen__acciones {
+    position: relative;
+}
+
+.campo-imagen__archivo {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 1px !important;
+    min-width: 0 !important;
+    height: 1px !important;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* ---------- Dashboard: el plano del salón ya no estira la gráfica ---------- */
+
+.panel--salon .plano {
+    max-height: 23rem;
+    overflow-y: auto;
+    padding: 2px 4px 2px 2px;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+}
+
+/* ---------- Tablas anchas: se desplazan dentro de su tarjeta, no la página ---------- */
+
+.page-wrapper .overflow-x-auto,
+.page-wrapper .bg-white.border.rounded-lg:has(> table) {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* ---------- Pantallas pequeñas ---------- */
+
+@media (max-width: 767px) {
+    .barra-superior__interior {
+        padding-right: var(--esp-4) !important;
+        padding-left: var(--esp-4) !important;
+    }
+
+    .barra-superior__contexto {
+        min-width: 0;
+    }
+
+    .barra-superior__marca,
+    .barra-superior__lugar {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sesion__nombre,
+    .sesion__salir span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .sesion__salir {
+        justify-content: center;
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+
+    .page-wrapper > div > .w-full.pt-6.px-6 {
+        padding-right: var(--esp-4);
+        padding-left: var(--esp-4);
+    }
+}
+
+@media (max-width: 479px) {
+    .sesion__datos,
+    .sesion__avatar {
+        display: none;
+    }
+}
+
+/* La gráfica nunca sale de su tarjeta mientras el menú lateral cambia de ancho */
+.panel__grafico {
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* ---------- Menú en pantallas pequeñas: cajón lateral en vez del riel de iconos ----------
+   En un teléfono el riel fijo ocupaba la quinta parte del ancho y apretaba las tablas.
+   Debajo de 768 px el menú se abre desde el botón de la barra superior. */
+
+.barra-superior__contexto {
+    flex: 1;
+    min-width: 0;
+}
+
+.barra-superior__menu,
+.velo-movil {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .barra-superior__menu {
+        display: grid;
+        flex-shrink: 0;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin-left: calc(var(--esp-2) * -1);
+        border: 0;
+        border-radius: var(--radio);
+        background: transparent;
+        color: var(--texto);
+        font-size: 22px;
+        cursor: pointer;
+    }
+
+    .barra-superior__menu:hover {
+        background: var(--superficie-hundida);
+    }
+
+    .lateral {
+        --ancho-lateral: min(288px, 84vw);
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 60;
+        width: var(--ancho-lateral) !important;
+        transform: translateX(-102%);
+        visibility: hidden;
+        box-shadow: none;
+        transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 280ms, box-shadow 280ms var(--curva);
+    }
+
+    .lateral.lateral--movil-abierto {
+        transform: none;
+        visibility: visible;
+        box-shadow: var(--sombra-lg);
+        transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s, box-shadow 300ms var(--curva);
+    }
+
+    /* Dentro del cajón se vuelven a ver los textos que el riel ocultaba */
+    .lateral.lateral .lateral__marca {
+        justify-content: flex-start;
+        padding: 0 var(--esp-5);
+    }
+
+    .lateral.lateral :is(.marca-texto, .lateral__texto, .lateral__pie) {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip-path: none;
+        opacity: 1;
+    }
+
+    .lateral.lateral .lateral__titulo {
+        height: auto;
+        margin: 0 0 var(--esp-2);
+        padding: 0 var(--esp-3);
+        overflow: visible;
+        background: none;
+        color: var(--lateral-texto);
+    }
+
+    .lateral.lateral .lateral__enlace {
+        justify-content: flex-start;
+        gap: var(--esp-3);
+        padding: 0 var(--esp-3);
+    }
+
+    .lateral.lateral .lateral__enlace .ti {
+        font-size: 19px;
+    }
+
+    .lateral.lateral .lateral__contraer {
+        display: none;
+    }
+
+    .velo-movil:not([hidden]) {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: rgb(14 29 22 / 45%);
+        animation: velo-entra 200ms var(--curva) both;
+    }
+
+    body.menu-movil-abierto {
+        overflow: hidden;
+    }
+}
+
+@keyframes velo-entra {
+    from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lateral,
+    .lateral.lateral--movil-abierto,
+    .velo-movil:not([hidden]) {
+        transition: none;
+        animation: none;
+    }
+}
+
+/* La etiqueta flotante del riel no hace falta en el cajón: el texto ya está visible */
+@media (max-width: 767px) {
+    .etiqueta-menu {
+        display: none !important;
+    }
+}
+
+/* La plantilla escribe cada palabra de los botones con mayúscula; en español se usa
+   mayúscula solo al inicio ("Elegir imagen", "Actualizar pantalla") */
+.page-wrapper .btn {
+    text-transform: none;
+}
+
+/* Logo subido en Administración → Empresa (reemplaza al emblema) */
+.marca-logo--imagen {
+    object-fit: contain;
+    background: #fff;
+    padding: 3px;
+}

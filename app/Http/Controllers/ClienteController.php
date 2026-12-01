@@ -31,9 +31,13 @@ class ClienteController extends Controller
     public function store(Request $request)
     {
         $datos = $this->validar($request);
+        $acepta = (int) $request->boolean('acepta_privacidad');
 
         return $this->intentar(
-            fn () => Sp::insertar('sp_cliente_insertar', $datos, 'id_cliente'),
+            fn () => Sp::ejecutar('sp_cliente_consentimiento', [
+                'id_cliente' => Sp::insertar('sp_cliente_insertar', $datos, 'id_cliente'),
+                'acepta' => $acepta,
+            ]),
             'Cliente creado correctamente.',
             'admin.clientes.index'
         );
@@ -47,9 +51,13 @@ class ClienteController extends Controller
     public function update(Request $request, $id)
     {
         $datos = ['id_cliente' => (int) $id] + $this->validar($request, $id);
+        $acepta = (int) $request->boolean('acepta_privacidad');
 
         return $this->intentar(
-            fn () => Sp::ejecutar('sp_cliente_actualizar', $datos),
+            function () use ($datos, $id, $acepta) {
+                Sp::ejecutar('sp_cliente_actualizar', $datos);
+                Sp::ejecutar('sp_cliente_consentimiento', ['id_cliente' => (int) $id, 'acepta' => $acepta]);
+            },
             'Cliente actualizado correctamente.',
             'admin.clientes.index'
         );
@@ -60,6 +68,49 @@ class ClienteController extends Controller
         return $this->intentar(
             fn () => Sp::ejecutar('sp_cliente_eliminar', ['id_cliente' => (int) $id]),
             'Cliente eliminado correctamente.',
+            'admin.clientes.index'
+        );
+    }
+
+    /** Derecho de acceso (Ley 8968): todos los datos del cliente y sus compras en un archivo JSON. */
+    public function exportar($id)
+    {
+        $cliente = $this->clientes()->where('id_cliente', (int) $id)->first() ?? abort(404);
+
+        $compras = DB::connection()->table('FACTURA')
+            ->where('id_cliente', (int) $id)
+            ->orderBy('fecha_hora')
+            ->get(['numero_factura', 'fecha_hora', 'subtotal', 'descuento', 'impuesto_ventas', 'servicio', 'total', 'estado']);
+
+        $documento = [
+            'generado' => now()->toIso8601String(),
+            'responsable' => \App\Support\Empresa::datos()->razon_social ?: config('app.name'),
+            'cliente' => [
+                'cedula' => $cliente->cedula,
+                'nombre' => $cliente->nombre,
+                'apellido' => $cliente->apellido,
+                'telefono' => $cliente->telefono,
+                'correo' => $cliente->correo,
+                'consentimiento' => $cliente->fecha_consentimiento ?? null,
+                'anonimizado' => $cliente->fecha_anonimizacion ?? null,
+            ],
+            'finalidad' => 'Emisión de comprobantes de compra y atención de reclamos.',
+            'compras' => $compras,
+        ];
+
+        \App\Models\BitacoraEvento::registrar('CLIENTE_EXPORTADO', 'Datos del cliente #' . (int) $id . ' exportados (derecho de acceso).', (int) auth()->id());
+
+        return response()->json($documento, 200, [
+            'Content-Disposition' => 'attachment; filename="cliente-' . (int) $id . '-datos.json"',
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** Derecho de supresión: borra los datos personales y conserva las facturas. */
+    public function anonimizar($id)
+    {
+        return $this->intentar(
+            fn () => Sp::ejecutar('sp_cliente_anonimizar', ['id_cliente' => (int) $id]),
+            'Cliente anonimizado: sus datos personales se borraron y sus facturas se conservan.',
             'admin.clientes.index'
         );
     }

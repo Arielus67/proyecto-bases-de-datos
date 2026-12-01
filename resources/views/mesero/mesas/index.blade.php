@@ -1,6 +1,7 @@
 @extends('layouts.operativo')
 
-@section('titulo', 'Gestión de Comandas')
+@section('titulo', 'Gestión de comandas')
+@section('area', 'Salón')
 
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/modulos/mesero.css') }}">
@@ -8,6 +9,7 @@
 
 @section('contenido')
 
+    <div id="tasas-cobro" hidden data-iva="{{ \App\Support\Empresa::tasaIva() }}" data-servicio="{{ \App\Support\Empresa::tasaServicio() }}"></div>
     <div class="comandas-layout">
 
         <section class="comandas-mesas" id="mesas-estado">
@@ -44,7 +46,7 @@
                     <span id="ticket-subtotal" class="num">₡0,00</span>
                 </div>
                 <div class="ticket-fila">
-                    <span class="gris">Impuestos</span>
+                    <span class="gris">IVA y servicio (estimado)</span>
                     <span id="ticket-impuestos" class="num">₡0,00</span>
                 </div>
                 <div class="ticket-total">

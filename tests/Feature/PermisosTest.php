@@ -85,7 +85,9 @@ class PermisosTest extends TestCase
 
     public function test_todas_las_rutas_del_sistema_exigen_sesion_y_permiso(): void
     {
-        $publicas = ['login', 'login.store', 'logout', 'sesion.latido', 'inicio', 'up', 'storage.local', 'storage.local.upload'];
+        $publicas = ['login', 'login.store', 'logout', 'sesion.latido', 'inicio', 'up', 'storage.local', 'storage.local.upload',
+            // Recuperación de contraseña (firmada y con límite) y documentos legales
+            'contrasena.solicitar', 'contrasena.enviar', 'contrasena.restablecer', 'contrasena.guardar', 'legal.privacidad', 'legal.terminos'];
 
         foreach (Route::getRoutes() as $ruta) {
             if (in_array($ruta->getName(), $publicas, true) || $ruta->uri() === 'up') {

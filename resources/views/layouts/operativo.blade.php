@@ -8,8 +8,8 @@
     <title>{{ config('app.name') }} - @yield('titulo', 'Inicio')</title>
 
     <link rel="shortcut icon" href="{{ asset('img/marca/favicon.png') }}">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('vendor/fuentes/fuentes.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/tabler-icons/tabler-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('src/assets/css/theme.css') }}">
 
     @stack('css')
@@ -22,17 +22,21 @@
 
             {{-- MENÚ LATERAL --}}
             @include('layouts.menu')
+            <div class="velo-movil" data-cerrar-menu-movil hidden></div>
 
             {{-- CONTENIDO PRINCIPAL --}}
             <div class="page-wrapper flex-1 min-w-0 flex flex-col justify-between" style="margin-left: 0 !important; padding-left: 0 !important;">
 
                 <div>
                     {{-- BARRA SUPERIOR --}}
-                    <header class="sticky top-0 z-10 bg-white">
-                        <div class="flex items-center justify-between p-4 px-6">
-                            <div>
-                                <h2 class="text-lg font-semibold">{{ config('app.name') }}</h2>
-                                <p class="text-sm text-gray-500">Administración del restaurante</p>
+                    <header class="barra-superior sticky top-0 z-10 bg-white">
+                        <div class="barra-superior__interior flex items-center justify-between p-4 px-6">
+                            <button type="button" class="barra-superior__menu" data-menu-movil aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menú">
+                                <i class="ti ti-menu-2" aria-hidden="true"></i>
+                            </button>
+                            <div class="barra-superior__contexto">
+                                <p class="barra-superior__marca">{{ config('app.name') }}</p>
+                                <p class="barra-superior__lugar">@yield('area', 'Operación del restaurante')</p>
                             </div>
                             @include('layouts.sesion', ['etiqueta' => 'Panel administrativo'])
                         </div>
@@ -75,9 +79,8 @@
     <script src="{{ asset('src/assets/js/theme/app.min.js') }}"></script>
     <script src="{{ asset('src/assets/js/theme.js') }}"></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/preline@3.0.1/dist/preline.js"></script>
+    <script src="{{ asset('vendor/preline/preline.js') }}"></script>
 
-    @include('layouts.js')
     <script src="{{ asset('js/sondeo.js') }}"></script>
     @stack('scripts')
 

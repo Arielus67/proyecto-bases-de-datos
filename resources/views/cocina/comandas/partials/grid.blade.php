@@ -37,7 +37,7 @@
             <div class="kds-header-pie">
                 <div class="kds-badges">
                     <span class="kds-badge {{ $claseBadge }}">
-                        {{ str_replace('_', ' ', $comanda->estado) }}
+                        {{ ['ABIERTO' => 'Nuevo', 'EN_PREPARACION' => 'En preparación', 'LISTO' => 'Listo', 'ENTREGADO' => 'Entregado'][$comanda->estado] ?? str_replace('_', ' ', $comanda->estado) }}
                     </span>
                     @if ($etiquetaRonda)
                         <span class="kds-ronda">{{ $etiquetaRonda }}</span>

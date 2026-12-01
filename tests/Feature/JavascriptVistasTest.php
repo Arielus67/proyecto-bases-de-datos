@@ -79,21 +79,24 @@ class JavascriptVistasTest extends TestCase
         $this->assertStringContainsString('src/assets/css/theme.css', $html);
         $this->assertStringContainsString('id="main-wrapper"', $html);
         $this->assertStringContainsString('class="page-wrapper', $html);
-        $this->assertStringContainsString('La Cuchara de Luison', $html);
+        $this->assertStringContainsString(e(config('app.name')), $html);
         $this->assertStringNotContainsString('Sistema Restaurante', $html);
         $this->assertStringContainsString('id="menu-lateral"', $html);
         $this->assertStringContainsString('css/sistema/menu-lateral.css', $html);
     }
 
-    public function test_las_tarjetas_de_cristal_solo_se_cargan_en_administracion(): void
+    public function test_las_superficies_solidas_reemplazan_al_fondo_fotografico(): void
     {
-        $administracion = $this->get(route('admin.productos.index'))->assertOk()->getContent();
-        $operativo = $this->get(route('mesero.index'))->assertOk()->getContent();
+        foreach ([route('admin.productos.index'), route('mesero.index')] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
 
-        $this->assertStringContainsString('css/sistema/cristal.css', $administracion);
-        $this->assertStringNotContainsString('css/sistema/cristal.css', $operativo);
-        $this->assertFileExists(public_path('img/fondos/pinos.jpg'));
-        $this->assertStringContainsString('img/fondos/pinos.jpg', file_get_contents(public_path('css/sistema/cristal.css')));
+            $this->assertStringContainsString('css/sistema/superficies.css', $html);
+            $this->assertStringContainsString('js/sistema/menu-movil.js', $html);
+            $this->assertStringNotContainsString('css/sistema/cristal.css', $html);
+            $this->assertStringContainsString('data-menu-movil', $html);
+        }
+
+        $this->assertFileDoesNotExist(public_path('css/sistema/cristal.css'));
     }
 
     public function test_todos_los_archivos_javascript_del_sistema_son_validos(): void

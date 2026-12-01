@@ -18,6 +18,11 @@
             </select>
         </label>
         <button type="submit" class="px-4 py-2 rounded bg-primary text-white">Consultar</button>
+        @if (! $error && $filas->isNotEmpty())
+            <a href="{{ route('admin.reportes.ventas.exportar', ['fecha_inicio' => $inicio, 'fecha_fin' => $fin, 'agrupar_por' => $agrupar]) }}" class="px-4 py-2 rounded border border-gray-300 text-sm">
+                <i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Exportar a Excel (CSV)
+            </a>
+        @endif
     </form>
 
     @if ($error)
@@ -28,7 +33,7 @@
         @php
             $formatear = function ($valor, string $tipo) {
                 return match ($tipo) {
-                    'dinero'     => '₡' . number_format((float) $valor, 2),
+                    'dinero'     => \App\Support\Formato::colones((float) $valor),
                     'cantidad', 'entero' => number_format((float) $valor, 0),
                     'fecha_hora' => \Carbon\Carbon::parse($valor)->format('d/m/Y H:i'),
                     default      => $valor,
@@ -51,7 +56,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($filas as $fila)
+                    @foreach ($pagina as $fila)
                         <tr class="border-t border-gray-100">
                             @foreach ($columnas as $columna)
                                 <td class="px-4 py-2 {{ $tipos[$columna] === 'texto' || $tipos[$columna] === 'fecha_hora' ? '' : 'text-right num' }}">{{ $formatear($fila[$columna], $tipos[$columna]) }}</td>
@@ -67,7 +72,7 @@
                                     @if (array_key_exists($columna, $totales))
                                         {{ $formatear($totales[$columna], $tipos[$columna]) }}
                                     @elseif ($i === 0)
-                                        Total
+                                        Total del período
                                     @endif
                                 </td>
                             @endforeach
@@ -76,5 +81,6 @@
                 @endif
             </table>
         </div>
+        <div class="mt-4">{{ $pagina->links() }}</div>
     @endif
 @endsection

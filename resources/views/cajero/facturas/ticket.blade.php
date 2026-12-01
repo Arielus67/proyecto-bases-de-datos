@@ -5,6 +5,10 @@
     $fecha = \Carbon\Carbon::parse($factura->fecha_hora);
     $codigo = \App\Support\CodigoBarras::code39($factura->numero_factura);
     $textoCodigo = \App\Support\CodigoBarras::texto($factura->numero_factura);
+    $empresa = \App\Support\Empresa::datos();
+    // Las tasas se deducen de los montos guardados: una factura vieja muestra las tasas con que se cobró
+    $base = (float) $factura->subtotal - (float) $factura->descuento;
+    $tasa = fn ($monto) => $base > 0 ? rtrim(rtrim(number_format(round((float) $monto / $base * 100, 2), 2, ',', ''), '0'), ',') : '0';
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -38,7 +42,7 @@
                 <div class="impresora__pantalla">
                     <div class="impresora__resumen">
                         <div>
-                            <p class="impresora__titulo">Factura {{ $factura->numero_factura }}</p>
+                            <p class="impresora__titulo">Comprobante {{ $factura->numero_factura }}</p>
                             <p class="impresora__detalle">Mesa {{ $factura->numero_mesa }} · {{ $factura->cajero }}</p>
                         </div>
                         <div class="impresora__total">
@@ -64,11 +68,16 @@
             </div>
 
             <div class="impresora__salida">
-                <article class="ticket" id="ticket" aria-label="Ticket de la factura {{ $factura->numero_factura }}">
+                <article class="ticket" id="ticket" aria-label="Comprobante interno {{ $factura->numero_factura }}">
                     <div class="ticket__logo" aria-hidden="true">
                         <svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 1.5 1.94V21h1.2V10.94A2 2 0 0 0 10.2 9V3H9.1v5h-.6V3H7.7v5h-.6V3zM17.6 3c-2.2 1.2-3.2 3.6-3.2 6.4V14h2v7h1.2z" fill="currentColor"/></svg>
                     </div>
-                    <p class="ticket__nombre">{{ mb_strtoupper(config('app.name')) }}</p>
+                    <p class="ticket__nombre">{{ mb_strtoupper($empresa->nombre_comercial) }}</p>
+                    @if ($empresa->razon_social)<p class="ticket__suave ticket__centro">{{ $empresa->razon_social }}</p>@endif
+                    @if (\App\Support\Empresa::identificacionTexto())<p class="ticket__suave ticket__centro">{{ \App\Support\Empresa::identificacionTexto() }}</p>@endif
+                    @if (\App\Support\Empresa::direccionTexto())<p class="ticket__suave ticket__centro">{{ \App\Support\Empresa::direccionTexto() }}</p>@endif
+                    @if ($empresa->telefono)<p class="ticket__suave ticket__centro">Tel. {{ $empresa->telefono }}</p>@endif
+                    <p class="ticket__suave ticket__centro">COMPROBANTE INTERNO</p>
 
                     <div class="ticket__linea"></div>
 
@@ -89,15 +98,15 @@
 
                     <div class="ticket__fila ticket__fila--suave"><span>Subtotal</span><span>{{ $fmt($factura->subtotal) }}</span></div>
                     <div class="ticket__fila ticket__fila--suave"><span>Descuento</span><span>-{{ $fmt($factura->descuento) }}</span></div>
-                    <div class="ticket__fila ticket__fila--suave"><span>IVA (13%)</span><span>{{ $fmt($factura->impuesto_ventas) }}</span></div>
-                    <div class="ticket__fila ticket__fila--suave"><span>Servicio (10%)</span><span>{{ $fmt($factura->servicio) }}</span></div>
+                    <div class="ticket__fila ticket__fila--suave"><span>IVA ({{ $tasa($factura->impuesto_ventas) }}%)</span><span>{{ $fmt($factura->impuesto_ventas) }}</span></div>
+                    <div class="ticket__fila ticket__fila--suave"><span>Servicio ({{ $tasa($factura->servicio) }}%)</span><span>{{ $fmt($factura->servicio) }}</span></div>
 
                     <div class="ticket__fila ticket__total"><span>TOTAL PAGADO</span><span>{{ $fmt($factura->total) }}</span></div>
 
                     <div class="ticket__linea"></div>
 
                     <dl class="ticket__datos">
-                        <dt>Factura</dt><dd>{{ $factura->numero_factura }}</dd>
+                        <dt>Comprobante</dt><dd>{{ $factura->numero_factura }}</dd>
                         <dt>Mesa</dt><dd>{{ $factura->numero_mesa }}</dd>
                         <dt>Cajero</dt><dd>{{ $factura->cajero }}</dd>
                         @foreach ($pagos as $p)
@@ -115,7 +124,8 @@
                         <span>{{ $textoCodigo }}</span>
                     </div>
 
-                    <p class="ticket__gracias">¡Gracias por su visita!</p>
+                    <p class="ticket__aviso">Este documento no es un comprobante electrónico de Hacienda.</p>
+                    @if ($empresa->mensaje_ticket)<p class="ticket__gracias">{{ $empresa->mensaje_ticket }}</p>@endif
                 </article>
             </div>
         </section>

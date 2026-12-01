@@ -6,7 +6,7 @@
         </div>
         <h3 class="pedido-mesa">Mesa {{ $p->numero_mesa }}</h3>
         <p class="pedido-info">{{ $p->zona }} · Pedido #{{ $p->id_pedido }}</p>
-        <p class="pedido-total num">₡{{ number_format((float) $p->subtotal, 2, ',', ' ') }}</p>
+        <p class="pedido-total num">@colones((float) $p->subtotal)</p>
     </button>
 @empty
     <div class="caja-vacio">

@@ -76,8 +76,10 @@
 
         const montoDesc = r2(sub * (desc / 100));
         const base = r2(sub - montoDesc);
-        const iva = r2(base * 0.13);
-        const serv = r2(base * 0.10);
+        // Las tasas vienen de Administración → Empresa (mismas que usa sp_cobrar_cuenta)
+        const tasas = (document.getElementById('tasas-cobro') || {}).dataset || {};
+        const iva = r2(base * (parseFloat(tasas.iva ?? '13') / 100));
+        const serv = r2(base * (parseFloat(tasas.servicio ?? '10') / 100));
         total = r2(base + iva + serv);
 
         el('r-subtotal').textContent = crc(sub);

@@ -15,7 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'rol.sql' => \App\Http\Middleware\AplicarRolSql::class,
         ]);
 
+        $middleware->append(\App\Http\Middleware\CabecerasSeguridad::class);
+
         $middleware->web(append: [
+            \App\Http\Middleware\BloquearDuranteRestauracion::class,
             \App\Http\Middleware\IdentificarUsuarioSql::class,
             \App\Http\Middleware\VerificarSesionUnica::class,
         ]);
@@ -24,7 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('inicio'));
+
+        // Detrás de un proxy inverso con HTTPS (Nginx, IIS, balanceador) se confía en X-Forwarded-*
+        if (filled(env('TRUSTED_PROXIES'))) {
+            $middleware->trustProxies(at: env('TRUSTED_PROXIES') === '*' ? '*' : explode(',', env('TRUSTED_PROXIES')));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // Nunca se registran contraseñas en los informes de error
+        $exceptions->dontFlash(['contrasena', 'contrasena_confirmation', 'password', 'password_confirmation']);
     })->create();

@@ -15,9 +15,9 @@
                 <td class="px-4 py-3">{{ $item->id_insumo }}</td>
                 <td class="px-4 py-3 font-medium">{{ $item->nombre_insumo }}</td>
                 <td class="px-4 py-3">{{ $item->unidad_medida }}</td>
-                <td class="px-4 py-3">{{ number_format($item->stock_actual, 2) }}</td>
-                <td class="px-4 py-3">{{ number_format($item->stock_minimo, 2) }}</td>
-                <td class="px-4 py-3">₡{{ number_format($item->costo_unitario, 2) }}</td>
+                <td class="px-4 py-3">@numero($item->stock_actual)</td>
+                <td class="px-4 py-3">@numero($item->stock_minimo)</td>
+                <td class="px-4 py-3">@colones($item->costo_unitario)</td>
                 <td class="px-4 py-3">
                     <x-admin.badge :color="$bajo ? 'red' : 'green'">{{ $bajo ? 'Stock bajo' : 'OK' }}</x-admin.badge>
                 </td>

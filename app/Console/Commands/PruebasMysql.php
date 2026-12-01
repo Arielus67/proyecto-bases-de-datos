@@ -26,7 +26,7 @@ class PruebasMysql extends Command
         {--base=RestauranteDB_Pruebas : Base de datos de pruebas (nunca la principal)}
         {--usuarios=5,10,25 : Niveles de usuarios simultáneos para la prueba de estrés}
         {--segundos=10 : Duración de cada nivel de estrés}
-        {--solo= : Fases separadas por coma: preparar,respaldos,concurrencia,aislamiento,estres,fallos}
+        {--solo= : Fases separadas por coma: preparar,respaldos,concurrencia,aislamiento,estres,fallos,montos}
         {--trabajador= : Uso interno}
         {--datos= : Uso interno}';
 
@@ -74,7 +74,7 @@ class PruebasMysql extends Command
             return $this->trabajar((string) $this->option('trabajador'), json_decode(base64_decode((string) $this->option('datos')), true) ?: []);
         }
 
-        $fases = array_filter(explode(',', (string) ($this->option('solo') ?: 'preparar,respaldos,concurrencia,aislamiento,estres,fallos')));
+        $fases = array_filter(explode(',', (string) ($this->option('solo') ?: 'preparar,respaldos,concurrencia,aislamiento,estres,fallos,montos')));
         $inicio = microtime(true);
 
         foreach ($fases as $fase) {
@@ -89,6 +89,7 @@ class PruebasMysql extends Command
                     'aislamiento' => $this->probarAislamiento(),
                     'estres' => $this->probarEstres(),
                     'fallos' => $this->probarFallos(),
+                    'montos' => $this->probarMontos(),
                     default => $this->warn('Fase desconocida: ' . $fase),
                 };
             } catch (\Throwable $e) {
@@ -459,6 +460,86 @@ class PruebasMysql extends Command
     }
 
     // ------------------------------------------------------------------ fallos
+
+    // ------------------------------------------------------------------ montos
+
+    /**
+     * Montos exactos del cobro (descuento, IVA y servicio tomados de EMPRESA, pago mixto y
+     * vuelto), cambio de tasas, anulación de factura, anonimización de un cliente y
+     * privilegios de rol_administrador.
+     */
+    private function probarMontos(): void
+    {
+        $this->liberarMesas();
+        $c = $this->contexto();
+        $bd = DB::connection(self::PRUEBAS);
+        $precio = (float) $bd->table('PRODUCTO')->where('id_producto', $c['producto'])->value('precio');
+
+        $cobrar = function (int $mesa, int $cantidad, float $descuento, array $pagos, ?int $cliente = null) use ($c) {
+            $id = (int) $this->enPruebas(fn () => Sp::salida('sp_registrar_pedido', [
+                'token_idempotencia' => 'monto-' . Str::uuid(), 'id_mesa' => $mesa, 'id_empleado' => $c['mesero'],
+                'json_lineas' => json_encode([['num_linea' => 1, 'id_producto' => $c['producto'], 'cantidad' => $cantidad]]),
+            ], 'nuevo_id_pedido'));
+            $this->enPruebas(fn () => Sp::salida('sp_cobrar_cuenta', [
+                'id_pedido' => $id, 'id_cliente' => $cliente, 'id_cajero' => $c['cajero'], 'descuento' => $descuento, 'json_pagos' => json_encode($pagos),
+            ], 'numero_factura_out'));
+
+            return DB::connection(self::PRUEBAS)->table('FACTURA')->where('id_pedido', $id)->first();
+        };
+
+        $esperado = function (float $subtotal, float $descuento, float $iva, float $servicio): array {
+            $montoDescuento = round($subtotal * $descuento / 100, 2);
+            $base = round($subtotal - $montoDescuento, 2);
+            $impuesto = round($base * $iva / 100, 2);
+            $cargo = round($base * $servicio / 100, 2);
+
+            return [$montoDescuento, $impuesto, $cargo, round($base + $impuesto + $cargo, 2)];
+        };
+
+        // 1. Tasas de EMPRESA, 10 % de descuento y pago mixto con ₡1 000 de vuelto
+        $tasas = $bd->table('EMPRESA')->where('id_empresa', 1)->first(['tasa_iva', 'tasa_servicio']);
+        [$desc, $iva, $serv, $total] = $esperado($precio * 3, 10, (float) $tasas->tasa_iva, (float) $tasas->tasa_servicio);
+        $factura = $cobrar($c['mesas'][3], 3, 10, [['id_metodo_pago' => 2, 'monto' => 1000], ['id_metodo_pago' => 1, 'monto' => $total]]);
+        $obtenido = [(float) $factura->descuento, (float) $factura->impuesto_ventas, (float) $factura->servicio, (float) $factura->total, (float) $factura->vuelto];
+        $this->anotar('montos', "Cobro con descuento 10 %, IVA {$tasas->tasa_iva} % y servicio {$tasas->tasa_servicio} %",
+            implode(' / ', [$desc, $iva, $serv, $total, 1000.0]), implode(' / ', $obtenido), $obtenido === [$desc, $iva, $serv, $total, 1000.0]);
+
+        // 2. Las tasas cambian desde la configuración de la empresa
+        $bd->table('EMPRESA')->where('id_empresa', 1)->update(['tasa_iva' => 8, 'tasa_servicio' => 0]);
+        [, $iva, $serv, $total] = $esperado($precio, 0, 8, 0);
+        $factura = $cobrar($c['mesas'][4], 1, 0, [['id_metodo_pago' => 1, 'monto' => $total]]);
+        $bd->table('EMPRESA')->where('id_empresa', 1)->update(['tasa_iva' => $tasas->tasa_iva, 'tasa_servicio' => $tasas->tasa_servicio]);
+        $obtenido = [(float) $factura->impuesto_ventas, (float) $factura->servicio, (float) $factura->total];
+        $this->anotar('montos', 'Cobro después de cambiar las tasas a 8 % y 0 %', implode(' / ', [$iva, $serv, $total]), implode(' / ', $obtenido), $obtenido === [$iva, $serv, $total]);
+
+        // 3. Anular una factura emitida
+        $error = $this->capturar(fn () => Sp::salida('sp_anular_factura', [
+            'id_factura' => $factura->id_factura, 'id_empleado' => $c['admin'], 'motivo' => 'Prueba de anulación',
+        ], 'numero_factura'));
+        $estado = $bd->table('FACTURA')->where('id_factura', $factura->id_factura)->value('estado');
+        $this->anotar('montos', 'Anular una factura', 'Sin error y estado ANULADA', ($error ?? 'sin error') . ' · ' . $estado, $error === null && $estado === 'ANULADA');
+
+        // 4. Derecho de supresión: se borran los datos personales y la factura se conserva
+        $cedula = 'P' . random_int(10000000, 99999999);
+        $cliente = (int) $this->enPruebas(fn () => Sp::insertar('sp_cliente_insertar', [
+            'cedula' => $cedula, 'nombre' => 'Ana', 'apellido' => 'Prueba', 'telefono' => '8888-8888', 'correo' => 'ana@prueba.test',
+        ], 'id_cliente'));
+        $factura = $cobrar($c['mesas'][5], 1, 0, [['id_metodo_pago' => 1, 'monto' => 1000000]], $cliente);
+        $error = $this->capturar(fn () => Sp::ejecutar('sp_cliente_anonimizar', ['id_cliente' => $cliente]));
+        $fila = $bd->table('vw_cliente')->where('id_cliente', $cliente)->first();
+        $conserva = $bd->table('FACTURA')->where('id_cliente', $cliente)->exists();
+        $ok = $error === null && $fila->nombre === 'Cliente' && $fila->correo === null && $fila->telefono === null && $fila->cedula === 'ANON-' . $cliente && $conserva;
+        $this->anotar('montos', 'Anonimizar un cliente con facturas', 'Datos borrados, factura conservada',
+            ($error ?? 'sin error') . " · {$fila->nombre} {$fila->apellido} · cédula {$fila->cedula} · factura " . ($conserva ? 'conservada' : 'PERDIDA'), $ok);
+
+        // 5. La cuenta de la aplicación ya no puede borrar facturas ni pagos, ni alterar la bitácora
+        $permisos = collect(DB::select('SHOW GRANTS FOR rol_administrador'))->map(fn ($f) => strtolower((string) array_values((array) $f)[0]));
+        $peligrosos = $permisos->filter(fn ($g) => ((str_contains($g, '`factura`') || str_contains($g, '`pago`')) && str_contains($g, 'delete'))
+            || (str_contains($g, '`bitacora_evento`') && (str_contains($g, 'delete') || str_contains($g, 'update'))));
+        $this->anotar('montos', 'rol_administrador sin DELETE en facturas/pagos ni UPDATE/DELETE en la bitácora', '0 privilegios peligrosos', $peligrosos->count() . ' encontrados', $peligrosos->isEmpty());
+
+        $this->liberarMesas();
+    }
 
     private function probarFallos(): void
     {

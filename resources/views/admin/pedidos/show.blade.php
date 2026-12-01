@@ -39,8 +39,8 @@
                 <td class="px-4 py-3">{{ $detalle->num_linea }}</td>
                 <td class="px-4 py-3">{{ $detalle->producto->nombre_producto ?? '—' }}</td>
                 <td class="px-4 py-3">{{ $detalle->cantidad }}</td>
-                <td class="px-4 py-3">₡{{ number_format($detalle->precio_unitario, 2) }}</td>
-                <td class="px-4 py-3">₡{{ number_format($detalle->cantidad * $detalle->precio_unitario, 2) }}</td>
+                <td class="px-4 py-3">@colones($detalle->precio_unitario)</td>
+                <td class="px-4 py-3">@colones($detalle->cantidad * $detalle->precio_unitario)</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$colores[$detalle->estado_cocina] ?? 'gray'">{{ $detalle->estado_cocina }}</x-admin.badge></td>
                 <td class="px-4 py-3 text-gray-500">{{ $detalle->notas ?? '—' }}</td>
             </tr>

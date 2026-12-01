@@ -1,6 +1,7 @@
 @extends('layouts.operativo')
 
 @section('titulo', 'Facturas emitidas')
+@section('area', 'Caja')
 
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/modulos/caja.css') }}">

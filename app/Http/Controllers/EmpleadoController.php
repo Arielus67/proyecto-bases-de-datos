@@ -90,7 +90,13 @@ class EmpleadoController extends Controller
         $empleado = Empleado::findOrFail($id);
         [$datos, $tipo, $extra] = $this->validar($request, $id);
 
-        return $this->intentar(function () use ($request, $empleado, $datos, $tipo, $extra) {
+        // Si cambia la contraseña, el rol o se desactiva, las sesiones abiertas de esa persona se cierran
+        $cambiaAcceso = filled($datos['contrasena'] ?? null)
+            || (int) $datos['id_rol'] !== (int) $empleado->id_rol
+            || ! $request->boolean('activo');
+        $esUnoMismo = (int) $empleado->id_empleado === (int) $request->user()->id_empleado;
+
+        $resultado = $this->intentar(function () use ($request, $empleado, $datos, $tipo, $extra) {
             $campos = [
                 'nombre'          => $datos['nombre'],
                 'apellido'        => $datos['apellido'],
@@ -111,6 +117,16 @@ class EmpleadoController extends Controller
                 $this->guardarSubclaseSinProcedimientos($empleado->id_empleado, $tipo, $extra);
             });
         }, 'Empleado actualizado correctamente.', 'admin.empleados.index');
+
+        if ($cambiaAcceso && ! $esUnoMismo && ! session()->has('error')) {
+            try {
+                SesionUnica::cerrar((int) $empleado->id_empleado);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('No se pudo cerrar la sesión tras cambiar el acceso', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return $resultado;
     }
 
     public function destroy($id)
@@ -144,7 +160,7 @@ class EmpleadoController extends Controller
             'nombre'     => ['required', 'string', 'max:50'],
             'apellido'   => ['required', 'string', 'max:50'],
             'correo'     => ['required', 'email', 'max:100', Rule::unique('EMPLEADO', 'correo')->ignore($id, 'id_empleado')],
-            'contrasena' => [$id ? 'nullable' : 'required', 'string', 'min:8', 'max:100'],
+            'contrasena' => [$id ? 'nullable' : 'required', 'string', \Illuminate\Validation\Rules\Password::defaults()],
             'id_rol'     => ['required', 'integer', 'exists:ROL,id_rol'],
         ]);
 

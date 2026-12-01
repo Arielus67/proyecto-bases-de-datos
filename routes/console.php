@@ -1,8 +1,19 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+| Tareas programadas. En el servidor debe correr cada minuto:
+|   Windows (Programador de tareas): php artisan schedule:run
+|   Linux (cron): * * * * * cd /ruta/del/proyecto && php artisan schedule:run >> /dev/null 2>&1
+| o dejar abierto: php artisan schedule:work
+*/
+
+Schedule::command('restaurante:respaldar')
+    ->dailyAt((string) config('restaurante.respaldos.hora_automatica', '03:00'))
+    ->withoutOverlapping(60)
+    ->onOneServer();
+
+Schedule::command('restaurante:depurar')
+    ->dailyAt('03:45')
+    ->withoutOverlapping(30);

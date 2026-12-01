@@ -300,7 +300,9 @@ document.addEventListener('DOMContentLoaded', () => {
             ticket.appendChild(fila);
         });
 
-        const impuestos = 0;
+        const tasas = (document.getElementById('tasas-cobro') || {}).dataset || {};
+        const factor = (parseFloat(tasas.iva ?? '0') + parseFloat(tasas.servicio ?? '0')) / 100;
+        const impuestos = Math.round(subtotal * factor * 100) / 100;
         const total = subtotal + impuestos;
 
         document.getElementById('ticket-subtotal').textContent = formatoCRC(subtotal);

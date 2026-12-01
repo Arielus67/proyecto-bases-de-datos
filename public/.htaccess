@@ -23,3 +23,16 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Nunca servir respaldos, volcados, archivos comprimidos ni archivos ocultos aunque alguien los copie aquí
+<FilesMatch "\.(sql|zip|rar|7z|gz|bak|old|log|env|ini|md|lock|enc)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# No anunciar la versión de PHP
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+</IfModule>

@@ -1,6 +1,7 @@
 @extends('layouts.operativo')
 
-@section('titulo', 'KDS - Pantalla de Cocina')
+@section('titulo', 'Pantalla de cocina')
+@section('area', 'Cocina')
 
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/modulos/cocina.css') }}">
@@ -13,7 +14,7 @@
                 <i class="ti ti-tools-kitchen-2"></i>
             </div>
             <div>
-                <h2 class="kds-titulo">Kitchen Display System (KDS)</h2>
+                <h2 class="kds-titulo">Comandas en cola</h2>
                 <p class="kds-subtitulo">
                     <span class="kds-en-vivo" id="kds-en-vivo"></span>
                     Comandas en tiempo real · se actualiza cada 5 s (última: <span id="kds-hora-act" class="num">{{ now()->format('H:i:s') }}</span>)

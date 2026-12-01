@@ -517,3 +517,17 @@
         border-top-color: #000;
     }
 }
+
+/* Datos de la empresa y aviso fiscal */
+.ticket__centro {
+    text-align: center;
+    margin: 0;
+}
+
+.ticket__aviso {
+    margin: 10px 0 0;
+    text-align: center;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+}

@@ -11,4 +11,18 @@
     ][$color] ?? 'bg-gray-100 text-gray-600';
 @endphp
 
-<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-medium {{ $clases }}">{{ $slot }}</span>
+@php
+    // Los códigos de la base (EN_PREPARACION, FACTURADO...) se muestran como texto legible
+    $texto = trim((string) $slot);
+    if (preg_match('/^[A-Z_]+$/', $texto)) {
+        $texto = [
+            'EN_PREPARACION' => 'En preparación',
+            'INSERT' => 'Alta',
+            'UPDATE' => 'Cambio',
+            'DELETE' => 'Baja',
+        ][$texto] ?? str_replace('_', ' ', $texto);
+        $texto = mb_strtoupper(mb_substr($texto, 0, 1)) . mb_strtolower(mb_substr($texto, 1));
+    }
+@endphp
+
+<span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium {{ $clases }}"><span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>{{ $texto }}</span>

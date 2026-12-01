@@ -9,6 +9,14 @@
             ['caja.index', 'ti-cash', 'Caja', 'caja.index'],
             ['caja.facturas', 'ti-file-invoice', 'Facturas emitidas', 'caja.facturas'],
         ],
+        'Ventas' => [
+            ['admin.pedidos.index', 'ti-receipt', 'Pedidos', 'admin.pedidos.*'],
+            ['admin.facturas.index', 'ti-file-invoice', 'Facturas', 'admin.facturas.*'],
+            ['admin.pagos.index', 'ti-cash', 'Pagos', 'admin.pagos.*'],
+            ['admin.metodos-pago.index', 'ti-credit-card', 'Métodos de pago', 'admin.metodos-pago.*'],
+            ['admin.turnos.index', 'ti-clock-hour-4', 'Turnos de caja', 'admin.turnos.*'],
+            ['admin.reportes.ventas', 'ti-chart-bar', 'Reporte de ventas', 'admin.reportes.*'],
+        ],
         'Personal' => [
             ['admin.roles.index', 'ti-shield', 'Roles y permisos', 'admin.roles.*'],
             ['admin.empleados.index', 'ti-users', 'Empleados', 'admin.empleados.*'],
@@ -24,18 +32,11 @@
             ['admin.mesas.index', 'ti-armchair', 'Mesas', 'admin.mesas.*'],
             ['admin.clientes.index', 'ti-user-circle', 'Clientes', 'admin.clientes.*'],
         ],
-        'Ventas' => [
-            ['admin.pedidos.index', 'ti-receipt', 'Pedidos', 'admin.pedidos.*'],
-            ['admin.facturas.index', 'ti-file-invoice', 'Facturas', 'admin.facturas.*'],
-            ['admin.pagos.index', 'ti-cash', 'Pagos', 'admin.pagos.*'],
-            ['admin.metodos-pago.index', 'ti-credit-card', 'Métodos de pago', 'admin.metodos-pago.*'],
-            ['admin.turnos.index', 'ti-clock-hour-4', 'Turnos de caja', 'admin.turnos.*'],
-            ['admin.reportes.ventas', 'ti-chart-bar', 'Reporte de ventas', 'admin.reportes.*'],
-        ],
         'Control' => [
             ['admin.auditoria.index', 'ti-history', 'Auditoría de pedidos', 'admin.auditoria.*'],
             ['admin.alertas.index', 'ti-alert-triangle', 'Alertas de stock', 'admin.alertas.*'],
             ['admin.respaldos.index', 'ti-database-export', 'Respaldos', 'admin.respaldos.*'],
+            ['admin.empresa.edit', 'ti-building-store', 'Empresa', 'admin.empresa.*'],
         ],
     ];
 @endphp
@@ -46,7 +47,11 @@
     </button>
 
     <a href="{{ route('inicio') }}" class="lateral__marca">
-        <span class="marca-logo" aria-hidden="true"></span>
+        @if ($logoEmpresa = \App\Support\Empresa::logoUrl())
+            <img src="{{ $logoEmpresa }}" alt="" class="marca-logo marca-logo--imagen" aria-hidden="true">
+        @else
+            <span class="marca-logo" aria-hidden="true"></span>
+        @endif
         <span class="marca-texto">
             <strong>{{ config('app.name') }}</strong>
             <small>Restaurante</small>

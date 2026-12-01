@@ -32,6 +32,7 @@ class AplicarRolSql
 
         // Los permisos del empleado se leen antes de cambiar de rol (rol_x no ve EMPLEADO completo)
         $request->user()?->permisos();
+        \App\Support\Sp::precargarFirmas();
         $conexion->statement("SET ROLE {$rol}");
 
         try {

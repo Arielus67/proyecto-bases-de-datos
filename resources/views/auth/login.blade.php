@@ -1,6 +1,9 @@
 @php
-    $hora = (int) now()->format('G');
-    $servicio = $hora < 11 ? 'Desayunos' : ($hora < 16 ? 'Almuerzos' : 'Cenas');
+    // La marca sale de Administración → Empresa: la última palabra va destacada
+    $palabras = preg_split('/\s+/', trim(config('app.name')));
+    $destacada = array_pop($palabras);
+    $previo = implode(' ', $palabras);
+    $logoEmpresa = \App\Support\Empresa::logoUrl();
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -8,7 +11,6 @@
 <head>
     @section('titulo', 'Iniciar sesión')
     @include('layouts.partials.head')
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
     <link rel="stylesheet" href="{{ asset('css/modulos/login.css') }}">
 </head>
 
@@ -17,10 +19,10 @@
         <div class="acceso__tarjeta">
             <section class="acceso__panel" aria-labelledby="titulo-acceso">
                 <header class="marca" aria-label="{{ config('app.name') }}">
-                    <img class="marca__sello" src="{{ asset('img/marca/emblema.svg') }}" alt="" width="54" height="54">
+                    <img class="marca__sello" src="{{ $logoEmpresa ?? asset('img/marca/emblema.svg') }}" alt="" width="54" height="54">
                     <span class="marca__texto" aria-hidden="true">
-                        <span class="marca__previo">La Cuchara de</span>
-                        <strong>Luisón</strong>
+                        @if ($previo !== '')<span class="marca__previo">{{ $previo }}</span>@endif
+                        <strong>{{ $destacada }}</strong>
                         <small>Restaurante</small>
                     </span>
                 </header>
@@ -28,6 +30,10 @@
                 <div class="acceso__contenido">
                     <h1 class="acceso__titulo" id="titulo-acceso">¡Bienvenido de nuevo!</h1>
                     <p class="acceso__subtitulo">Inicia sesión para disfrutar de una experiencia gastronómica única.</p>
+
+                    @if (session('success'))
+                        <div class="mensaje mensaje--exito" role="status"><i class="ti ti-circle-check"></i><span>{{ session('success') }}</span></div>
+                    @endif
 
                     @if (session('error'))
                         <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle"></i><span>{{ session('error') }}</span></div>
@@ -67,7 +73,7 @@
                                 <span class="recordar__marca" aria-hidden="true"><i class="ti ti-check"></i></span>
                                 Recordarme
                             </label>
-                            <button type="button" class="enlace" data-aviso="olvido">¿Olvidaste tu contraseña?</button>
+                            <a class="enlace" href="{{ route('contrasena.solicitar') }}">¿Olvidaste tu contraseña?</a>
                         </div>
 
                         <button type="submit" class="boton boton--primario" id="boton-acceso">
@@ -84,14 +90,13 @@
                 </div>
 
                 <p class="acceso__legal">
-                    Al iniciar sesión aceptas los <strong>Términos de uso</strong> y la <strong>Política de privacidad</strong> de {{ config('app.name') }}.
+                    Al iniciar sesión aceptas los <a href="{{ route('legal.terminos') }}">Términos de uso</a> y la <a href="{{ route('legal.privacidad') }}">Política de privacidad</a> de {{ config('app.name') }}.
                     Por seguridad, tras 5 intentos fallidos el acceso se bloquea un minuto.
                 </p>
             </section>
 
             <aside class="acceso__foto" aria-label="Platillo de la casa">
                 <img src="{{ asset('img/acceso/platillo.jpg') }}" alt="Pasta artesanal con pesto, tomates cherry y hojas verdes frescas en un plato de cerámica blanca" width="1400" height="934">
-                <span class="foto__estado"><span class="foto__punto"></span> Abierto · {{ $servicio }}</span>
                 <div class="foto__leyenda">
                     <span class="foto__antetitulo">Hecho en casa</span>
                     <p class="foto__frase">Ingredientes frescos, recetas con calma y cada plato servido <em>en su punto.</em></p>

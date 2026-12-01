@@ -1,6 +1,7 @@
 @extends('layouts.operativo')
 
 @section('titulo', 'Caja')
+@section('area', 'Caja')
 
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/modulos/caja.css') }}">
@@ -8,6 +9,7 @@
 
 @section('contenido')
 
+    <div id="tasas-cobro" hidden data-iva="{{ \App\Support\Empresa::tasaIva() }}" data-servicio="{{ \App\Support\Empresa::tasaServicio() }}"></div>
     <x-admin.flash />
 
     <div class="caja-barra">
@@ -91,8 +93,8 @@
 
                     <div class="cobro-fila"><span class="gris">Subtotal</span><span id="r-subtotal" class="num">₡0,00</span></div>
                     <div class="cobro-fila"><span class="gris">Descuento</span><span id="r-descuento" class="num">₡0,00</span></div>
-                    <div class="cobro-fila"><span class="gris">IVA (13%)</span><span id="r-iva" class="num">₡0,00</span></div>
-                    <div class="cobro-fila"><span class="gris">Servicio (10%)</span><span id="r-servicio" class="num">₡0,00</span></div>
+                    <div class="cobro-fila"><span class="gris">IVA ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaIva()) }}%)</span><span id="r-iva" class="num">₡0,00</span></div>
+                    <div class="cobro-fila"><span class="gris">Servicio ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaServicio()) }}%)</span><span id="r-servicio" class="num">₡0,00</span></div>
                     <div class="cobro-total"><span>Total</span><span id="r-total" class="num">₡0,00</span></div>
 
                     <h3 class="cobro-sub cobro-sub--separado">Pagos</h3>

@@ -168,6 +168,21 @@
     color: #8A2E22;
 }
 
+.mensaje--exito {
+    background: #EAF4EC;
+    border: 1px solid #C9E2CE;
+    color: #1F5130;
+}
+
+/* Páginas de recuperación de contraseña y documentos legales */
+.acceso__volver {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    font-size: 14px;
+}
+
 /* ---------- Formulario ---------- */
 
 .ingreso {

@@ -1,0 +1,101 @@
+# Guía de despliegue en producción
+
+Instalación de **un restaurante** en un servidor propio (Windows o Linux) con MySQL 8.4. Se asume que el servidor está en la red del local o detrás de HTTPS.
+
+## 1. Requisitos
+
+| Componente | Versión | Notas |
+|---|---|---|
+| PHP | 8.2 o superior | Extensiones: `pdo_mysql`, `mbstring`, `openssl`, `gd` (fotos y logo), `intl`, `fileinfo` |
+| MySQL | 8.4 LTS | `mysqldump` y `mysql` disponibles (ruta en `MYSQL_BIN_PATH`) |
+| Servidor web | IIS, Apache o Nginx + PHP-FPM | La raíz del sitio debe ser la carpeta `public/` |
+| Composer | 2.x | Solo para instalar dependencias |
+
+## 2. Configuración del sistema
+
+**MySQL** (`my.ini` / `my.cnf`):
+
+```ini
+[mysqld]
+bind-address = 127.0.0.1      # solo conexiones locales; cambie solo si la app está en otro equipo
+default-time-zone = '-06:00'
+```
+
+**PHP** (`php.ini`):
+
+```ini
+expose_php = Off
+display_errors = Off
+opcache.enable = 1
+upload_max_filesize = 4M
+post_max_size = 8M
+```
+
+## 3. Instalación
+
+```bash
+composer install --no-dev --optimize-autoloader
+cp .env.production.example .env        # Windows: copy .env.production.example .env
+```
+
+Complete en `.env` como mínimo: `APP_URL`, `DB_BACKUP_USERNAME`/`DB_BACKUP_PASSWORD` (cuenta administradora de MySQL), `DB_BACKUP_PATH`, `DB_BACKUP_COPIA_EXTERNA`, `DB_BACKUP_FRASE` y los datos `MAIL_*`. Luego:
+
+```bash
+php artisan key:generate
+php artisan restaurante:instalar --empresa="Nombre del restaurante" --correo=admin@restaurante.com
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+El instalador crea las bases, aplica las actualizaciones, genera una contraseña aleatoria para `restaurante_app` (la escribe en `.env`), crea el administrador y desactiva las cuentas de prueba.
+
+> Guarde la APP_KEY y la contraseña de `restaurante_app` en un gestor de contraseñas. Nunca copie el `.env` de otra instalación.
+
+## 4. HTTPS y proxy
+
+- Con certificado en el propio servidor: `FORZAR_HTTPS=true` y `SESSION_SECURE_COOKIE=true`.
+- Detrás de un proxy inverso o balanceador: además `TRUSTED_PROXIES=<IP del proxy>`.
+- La aplicación envía HSTS automáticamente cuando la petición llega por HTTPS.
+
+## 5. Tareas programadas
+
+Ejecute `php artisan schedule:run` **cada minuto**:
+
+- **Windows:** Programador de tareas → acción `C:\php\php.exe`, argumentos `artisan schedule:run`, iniciar en la carpeta del proyecto, repetir cada 1 minuto.
+- **Linux:** `* * * * * cd /ruta/del/proyecto && php artisan schedule:run >> /dev/null 2>&1`
+
+Comprobar: `php artisan schedule:list`.
+
+## 6. Primer día
+
+1. Entre como administrador → **Control → Empresa**: razón social, cédula jurídica, dirección, teléfono, logo, tasas de IVA y servicio, responsable de datos personales.
+2. **Personal → Empleados**: cree las cuentas reales (contraseñas de 12+ caracteres).
+3. **Menú**: productos, recetas e insumos; reemplace las fotos de ejemplo por fotos propias.
+4. Genere un respaldo manual y verifique que llegó a la copia externa.
+5. Revise `/privacidad` y `/terminos` con un abogado y ajústelos (`resources/views/legal/`).
+
+## 7. Actualizar a una versión nueva
+
+```bash
+php artisan down
+git pull                     # o copie los archivos nuevos
+composer install --no-dev --optimize-autoloader
+php artisan restaurante:respaldar
+php artisan restaurante:actualizar
+php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan up
+```
+
+## 8. Lista de verificación
+
+- [ ] `APP_ENV=production` y `APP_DEBUG=false`
+- [ ] HTTPS activo y `SESSION_SECURE_COOKIE=true`
+- [ ] La aplicación se conecta con `restaurante_app`, no con `root`
+- [ ] `DB_IMPERSONAR_ROLES=true`
+- [ ] MySQL escucha solo en `127.0.0.1` (o en la red interna)
+- [ ] `schedule:run` corre cada minuto y hay un respaldo de hoy en la copia externa
+- [ ] Llave de cifrado exportada (`php artisan restaurante:respaldar --llave`) y guardada aparte
+- [ ] Cuentas de prueba desactivadas
+- [ ] Datos de la empresa completos
+- [ ] Textos legales revisados

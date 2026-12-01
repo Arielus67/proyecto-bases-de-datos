@@ -6,10 +6,8 @@
 <title>@yield('titulo', 'Inicio') · {{ config('app.name') }}</title>
 
 <link rel="shortcut icon" href="{{ asset('img/marca/favicon.png') }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/fuentes/fuentes.css') }}">
+<link rel="stylesheet" href="{{ asset('vendor/tabler-icons/tabler-icons.min.css') }}">
 
 <link rel="stylesheet" href="{{ asset('css/sistema/tokens.css') }}">
 <link rel="stylesheet" href="{{ asset('css/sistema/base.css') }}">

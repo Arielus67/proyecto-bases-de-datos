@@ -80,7 +80,24 @@ Las reglas que en SQL Server eran índices únicos filtrados se implementan con 
 
 ## 10. Ejecución de los scripts SQL
 
-Ejecute **en este orden** los archivos de `database/sql/`:
+**Forma recomendada:** el instalador crea las bases, aplica las actualizaciones, le da a `restaurante_app` una contraseña aleatoria (y la escribe en `.env`), convierte la cuenta `admin` en el administrador real y desactiva las cuentas de prueba:
+
+```bash
+php artisan restaurante:instalar --empresa="Mi Restaurante" --correo=admin@mirestaurante.cr
+```
+
+Pide la contraseña del administrador de forma oculta (12+ caracteres, mayúsculas, minúsculas y números). Requiere `DB_BACKUP_USERNAME`/`DB_BACKUP_PASSWORD` con una cuenta administradora de MySQL. Opciones: `--conservar-demo` (deja activas las cuentas de prueba), `--reinstalar` (borra las bases existentes) y `--nueva-llave`.
+
+**Actualizar una instalación existente** sin perder datos: los cambios de esquema posteriores a la instalación están en `database/sql/actualizaciones/NNN_nombre.sql` y se registran en la tabla `VERSION_ESQUEMA`:
+
+```bash
+php artisan restaurante:actualizar --estado   # ver la versión y lo pendiente
+php artisan restaurante:actualizar            # aplicar lo pendiente
+```
+
+Al restaurar un respaldo antiguo desde la aplicación, las actualizaciones pendientes se aplican solas.
+
+**Forma manual** (equivalente): ejecute **en este orden** los archivos de `database/sql/` y luego `php artisan restaurante:actualizar`:
 
 ```bash
 mysql -u root -p < database/sql/1_RestauranteDB_estructura.sql
@@ -100,17 +117,35 @@ Los scripts son de **instalación limpia**: se ejecutan una sola vez, en un serv
 - Desde **Control → Respaldos** se genera un archivo `.sql` con `mysqldump` (`--single-transaction`, así que no detiene el restaurante; incluye datos, vistas, procedimientos, funciones y triggers). Se guarda su tamaño y su huella SHA-256 en `RESPALDO_BD`.
 - **Verificar** comprueba que el archivo existe, que terminó completo y que su huella SHA-256 no cambió.
 - El botón **Restaurar base de datos** pide la contraseña del administrador y una confirmación. Antes de restaurar guarda automáticamente un respaldo del estado actual y después ejecuta el archivo con `mysql`. La cola de cocina, la bitácora y los tiempos vuelven también al estado del respaldo.
-- La llave de cifrado (`RestauranteDB_seguridad`) no entra en los respaldos: respáldela por separado y guárdela en un lugar distinto.
+- La llave de cifrado (`RestauranteDB_seguridad`) no entra en los respaldos: respáldela por separado y guárdela en un lugar distinto (`php artisan restaurante:respaldar --llave` la exporta cifrada; requiere `DB_BACKUP_FRASE`).
+- Mientras se restaura, el resto de usuarios recibe una página de mantenimiento (503) y no puede escribir.
+
+**Respaldo automático diario.** Programe `php artisan schedule:run` cada minuto (Programador de tareas de Windows o cron). Así se ejecutan:
+
+| Tarea | Hora | Qué hace |
+|---|---|---|
+| `restaurante:respaldar` | `DB_BACKUP_HORA` (03:00) | Respaldo completo, copia externa y rotación (conserva `DB_BACKUP_CONSERVAR` automáticos) |
+| `restaurante:depurar` | 03:45 | Borra bitácora más antigua que lo configurado en Empresa y sesiones vencidas |
+
+Si `DB_BACKUP_COPIA_EXTERNA` apunta a otra unidad o carpeta sincronizada, el respaldo se copia ahí; con `DB_BACKUP_FRASE` (12+ caracteres) la copia va cifrada con AES-256-GCM. Para recuperarla:
+
+```bash
+php artisan restaurante:descifrar ruta\respaldo.sql.enc ruta\respaldo.sql
+```
+
+Procedimiento completo de restauración: `docs/OPERACION.md`.
 
 ## 12. Configuración de usuarios y roles
 
-Los usuarios de prueba creados por el script 3 son `admin@restaurante.cr`, `mesero@restaurante.cr`, `cocina@restaurante.cr` y `cajero@restaurante.cr`. Asigne a cada uno su propia contraseña antes de usar el sistema:
+Los usuarios de prueba creados por el script 3 son `admin@restaurante.cr`, `mesero@restaurante.cr`, `cocina@restaurante.cr` y `cajero@restaurante.cr`, y **comparten una contraseña conocida**. `restaurante:instalar` desactiva todos menos el administrador (salvo con `--conservar-demo`). Si instaló a mano, asigne a cada uno su propia contraseña antes de usar el sistema:
 
 ```bash
 php artisan restaurante:contrasena admin@restaurante.cr
 ```
 
-El comando pide la contraseña nueva, la guarda como hash bcrypt y activa la cuenta.
+El comando pide la contraseña nueva, la guarda como hash bcrypt, activa la cuenta y cierra sus sesiones abiertas. Las contraseñas deben tener al menos 12 caracteres con mayúsculas, minúsculas y números. Quien olvide la suya puede pedir un enlace desde «¿Olvidaste tu contraseña?» en el inicio de sesión (válido 30 minutos y de un solo uso; requiere configurar `MAIL_*`).
+
+**Datos de la empresa.** En **Control → Empresa** (permiso `empresa.configurar`) se cambian el nombre comercial, razón social, identificación, actividad económica, contacto, dirección, logo, moneda, tasas de IVA y servicio, mensaje del ticket, responsable de los datos personales y días de retención de la bitácora. El nombre y el logo aparecen en el menú, el inicio de sesión, los tickets y las páginas legales; las tasas las usa el procedimiento de cobro.
 
 Para crear roles nuevos entre en **Personal → Roles y permisos → Nuevo rol**, escriba el nombre y marque los permisos. Un rol se puede eliminar solo si no tiene empleados. El sistema no permite quitar el permiso «Editar roles y asignar permisos» si eso dejaría a nadie capaz de administrar roles.
 
@@ -197,26 +232,36 @@ php artisan restaurante:pruebas-mysql --solo=concurrencia,aislamiento
 php artisan restaurante:pruebas-mysql --usuarios=5,10,25 --segundos=10
 ```
 
+La fase `montos` comprueba los importes exactos del cobro (descuento, IVA y servicio tomados de la empresa, pago mixto y vuelto), el cambio de tasas, la anulación de facturas, la anonimización de clientes y que `rol_administrador` no pueda borrar facturas, pagos ni bitácora.
+
 El informe queda en `storage/app/pruebas/informe_mysql_<fecha>.md`.
+
+En GitHub, `.github/workflows/ci.yml` ejecuta las pruebas, el kit de MySQL, Pint y `composer audit` en cada push.
 
 ## 18. Consideraciones de seguridad
 
-- Use `APP_DEBUG=false` y HTTPS en producción.
-- Cambie las contraseñas de los usuarios de prueba antes de usar el sistema con datos reales.
-- Conecte la aplicación con `restaurante_app` y no con `root`. Active `DB_IMPERSONAR_ROLES=true` si quiere que MySQL aplique los permisos de cada rol en cada petición.
+- Use `APP_DEBUG=false` y HTTPS (`FORZAR_HTTPS=true`, `SESSION_SECURE_COOKIE=true`) en producción. Si `APP_DEBUG` queda en `true` en producción, la aplicación lo apaga y lo registra en el log. Referencia completa: `.env.production.example` y `docs/DESPLIEGUE.md`.
+- Cambie o desactive las cuentas de prueba antes de usar el sistema con datos reales (el instalador lo hace).
+- Conecte la aplicación con `restaurante_app` y no con `root`, con `DB_IMPERSONAR_ROLES=true` (valor por defecto) para que MySQL aplique los permisos de cada rol en cada petición.
+- Todas las respuestas llevan cabeceras de seguridad (CSP, `X-Frame-Options`, `nosniff`, HSTS con HTTPS). Las fuentes, íconos y librerías se sirven desde `public/vendor`, sin CDN.
+- Las fotos subidas se vuelven a codificar (se eliminan metadatos EXIF y contenido incrustado).
+- Los clientes se pueden exportar (derecho de acceso) y anonimizar (supresión) desde **Clientes**; el consentimiento queda registrado. Los textos de `/privacidad` y `/terminos` son plantillas: revíselos con un abogado.
+- Los tickets son **comprobantes internos**, no comprobantes electrónicos de Hacienda.
 - Guarde los respaldos fuera de la carpeta `public` (la aplicación lo exige) y copie los `.sql` a otro equipo o a la nube con regularidad.
-- Las fotos que suban los usuarios deben ser propias o tener licencia (ver `docs/ICONOS_Y_LICENCIAS.md`).
+- Las fotos que suban los usuarios deben ser propias o tener licencia (ver `docs/LICENCIAS.md`).
 
 ## 19. Solución de problemas comunes
 
 | Problema | Solución |
 |---|---|
 | `could not find driver` | Active la extensión `pdo_mysql` en `php.ini` |
-| `Access denied for user` | Revise `DB_USERNAME` y `DB_PASSWORD` |
+| `Access denied for user` | Revise `DB_USERNAME` y `DB_PASSWORD` (el instalador los escribe) |
+| «El procedimiento … no existe» con roles activos | `php artisan cache:clear` (renueva la caché de firmas de procedimientos) |
+| Pantalla de mantenimiento que no desaparece | Ver `docs/OPERACION.md`, caso D |
 | `Authentication plugin 'caching_sha2_password' cannot be loaded` | Está usando el cliente de MariaDB de XAMPP: use el `mysql.exe` de MySQL Server o MySQL Workbench |
 | `The environment file is invalid` | En `.env`, escriba las rutas de Windows entre comillas simples (`'C:\Program Files\...'`), no dobles |
 | Error al generar respaldo: `No se encontró mysqldump.exe` | Revise `MYSQL_BIN_PATH` |
 | `Tu rol no tiene permisos asignados` | Ejecute `3_datos_iniciales.sql` o asigne permisos al rol desde Roles y permisos |
 | `Esta cuenta ya tiene una sesión abierta` | Cierre la otra sesión con «Salir», pida a un administrador que la cierre desde Empleados, o espere `SESION_UNICA_MINUTOS` |
 | `Too Many Attempts` al iniciar sesión | Hubo demasiados intentos desde la misma dirección. Espere un minuto |
-| Los iconos o gráficos no aparecen | El equipo no tiene Internet: los iconos y Chart.js se cargan desde CDN. Vea la recomendación en `docs/ICONOS_Y_LICENCIAS.md` |
+| Los iconos o gráficos no aparecen | Verifique que existe `public/vendor/` (íconos, fuentes y Chart.js se sirven localmente, sin Internet) |

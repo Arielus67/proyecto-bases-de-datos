@@ -15,8 +15,8 @@
                 <td class="px-4 py-3">{{ $item->empleado->nombre ?? '—' }} {{ $item->empleado->apellido ?? '' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_apertura)->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3">{{ $item->fecha_cierre ? \Carbon\Carbon::parse($item->fecha_cierre)->format('d/m/Y H:i') : '—' }}</td>
-                <td class="px-4 py-3">₡{{ number_format($item->monto_inicial, 2) }}</td>
-                <td class="px-4 py-3">{{ $item->monto_final !== null ? '₡' . number_format($item->monto_final, 2) : '—' }}</td>
+                <td class="px-4 py-3">@colones($item->monto_inicial)</td>
+                <td class="px-4 py-3">{{ $item->monto_final !== null ? \App\Support\Formato::colones($item->monto_final) : '—' }}</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$item->fecha_cierre ? 'gray' : 'green'">{{ $item->fecha_cierre ? 'Cerrado' : 'Abierto' }}</x-admin.badge></td>
                 <td class="px-4 py-3"><x-admin.actions :edit="route('admin.turnos.edit', $item->id_turno)" /></td>
             </tr>

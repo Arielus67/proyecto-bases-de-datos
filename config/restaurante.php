@@ -4,6 +4,9 @@ return [
 
     'impersonar_roles_sql' => (bool) env('DB_IMPERSONAR_ROLES', false),
 
+    // Genera todos los enlaces con https:// (servidor detrás de un proxy con TLS)
+    'forzar_https' => (bool) env('FORZAR_HTTPS', false),
+
     'respaldos' => [
         // Carpeta donde la aplicación guarda los respaldos .sql (mysqldump)
         'ruta' => env('DB_BACKUP_PATH', storage_path('app/respaldos')),
@@ -13,6 +16,14 @@ return [
         // con DEFINER, algo que restaurante_app no puede hacer). Vacía = la misma cuenta de la aplicación.
         'usuario' => env('DB_BACKUP_USERNAME'),
         'contrasena' => env('DB_BACKUP_PASSWORD'),
+        // Respaldo automático diario (php artisan schedule:run cada minuto, o schedule:work)
+        'hora_automatica' => env('DB_BACKUP_HORA', '03:00'),
+        // Cuántos respaldos automáticos se conservan (los manuales no se borran solos)
+        'conservar' => (int) env('DB_BACKUP_CONSERVAR', 14),
+        // Segunda copia fuera del equipo (unidad de red, disco externo, carpeta sincronizada). Vacía = sin copia
+        'copia_externa' => env('DB_BACKUP_COPIA_EXTERNA', ''),
+        // Si tiene valor, la copia externa se cifra con AES-256 (openssl) usando esta frase
+        'frase_cifrado' => env('DB_BACKUP_FRASE', ''),
     ],
 
     'intervalo_actualizacion_ms' => 5000,

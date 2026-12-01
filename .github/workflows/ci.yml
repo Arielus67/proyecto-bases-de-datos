@@ -1,0 +1,80 @@
+# Integración continua: pruebas (SQLite), kit real sobre MySQL 8.4, estilo y dependencias.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-root"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: RestauranteDB
+      DB_USERNAME: restaurante_app
+      DB_BACKUP_USERNAME: root
+      DB_BACKUP_PASSWORD: ci-root
+      DB_BACKUP_PATH: /tmp/respaldos/
+      MYSQL_BIN_PATH: /usr/bin
+      INSTALAR_CONTRASENA: ClaveDePrueba2026
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, pdo_sqlite, gd, mbstring, intl, zip
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cliente de MySQL
+        run: sudo apt-get update && sudo apt-get install -y mysql-client
+
+      - name: Dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Auditoría de dependencias
+        run: composer audit
+
+      - name: Estilo (Pint)
+        run: vendor/bin/pint --test
+        continue-on-error: true
+
+      - name: Entorno
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          mkdir -p /tmp/respaldos
+
+      - name: Pruebas automáticas (SQLite)
+        run: php artisan test
+
+      - name: Instalar la base en MySQL
+        run: php artisan restaurante:instalar --empresa="Restaurante CI" --correo=admin@ci.test --nombre=Admin --apellido=CI --conservar-demo --force
+
+      - name: Kit de pruebas sobre MySQL
+        run: php artisan restaurante:pruebas-mysql --usuarios=5,10 --segundos=5
+
+      - name: Informe del kit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-mysql
+          path: storage/app/pruebas/*.md
+          if-no-files-found: ignore

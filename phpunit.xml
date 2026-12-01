@@ -19,6 +19,9 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_NAME" value="La Cuchara de Luisón"/>
+        <!-- Los registros de las pruebas van a storage/logs/testing.log, no al log de la aplicación -->
+        <env name="LOG_CHANNEL" value="pruebas"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <!-- Los tests nunca deben escribir en el MongoDB real del restaurante -->

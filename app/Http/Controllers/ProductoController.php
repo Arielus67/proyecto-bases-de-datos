@@ -125,11 +125,8 @@ class ProductoController extends Controller
         }
 
         $carpeta = config('restaurante.carpeta_fotos', 'img/productos');
-        $nombre = Str::random(16) . '.' . $request->file('imagen')->extension();
-
-        $request->file('imagen')->move(public_path($carpeta), $nombre);
-
-        return $carpeta . '/' . $nombre;
+        // Se vuelve a codificar: se descartan los metadatos EXIF (p. ej. la ubicación GPS)
+        return \App\Support\ImagenSegura::guardar($request->file('imagen'), $carpeta, 1200);
     }
 
     // ---------- Borra el archivo de una foto (las ilustraciones predeterminadas no se borran) ----------

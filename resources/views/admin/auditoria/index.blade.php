@@ -22,8 +22,8 @@
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3">{{ $item->estado_anterior ?? '—' }} → {{ $item->estado_nuevo ?? '—' }}</td>
                 <td class="px-4 py-3">
-                    {{ $item->subtotal_anterior !== null ? '₡' . number_format($item->subtotal_anterior, 2) : '—' }} →
-                    {{ $item->subtotal_nuevo !== null ? '₡' . number_format($item->subtotal_nuevo, 2) : '—' }}
+                    {{ $item->subtotal_anterior !== null ? \App\Support\Formato::colones($item->subtotal_anterior) : '—' }} →
+                    {{ $item->subtotal_nuevo !== null ? \App\Support\Formato::colones($item->subtotal_nuevo) : '—' }}
                 </td>
             </tr>
         @empty

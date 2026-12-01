@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\RespaldoBd;
+use App\Support\ActualizadorEsquema;
+use App\Support\Empresa;
+use App\Support\Restauracion;
 use App\Support\SesionUnica;
 use App\Support\RespaldoMysql;
 use App\Support\Sp;
@@ -120,6 +123,10 @@ class RespaldoController extends Controller
 
         @set_time_limit(0);
 
+        // Los demás usuarios reciben 503 hasta que termine (no se pierden pedidos ni cobros a medias)
+        Restauracion::iniciar((int) $administrador->id_empleado);
+        $actualizaciones = [];
+
         try {
             $previo = $this->generarRespaldo((int) $administrador->id_empleado, 'Respaldo automático antes de restaurar ' . $respaldo->nombre_archivo . '.');
             $historial = DB::connection()->table('RESPALDO_BD')->get()->map(fn ($fila) => (array) $fila)->all();
@@ -127,6 +134,10 @@ class RespaldoController extends Controller
             $this->ejecutarRestauracion($respaldo->ruta_completa);
 
             $this->recuperarHistorial($historial, $respaldo->nombre_archivo, $administrador->nombre . ' ' . $administrador->apellido);
+
+            // Un respaldo de una versión anterior queda al día con las actualizaciones pendientes
+            $actualizaciones = ActualizadorEsquema::aplicarPendientes();
+            Empresa::olvidar();
             $faltantes = $this->objetosFaltantes();
             $this->reiniciarSesiones($request);
         } catch (\RuntimeException $e) {
@@ -137,6 +148,7 @@ class RespaldoController extends Controller
 
             return back()->with('error', 'No se pudo restaurar la base de datos: ' . $this->mensajeSql($e));
         } finally {
+            Restauracion::terminar();
             $candado->release();
         }
 
@@ -146,7 +158,8 @@ class RespaldoController extends Controller
 
         $mensaje = 'Base de datos restaurada con el respaldo ' . $respaldo->nombre_archivo
             . '. Antes se guardó el estado anterior en ' . basename(str_replace('\\', '/', $previo))
-            . '. Todos los demás usuarios deben volver a iniciar sesión.';
+            . '. Todos los demás usuarios deben volver a iniciar sesión.'
+            . ($actualizaciones ? ' Se aplicaron las actualizaciones: ' . implode(', ', $actualizaciones) . '.' : '');
 
         $redireccion = redirect()->route('admin.respaldos.index')->with('success', $mensaje);
 
