@@ -88,8 +88,8 @@ class PermisosTest extends TestCase
         $publicas = ['login', 'login.store', 'logout', 'sesion.latido', 'inicio', 'up', 'storage.local', 'storage.local.upload',
             // Recuperación de contraseña (firmada y con límite) y documentos legales
             'contrasena.solicitar', 'contrasena.enviar', 'contrasena.restablecer', 'contrasena.guardar', 'legal.privacidad', 'legal.terminos',
-            // Contratación pública de planes desde la página comercial (pago con Tilopay)
-            'contratar.formulario', 'contratar.crear', 'contratar.retorno', 'contratar.resultado', 'contratar.simulador', 'mi-plan', 'mi-plan.acceso', 'mi-plan.olvidar',
+            // Contratación pública de planes desde la página comercial (pago con ONVO)
+            'contratar.formulario', 'contratar.crear', 'contratar.retorno', 'contratar.resultado', 'contratar.simulador', 'contratar.webhook', 'mi-plan', 'mi-plan.acceso', 'mi-plan.olvidar',
             // Aplicación instalable (PWA)
             'pwa.manifiesto', 'pwa.sin-conexion',
             // Segundo paso del login y la seguridad de la propia cuenta (cada empleado gestiona la suya)

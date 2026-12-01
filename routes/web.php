@@ -54,7 +54,7 @@ Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.p
 Route::get('/', PaginaInicialController::class)->name('inicio');
 Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
 
-// Contratación de planes con pago con tarjeta (Tilopay) desde la página comercial
+// Contratación de planes con pago con tarjeta (ONVO Pay) desde la página comercial
 // Aplicación instalable (PWA): manifiesto con el nombre del restaurante y pantalla «Sin conexión»
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifiesto'])->name('pwa.manifiesto');
 Route::get('/sin-conexion', [PwaController::class, 'sinConexion'])->name('pwa.sin-conexion');
@@ -64,6 +64,11 @@ Route::get('/mi-plan', [ContratacionController::class, 'miPlan'])->name('mi-plan
 Route::get('/mi-plan/acceso/{orden}', [ContratacionController::class, 'accesoMiPlan'])
     ->middleware(['signed', 'throttle:20,1'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('mi-plan.acceso');
 Route::post('/mi-plan/olvidar', [ContratacionController::class, 'olvidarMiPlan'])->name('mi-plan.olvidar');
+
+// Avisos de ONVO (firmados; sin sesión ni token CSRF)
+Route::post('/contratar/webhook/onvo', [ContratacionController::class, 'webhook'])
+    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class)
+    ->middleware('throttle:120,1')->name('contratar.webhook');
 
 Route::prefix('contratar')->name('contratar.')->group(function () {
     Route::get('/', [ContratacionController::class, 'formulario'])->name('formulario');

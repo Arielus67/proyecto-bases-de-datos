@@ -318,7 +318,7 @@
                     </div>
                 </details>
 
-                <p class="planes__seguridad">@include('inicio.icono', ['n' => 'candado']) Pago con tarjeta en el formulario seguro de Tilopay. Los datos de su tarjeta nunca pasan por nuestro sistema.</p>
+                <p class="planes__seguridad">@include('inicio.icono', ['n' => 'candado']) Pago con tarjeta en el formulario seguro de ONVO. Los datos de su tarjeta nunca pasan por nuestro sistema.</p>
             </div>
         </section>
 
@@ -391,7 +391,7 @@
         <div class="dialogo-pago__cabeza">
             <div>
                 <h2 id="pago-titulo">Contratar {{ $marca }}</h2>
-                <p>Revise su plan y pague con tarjeta en el formulario seguro de Tilopay.</p>
+                <p>Revise su plan y pague con tarjeta en el formulario seguro de ONVO.</p>
             </div>
             <button type="button" class="dialogo-pago__cerrar" data-cerrar-pago aria-label="Cerrar la ventana de pago">@include('inicio.icono', ['n' => 'cerrar'])</button>
         </div>

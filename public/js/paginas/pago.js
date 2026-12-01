@@ -1,5 +1,5 @@
 // Ventana de pago: abre el diálogo con el plan elegido, recalcula el resumen (plan, usuarios extra,
-// IVA y total) y valida los datos antes de ir al formulario seguro de Tilopay.
+// IVA y total) y valida los datos antes de ir al formulario seguro de ONVO.
 // Los montos que se muestran son informativos: el servidor los vuelve a calcular.
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-pago]').forEach(iniciarFormularioPago);

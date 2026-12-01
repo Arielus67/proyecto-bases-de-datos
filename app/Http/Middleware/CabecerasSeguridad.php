@@ -29,7 +29,7 @@ class CabecerasSeguridad
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",
                 "connect-src 'self'",
-                "form-action 'self' https://app.tilopay.com https://secure.tilopay.com",
+                "form-action 'self' https://*.onvopay.com",
                 "frame-ancestors 'none'",
                 "base-uri 'self'",
                 "object-src 'none'",

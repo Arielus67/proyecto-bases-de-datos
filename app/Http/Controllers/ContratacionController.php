@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\BitacoraEvento;
 use App\Models\Contratacion;
 use App\Support\Cotizacion;
-use App\Support\Tilopay;
+use App\Support\Onvo;
 use App\Support\VerificadorCorreo;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -19,13 +20,14 @@ use Illuminate\Validation\Rule;
 use Throwable;
 
 /**
- * Contratación de un plan con pago con tarjeta (Tilopay).
+ * Contratación de un plan con pago con tarjeta (ONVO Pay).
  *
  * 1. La ventana de pago (o la página /contratar sin JavaScript) envía plan, periodo, usuarios extra
  *    y los datos del restaurante. El monto se calcula aquí con config/planes.php.
- * 2. Se guarda la contratación PENDIENTE y se redirige al formulario seguro de Tilopay.
- * 3. Tilopay devuelve al visitante a /contratar/retorno; el resultado se confirma consultando la
- *    orden en Tilopay desde el servidor, nunca con los parámetros del retorno.
+ * 2. Se guarda la contratación PENDIENTE, se crea una sesión de cobro en ONVO y se redirige a su
+ *    formulario seguro.
+ * 3. ONVO devuelve al visitante a /contratar/retorno (o avisa por webhook); el resultado se confirma
+ *    consultando la sesión en ONVO desde el servidor, nunca con los parámetros del retorno.
  */
 class ContratacionController extends Controller
 {
@@ -101,7 +103,7 @@ class ContratacionController extends Controller
             'direccion' => 'dirección',
         ]);
 
-        if (! Tilopay::disponible()) {
+        if (! Onvo::disponible()) {
             return back()->withInput()->with('pago_error', 'El pago con tarjeta todavía no está disponible. Escríbanos por correo o WhatsApp y le ayudamos a contratar.');
         }
 
@@ -131,40 +133,36 @@ class ContratacionController extends Controller
         // Solo quien inició la contratación puede ver su resultado
         $request->session()->push('contrataciones', $orden);
 
-        if (Tilopay::simulada()) {
+        if (Onvo::simulada()) {
             return redirect()->route('contratar.simulador', $orden);
         }
 
-        [$provincia, $postal] = self::PROVINCIAS[$contratacion->provincia];
+        $plan = PaginaInicialController::planes()[$cotizacion->clave]['nombre'] ?? $cotizacion->clave;
+        $extras = $cotizacion->usuariosExtra > 0 ? ' + ' . $cotizacion->usuariosExtra . ' ' . ($cotizacion->usuariosExtra === 1 ? 'usuario extra' : 'usuarios extra') : '';
 
         try {
-            $url = Tilopay::crearPago([
-                'redirect' => route('contratar.retorno'),
-                'amount' => Cotizacion::monto($cotizacion->total),
-                'currency' => $cotizacion->moneda,
-                'orderNumber' => $orden,
-                'billToFirstName' => $contratacion->nombre_contacto,
-                'billToLastName' => $contratacion->apellido_contacto,
-                'billToAddress' => $contratacion->direccion,
-                'billToAddress2' => $contratacion->nombre_restaurante,
-                'billToCity' => $provincia,
-                'billToState' => $contratacion->provincia,
-                'billToZipPostCode' => $postal,
-                'billToCountry' => 'CR',
-                'billToTelephone' => preg_replace('/\D+/', '', $contratacion->telefono),
-                'billToEmail' => $contratacion->correo,
-                'returnData' => base64_encode($orden),
+            $sesion = Onvo::crearSesion([
+                'total' => $cotizacion->total,
+                'moneda' => $cotizacion->moneda,
+                'descripcion' => self::datosVentana()['marca'] . ": plan {$plan} ({$cotizacion->periodo}){$extras}, IVA incluido. Orden {$orden}",
+                'correo' => $contratacion->correo,
+                'orden' => $orden,
+                'retorno' => route('contratar.retorno', ['order' => $orden]),
+                'cancelado' => route('contratar.retorno', ['order' => $orden, 'cancelado' => 1]),
             ]);
         } catch (Throwable $e) {
-            Log::error('Tilopay: no se pudo abrir el formulario de pago', ['orden' => $orden, 'error' => $e->getMessage()]);
+            Log::error('ONVO: no se pudo abrir el formulario de pago', ['orden' => $orden, 'error' => $e->getMessage()]);
 
             return back()->withInput()->with('pago_error', 'No pudimos abrir el formulario de pago en este momento. Intente de nuevo en unos minutos o escríbanos y le ayudamos.');
         }
 
+        $contratacion->update(['sesion_pasarela' => $sesion['id']]);
+        $url = $sesion['url'];
+
         return redirect()->away($url);
     }
 
-    /** Tilopay devuelve aquí al visitante; el resultado se confirma consultando la orden. */
+    /** ONVO devuelve aquí al visitante (pagó o canceló); el resultado se confirma consultando la sesión. */
     public function retorno(Request $request): RedirectResponse
     {
         $orden = (string) $request->query('order', '');
@@ -174,11 +172,42 @@ class ContratacionController extends Controller
             abort(404);
         }
 
-        if ($contratacion->estado === Contratacion::PENDIENTE) {
+        // Una rechazada se vuelve a consultar: el cliente pudo cancelar y luego pagar en la misma sesión
+        if ($contratacion->estado !== Contratacion::PAGADA) {
             $this->confirmar($contratacion, $request);
         }
 
         return redirect()->route('contratar.resultado', $contratacion->numero_orden);
+    }
+
+    /**
+     * Webhook de ONVO: si el cliente cierra el navegador antes de volver, el pago se confirma igual.
+     * El aviso solo dice qué orden revisar; el resultado se decide consultando a ONVO.
+     */
+    public function webhook(Request $request): JsonResponse
+    {
+        if (! Onvo::webhookValido($request)) {
+            Log::warning('ONVO: webhook con firma inválida', ['ip' => $request->ip()]);
+
+            return response()->json(['recibido' => false], 401);
+        }
+
+        $tipo = str_replace('-', '_', (string) $request->input('type'));
+        $objeto = $request->input('data.object') ?? $request->input('data') ?? [];
+
+        if (in_array($tipo, ['checkout_session.succeeded', 'payment_intent.succeeded', 'payment_intent.failed', 'payment_intent.canceled'], true) && is_array($objeto)) {
+            $orden = $objeto['metadata']['orden'] ?? null;
+            $contratacion = Contratacion::query()
+                ->when(is_string($orden), fn ($q) => $q->where('numero_orden', $orden))
+                ->when(! is_string($orden), fn ($q) => $q->where('sesion_pasarela', (string) ($objeto['id'] ?? ''))->where('sesion_pasarela', '!=', ''))
+                ->first();
+
+            if ($contratacion && $contratacion->estado !== Contratacion::PAGADA && $contratacion->sesion_pasarela) {
+                $this->confirmar($contratacion, $request);
+            }
+        }
+
+        return response()->json(['recibido' => true]);
     }
 
     public function resultado(Request $request, string $orden)
@@ -197,10 +226,10 @@ class ContratacionController extends Controller
         ]);
     }
 
-    /** Pasarela simulada (solo desarrollo, sin credenciales de Tilopay y con TILOPAY_SIMULAR=true). */
+    /** Pasarela simulada (solo desarrollo, sin llave de ONVO y con ONVO_SIMULAR=true). */
     public function simulador(Request $request, string $orden)
     {
-        abort_unless(Tilopay::simulada(), 404);
+        abort_unless(Onvo::simulada(), 404);
         abort_unless(in_array($orden, (array) $request->session()->get('contrataciones', []), true), 404);
 
         $contratacion = Contratacion::where('numero_orden', $orden)->where('estado', Contratacion::PENDIENTE)->firstOrFail();
@@ -213,7 +242,10 @@ class ContratacionController extends Controller
 
     private function confirmar(Contratacion $contratacion, Request $request): void
     {
-        if (Tilopay::simulada()) {
+        if (Onvo::simulada()) {
+            if ($contratacion->estado !== Contratacion::PENDIENTE) {
+                return;
+            }
             $resultado = [
                 'aprobada' => $request->query('code') === '1',
                 'auth' => $request->query('code') === '1' ? 'SIM' . random_int(100000, 999999) : null,
@@ -226,9 +258,12 @@ class ContratacionController extends Controller
             ];
         } else {
             try {
-                $resultado = Tilopay::consultar($contratacion->numero_orden);
+                if (! $contratacion->sesion_pasarela) {
+                    return;
+                }
+                $resultado = Onvo::consultar($contratacion->sesion_pasarela, $request->boolean('cancelado'));
             } catch (Throwable $e) {
-                Log::error('Tilopay: no se pudo consultar la orden', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+                Log::error('ONVO: no se pudo consultar la sesión', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
 
                 return; // Queda PENDIENTE; la página de resultado lo explica
             }
@@ -246,14 +281,15 @@ class ContratacionController extends Controller
         $pagada = $resultado['aprobada'] && $montoCorrecto;
 
         if (! $montoCorrecto) {
-            Log::critical('Tilopay: el monto aprobado no coincide con la contratación', [
+            Log::critical('ONVO: el monto aprobado no coincide con la contratación', [
                 'orden' => $contratacion->numero_orden, 'esperado' => (string) $contratacion->total, 'recibido' => $resultado['amount'],
             ]);
         }
 
         DB::transaction(function () use ($contratacion, $resultado, $pagada) {
+            // Un pago confirmado gana aunque antes se haya marcado rechazada (canceló y luego pagó)
             $actualizadas = Contratacion::whereKey($contratacion->getKey())
-                ->where('estado', Contratacion::PENDIENTE)
+                ->whereIn('estado', $pagada ? [Contratacion::PENDIENTE, Contratacion::RECHAZADA] : [Contratacion::PENDIENTE])
                 ->update([
                     'estado' => $pagada ? Contratacion::PAGADA : Contratacion::RECHAZADA,
                     'autorizacion' => $resultado['auth'] ? Str::limit($resultado['auth'], 40, '') : null,
@@ -401,8 +437,8 @@ class ContratacionController extends Controller
             'moneda' => config('planes.moneda', 'USD'),
             'iva' => (float) config('planes.iva_porcentaje', 13),
             'provincias' => self::PROVINCIAS,
-            'pagoDisponible' => Tilopay::disponible(),
-            'pagoSimulado' => Tilopay::simulada(),
+            'pagoDisponible' => Onvo::disponible(),
+            'pagoSimulado' => Onvo::simulada(),
             'correoVentas' => config('restaurante.marca.correo'),
             'whatsapp' => config('restaurante.marca.whatsapp'),
             'marca' => config('restaurante.marca.nombre') ?: 'Arqenta System',

@@ -1,4 +1,4 @@
-{{-- Correo al cliente cuando Tilopay confirma el pago de su plan. Estilos en línea: los clientes de correo no cargan hojas de estilo. --}}
+{{-- Correo al cliente cuando ONVO confirma el pago de su plan. Estilos en línea: los clientes de correo no cargan hojas de estilo. --}}
 @php
     $c = $contratacion;
     $simbolo = config('planes.simbolo', '$');

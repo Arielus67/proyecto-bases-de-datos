@@ -154,7 +154,7 @@
                 <span>Pagar <span class="cifra" data-pago-texto="total-boton">{{ $simbolo }}{{ $dinero($cotizacion->total) }}</span> con tarjeta</span>
             </button>
             <p class="pago__seguridad">
-                Pago seguro con Tilopay. Los datos de su tarjeta se escriben en el formulario de Tilopay:
+                Pago seguro con ONVO. Los datos de su tarjeta se escriben en el formulario de ONVO:
                 {{ $marca }} nunca los ve ni los guarda.
             </p>
             @if ($pagoSimulado)

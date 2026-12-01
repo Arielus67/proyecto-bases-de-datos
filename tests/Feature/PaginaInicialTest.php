@@ -99,7 +99,7 @@ class PaginaInicialTest extends TestCase
             ->assertSee('action="' . route('contratar.crear') . '"', false)
             ->assertSee('data-abrir-pago data-plan="profesional" data-periodo="anual"', false)
             ->assertSee(e(route('contratar.formulario', ['plan' => 'profesional', 'periodo' => 'anual', 'extra' => 0])), false)
-            ->assertSee('Pago seguro con Tilopay');
+            ->assertSee('Pago seguro con ONVO');
     }
 
     public function test_la_pagina_ofrece_whatsapp_el_armador_de_equipo_y_pantallas_completas(): void

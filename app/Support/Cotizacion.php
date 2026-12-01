@@ -70,7 +70,7 @@ final class Cotizacion
         return min($faltan, self::MAX_EXTRA);
     }
 
-    /** Monto con dos decimales y punto, como lo piden Tilopay y la base de datos. */
+    /** Monto con dos decimales y punto, como lo guarda la base de datos. */
     public static function monto(float $valor): string
     {
         return number_format($valor, 2, '.', '');

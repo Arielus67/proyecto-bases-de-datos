@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Contratación de un plan desde la página comercial, pagada con tarjeta en Tilopay.
+ * Contratación de un plan desde la página comercial, pagada con tarjeta en ONVO Pay.
  * Los montos se calculan en el servidor (App\Support\Cotizacion); nunca vienen del navegador.
  */
 class Contratacion extends Model
@@ -25,7 +25,7 @@ class Contratacion extends Model
     protected $fillable = [
         'numero_orden', 'plan', 'periodo', 'usuarios_extra', 'moneda', 'subtotal', 'iva', 'total',
         'nombre_restaurante', 'nombre_contacto', 'apellido_contacto', 'correo', 'telefono', 'provincia', 'direccion',
-        'estado', 'autorizacion', 'id_transaccion', 'ultimos_digitos', 'respuesta_pasarela', 'entorno_pasarela',
+        'estado', 'autorizacion', 'id_transaccion', 'ultimos_digitos', 'respuesta_pasarela', 'entorno_pasarela', 'sesion_pasarela',
         'fecha_creacion', 'fecha_pago',
     ];
 

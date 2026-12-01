@@ -32,7 +32,7 @@
             @else
                 <h1 id="resultado-titulo">Estamos confirmando su pago</h1>
                 <p class="resultado-pago__bajada">
-                    Tilopay todavía no nos confirma el resultado. No pague de nuevo: revise en un momento.
+                    ONVO todavía no nos confirma el resultado. No pague de nuevo: revise en un momento.
                 </p>
             @endif
 

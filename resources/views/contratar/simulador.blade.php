@@ -5,7 +5,7 @@
 @section('contenido')
     <div class="contenedor contenedor--estrecho">
         <section class="resultado-pago resultado-pago--simulador" aria-labelledby="simulador-titulo">
-            <p class="aviso aviso--prueba">Modo de prueba (TILOPAY_SIMULAR). Aquí iría el formulario seguro de Tilopay; no se pide ni se cobra ninguna tarjeta.</p>
+            <p class="aviso aviso--prueba">Modo de prueba (ONVO_SIMULAR). Aquí iría el formulario seguro de ONVO; no se pide ni se cobra ninguna tarjeta.</p>
             <h1 id="simulador-titulo">Simular el resultado del pago</h1>
 
             <dl class="desglose desglose--recibo">

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\EsquemaSqlite;
 use Tests\TestCase;
 
-/** Ventana de pago: contratación de un plan con tarjeta (Tilopay). */
+/** Ventana de pago: contratación de un plan con tarjeta (ONVO Pay). */
 class ContratacionTest extends TestCase
 {
     use EsquemaSqlite;
@@ -23,13 +23,11 @@ class ContratacionTest extends TestCase
 
         $this->prepararBaseDeDatos();
         $this->sembrarDatosBase();
-        Cache::forget('tilopay.token');
         config([
-            'services.tilopay.api_user' => null,
-            'services.tilopay.api_password' => null,
-            'services.tilopay.key' => null,
-            'services.tilopay.simular' => false,
-            'services.tilopay.url' => 'https://app.tilopay.com/api/v1',
+            'services.onvo.secret_key' => null,
+            'services.onvo.webhook_secret' => null,
+            'services.onvo.simular' => false,
+            'services.onvo.url' => 'https://api.onvopay.com/v1',
         ]);
 
         // Sin red en las pruebas: el DNS se responde con una lista fija de dominios
@@ -70,13 +68,24 @@ class ContratacionTest extends TestCase
         ], $cambios);
     }
 
-    private function configurarTilopay(): void
+    private function configurarOnvo(): void
     {
-        config([
-            'services.tilopay.api_user' => 'usuario',
-            'services.tilopay.api_password' => 'clave',
-            'services.tilopay.key' => 'llave-prueba',
+        config(['services.onvo.secret_key' => 'onvo_test_secret_key_prueba', 'services.onvo.webhook_secret' => 'whsec_prueba']);
+    }
+
+    /** ONVO falso: crea la sesión y responde la consulta con el estado indicado. */
+    private function fingirOnvo(array $sesion = [], ?array $intento = null): void
+    {
+        Http::fake([
+            'api.onvopay.com/v1/checkout/sessions/one-time-link' => Http::response(['id' => 'cs_prueba123', 'url' => 'https://checkout.onvopay.com/pay/cs_prueba123', 'status' => 'open', 'paymentStatus' => 'unpaid']),
+            'api.onvopay.com/v1/checkout/sessions/cs_prueba123' => Http::response($sesion + ['id' => 'cs_prueba123', 'status' => 'open', 'paymentStatus' => 'unpaid', 'mode' => 'test']),
+            'api.onvopay.com/v1/payment-intents/*' => Http::response($intento ?? [], $intento === null ? 404 : 200),
         ]);
+    }
+
+    private function totalEnCentavos(): int
+    {
+        return (int) round(Cotizacion::calcular('profesional', 'anual', 2)->total * 100);
     }
 
     public function test_la_cotizacion_se_calcula_solo_con_la_configuracion(): void
@@ -119,7 +128,7 @@ class ContratacionTest extends TestCase
 
     public function test_valida_los_datos_y_los_terminos(): void
     {
-        config(['services.tilopay.simular' => true]);
+        config(['services.onvo.simular' => true]);
 
         $this->from('/contratar')->post('/contratar', $this->datos(['correo' => 'no-es-correo', 'acepto' => null, 'plan' => 'gratis', 'usuarios_extra' => 999]))
             ->assertRedirect('/contratar')
@@ -128,69 +137,74 @@ class ContratacionTest extends TestCase
         $this->assertSame(0, Contratacion::count());
     }
 
-    public function test_el_monto_lo_calcula_el_servidor_y_tilopay_recibe_la_orden(): void
+    public function test_el_monto_lo_calcula_el_servidor_y_onvo_recibe_la_orden(): void
     {
-        $this->configurarTilopay();
-        Http::fake([
-            'app.tilopay.com/api/v1/login' => Http::response(['access_token' => 'token-prueba', 'token_type' => 'bearer', 'expires_in' => 86400]),
-            'app.tilopay.com/api/v1/processPayment' => Http::response(['type' => '100', 'html' => 'Use url redirect', 'url' => 'https://secure.tilopay.com/htmls/prueba.html']),
-        ]);
+        $this->configurarOnvo();
+        $this->fingirOnvo();
 
         // Un total inventado en el formulario se ignora
-        $respuesta = $this->post('/contratar', $this->datos(['total' => '1.00']));
-        $respuesta->assertRedirect('https://secure.tilopay.com/htmls/prueba.html');
+        $this->post('/contratar', $this->datos(['total' => '1.00']))
+            ->assertRedirect('https://checkout.onvopay.com/pay/cs_prueba123');
 
         $contratacion = Contratacion::sole();
         $esperado = Cotizacion::calcular('profesional', 'anual', 2);
         $this->assertSame(Contratacion::PENDIENTE, $contratacion->estado);
+        $this->assertSame('cs_prueba123', $contratacion->sesion_pasarela);
         $this->assertEqualsWithDelta($esperado->total, (float) $contratacion->total, 0.001);
-        $this->assertMatchesRegularExpression('/^ARQ-\d{6}-[A-Z0-9]{8}$/', $contratacion->numero_orden);
 
-        Http::assertSent(function ($peticion) use ($contratacion, $esperado) {
-            return str_ends_with($peticion->url(), '/processPayment')
-                && $peticion->hasHeader('Authorization', 'Bearer token-prueba')
-                && $peticion['amount'] === Cotizacion::monto($esperado->total)
-                && $peticion['orderNumber'] === $contratacion->numero_orden
-                && $peticion['key'] === 'llave-prueba'
-                && $peticion['currency'] === 'USD'
-                && $peticion['billToState'] === 'CR-H'
-                && $peticion['redirect'] === route('contratar.retorno');
+        Http::assertSent(function ($peticion) use ($contratacion) {
+            $linea = $peticion['lineItems'][0] ?? [];
+
+            return str_ends_with($peticion->url(), '/checkout/sessions/one-time-link')
+                && $peticion->hasHeader('Authorization', 'Bearer onvo_test_secret_key_prueba')
+                && $linea['unitAmount'] === $this->totalEnCentavos()
+                && $linea['currency'] === 'USD'
+                && $linea['quantity'] === 1
+                && str_contains($linea['description'], $contratacion->numero_orden)
+                && $peticion['customerEmail'] === 'maria@sodalaesquina.cr'
+                && $peticion['metadata'] === ['orden' => $contratacion->numero_orden]
+                && $peticion['redirectUrl'] === route('contratar.retorno', ['order' => $contratacion->numero_orden])
+                && str_contains($peticion['cancelUrl'], 'cancelado=1');
         });
     }
 
-    public function test_el_retorno_se_confirma_consultando_a_tilopay_y_no_por_los_parametros(): void
+    public function test_si_onvo_falla_no_se_redirige_y_se_avisa(): void
     {
-        $this->configurarTilopay();
-        Http::fake([
-            'app.tilopay.com/api/v1/login' => Http::response(['access_token' => 'token-prueba']),
-            'app.tilopay.com/api/v1/processPayment' => Http::response(['type' => '100', 'url' => 'https://secure.tilopay.com/htmls/prueba.html']),
-            'app.tilopay.com/api/v1/consult' => Http::sequence()
-                ->push(['type' => '200', 'response' => [['code' => '0', 'response' => 'Declinada', 'amount' => '0.00']]]),
-        ]);
+        $this->configurarOnvo();
+        Http::fake(['api.onvopay.com/*' => Http::response(['message' => ['unitAmount must be positive']], 400)]);
+
+        $this->from('/contratar')->post('/contratar', $this->datos())
+            ->assertRedirect('/contratar')
+            ->assertSessionHas('pago_error');
+    }
+
+    public function test_el_retorno_se_confirma_consultando_a_onvo_y_no_por_los_parametros(): void
+    {
+        $this->configurarOnvo();
+        $this->fingirOnvo(); // La sesión sigue abierta y sin pagar
 
         $this->post('/contratar', $this->datos());
         $orden = Contratacion::sole()->numero_orden;
 
-        // El navegador dice «aprobada» (code=1), pero Tilopay dice que no: queda rechazada
-        $this->get('/contratar/retorno?order=' . $orden . '&code=1&auth=123456')
+        // El navegador vuelve con parámetros de «aprobado», pero ONVO dice que no se ha pagado
+        $this->get('/contratar/retorno?order=' . $orden . '&code=1&status=succeeded')
             ->assertRedirect(route('contratar.resultado', $orden));
+        $this->assertSame(Contratacion::PENDIENTE, Contratacion::sole()->estado);
+        $this->get(route('contratar.resultado', $orden))->assertSee('Estamos confirmando su pago');
 
+        // Si canceló en ONVO, queda rechazada
+        $this->get('/contratar/retorno?order=' . $orden . '&cancelado=1');
         $this->assertSame(Contratacion::RECHAZADA, Contratacion::sole()->estado);
-        $this->get(route('contratar.resultado', $orden))->assertOk()->assertSee('El pago no se aprobó');
+        $this->get(route('contratar.resultado', $orden))->assertSee('El pago no se aprobó');
     }
 
     public function test_un_pago_aprobado_por_el_monto_correcto_queda_pagado(): void
     {
-        $this->configurarTilopay();
-        $total = Cotizacion::monto(Cotizacion::calcular('profesional', 'anual', 2)->total);
-        Http::fake([
-            'app.tilopay.com/api/v1/login' => Http::response(['access_token' => 'token-prueba']),
-            'app.tilopay.com/api/v1/processPayment' => Http::response(['type' => '100', 'url' => 'https://secure.tilopay.com/htmls/prueba.html']),
-            'app.tilopay.com/api/v1/consult' => Http::response(['type' => '200', 'response' => [[
-                'id_tilopay' => 734312, 'code' => '1', 'response' => 'Transacción aprobada', 'auth' => '654321',
-                'amount' => $total, 'currency' => 'USD', 'last' => '5221', 'environment' => 'Test',
-            ]]]),
-        ]);
+        $this->configurarOnvo();
+        $this->fingirOnvo(
+            ['status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => $this->totalEnCentavos(), 'currency' => 'USD'],
+            ['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => $this->totalEnCentavos(), 'currency' => 'USD', 'paymentMethod' => ['card' => ['last4' => '4242', 'brand' => 'visa']]],
+        );
 
         $this->post('/contratar', $this->datos());
         $orden = Contratacion::sole()->numero_orden;
@@ -198,24 +212,24 @@ class ContratacionTest extends TestCase
 
         $contratacion = Contratacion::sole();
         $this->assertSame(Contratacion::PAGADA, $contratacion->estado);
-        $this->assertSame('654321', $contratacion->autorizacion);
-        $this->assertSame('5221', $contratacion->ultimos_digitos);
+        $this->assertSame('pi_prueba9', $contratacion->id_transaccion);
+        $this->assertSame('4242', $contratacion->ultimos_digitos);
+        $this->assertSame('test', $contratacion->entorno_pasarela);
         $this->assertNotNull($contratacion->fecha_pago);
 
         $this->get(route('contratar.resultado', $orden))->assertOk()
             ->assertSee('Pago recibido')
-            ->assertSee('•••• 5221')
+            ->assertSee('•••• 4242')
             ->assertDontSee('8888 1234');
     }
 
-    public function test_un_monto_aprobado_distinto_no_se_da_por_pagado(): void
+    public function test_un_monto_cobrado_distinto_no_se_da_por_pagado(): void
     {
-        $this->configurarTilopay();
-        Http::fake([
-            'app.tilopay.com/api/v1/login' => Http::response(['access_token' => 'token-prueba']),
-            'app.tilopay.com/api/v1/processPayment' => Http::response(['type' => '100', 'url' => 'https://secure.tilopay.com/htmls/prueba.html']),
-            'app.tilopay.com/api/v1/consult' => Http::response(['type' => '200', 'response' => [['code' => '1', 'amount' => '1.00', 'currency' => 'USD', 'auth' => '1']]]),
-        ]);
+        $this->configurarOnvo();
+        $this->fingirOnvo(
+            ['status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => 100, 'currency' => 'USD'],
+            ['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => 100, 'currency' => 'USD'],
+        );
 
         $this->post('/contratar', $this->datos());
         $this->get('/contratar/retorno?order=' . Contratacion::sole()->numero_orden);
@@ -223,9 +237,65 @@ class ContratacionTest extends TestCase
         $this->assertSame(Contratacion::RECHAZADA, Contratacion::sole()->estado);
     }
 
+    private function webhook(array $cuerpo, ?string $secreto = 'whsec_prueba', ?int $tiempo = null): \Illuminate\Testing\TestResponse
+    {
+        $json = json_encode($cuerpo);
+        $tiempo ??= time();
+        $firma = 't=' . $tiempo . ',v1=' . hash_hmac('sha256', $tiempo . '.' . $json, (string) $secreto);
+
+        return $this->call('POST', '/contratar/webhook/onvo', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_ONVO_SIGNATURE' => $firma,
+        ], $json);
+    }
+
+    public function test_el_webhook_firmado_confirma_el_pago_aunque_el_cliente_no_vuelva(): void
+    {
+        $this->configurarOnvo();
+        $this->fingirOnvo(
+            ['status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => $this->totalEnCentavos(), 'currency' => 'USD'],
+            ['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => $this->totalEnCentavos(), 'currency' => 'USD', 'paymentMethod' => ['card' => ['last4' => '4242']]],
+        );
+        $this->post('/contratar', $this->datos());
+        $orden = Contratacion::sole()->numero_orden;
+
+        $evento = ['id' => 'evt_1', 'object' => 'event', 'type' => 'checkout_session.succeeded', 'data' => ['object' => ['object' => 'checkout_session', 'id' => 'cs_prueba123', 'metadata' => ['orden' => $orden]]]];
+
+        // Firma inválida o vencida: no se toca nada
+        $this->webhook($evento, 'whsec_otro')->assertStatus(401);
+        $this->webhook($evento, 'whsec_prueba', time() - 600)->assertStatus(401);
+        $this->assertSame(Contratacion::PENDIENTE, Contratacion::sole()->estado);
+
+        $this->webhook($evento)->assertOk();
+        $this->assertSame(Contratacion::PAGADA, Contratacion::sole()->estado);
+
+        // Llega repetido: no pasa nada más
+        $this->webhook($evento)->assertOk();
+        $this->assertSame(Contratacion::PAGADA, Contratacion::sole()->estado);
+    }
+
+    public function test_si_cancelo_y_despues_pago_en_la_misma_sesion_queda_pagada(): void
+    {
+        $this->configurarOnvo();
+        Http::fake([
+            'api.onvopay.com/v1/checkout/sessions/one-time-link' => Http::response(['id' => 'cs_prueba123', 'url' => 'https://checkout.onvopay.com/pay/cs_prueba123']),
+            'api.onvopay.com/v1/checkout/sessions/cs_prueba123' => Http::sequence()
+                ->push(['id' => 'cs_prueba123', 'status' => 'open', 'paymentStatus' => 'unpaid'])
+                ->push(['id' => 'cs_prueba123', 'status' => 'complete', 'paymentStatus' => 'paid', 'paymentIntentId' => 'pi_prueba9', 'amountTotal' => $this->totalEnCentavos(), 'currency' => 'USD']),
+            'api.onvopay.com/v1/payment-intents/*' => Http::response(['id' => 'pi_prueba9', 'status' => 'succeeded', 'amount' => $this->totalEnCentavos(), 'currency' => 'USD']),
+        ]);
+        $this->post('/contratar', $this->datos());
+        $orden = Contratacion::sole()->numero_orden;
+        $this->get('/contratar/retorno?order=' . $orden . '&cancelado=1');
+        $this->assertSame(Contratacion::RECHAZADA, Contratacion::sole()->estado);
+
+        $this->get('/contratar/retorno?order=' . $orden);
+        $this->assertSame(Contratacion::PAGADA, Contratacion::sole()->estado);
+    }
+
     public function test_el_resultado_solo_lo_ve_quien_inicio_la_contratacion(): void
     {
-        config(['services.tilopay.simular' => true]);
+        config(['services.onvo.simular' => true]);
 
         $this->post('/contratar', $this->datos())->assertRedirect();
         $orden = Contratacion::sole()->numero_orden;
@@ -238,7 +308,7 @@ class ContratacionTest extends TestCase
 
     public function test_la_pasarela_simulada_completa_el_flujo_y_nunca_en_produccion(): void
     {
-        config(['services.tilopay.simular' => true]);
+        config(['services.onvo.simular' => true]);
 
         $this->post('/contratar', $this->datos())->assertRedirect();
         $orden = Contratacion::sole()->numero_orden;
@@ -247,22 +317,22 @@ class ContratacionTest extends TestCase
         $this->assertSame(Contratacion::PAGADA, Contratacion::sole()->estado);
 
         $this->app['env'] = 'production';
-        $this->assertFalse(\App\Support\Tilopay::simulada());
+        $this->assertFalse(\App\Support\Onvo::simulada());
         $this->app['env'] = 'testing';
     }
 
-    public function test_la_csp_permite_enviar_el_formulario_a_tilopay(): void
+    public function test_la_csp_permite_ir_al_formulario_de_onvo(): void
     {
         config(['restaurante.pagina_comercial' => true]);
 
         $csp = $this->get('/')->headers->get('Content-Security-Policy');
-        $this->assertStringContainsString("form-action 'self' https://app.tilopay.com https://secure.tilopay.com", $csp);
+        $this->assertStringContainsString("form-action 'self' https://*.onvopay.com", $csp);
         $this->assertStringContainsString("script-src 'self'", $csp);
     }
 
     public function test_un_correo_cuyo_dominio_no_recibe_mensajes_no_llega_a_la_pasarela(): void
     {
-        config(['services.tilopay.simular' => true]);
+        config(['services.onvo.simular' => true]);
 
         $this->from('/contratar')->post('/contratar', $this->datos(['correo' => 'maria@gmial.com']))
             ->assertRedirect('/contratar')
@@ -276,7 +346,7 @@ class ContratacionTest extends TestCase
 
     public function test_al_pagar_el_cliente_recibe_un_comprobante_personalizado(): void
     {
-        config(['services.tilopay.simular' => true, 'restaurante.marca.correo' => 'ventas@ejemplo.test']);
+        config(['services.onvo.simular' => true, 'restaurante.marca.correo' => 'ventas@ejemplo.test']);
         Mail::fake();
 
         $this->post('/contratar', $this->datos());
@@ -300,7 +370,7 @@ class ContratacionTest extends TestCase
 
     public function test_el_comprobante_va_al_correo_ingresado_y_no_se_envia_si_el_pago_se_rechaza(): void
     {
-        config(['services.tilopay.simular' => true]);
+        config(['services.onvo.simular' => true]);
         $enviados = [];
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($evento) use (&$enviados) {
             $enviados[] = ['para' => array_map(fn ($d) => $d->getAddress(), $evento->message->getTo()), 'asunto' => $evento->message->getSubject()];
@@ -323,7 +393,7 @@ class ContratacionTest extends TestCase
 
     public function test_un_correo_parecido_a_uno_comun_se_confirma_una_vez(): void
     {
-        config(['services.tilopay.simular' => true]);
+        config(['services.onvo.simular' => true]);
 
         // hotmial.com existe y recibe correo, pero casi siempre es un error de tipeo
         $this->from('/contratar')->post('/contratar', $this->datos(['correo' => 'maria@hotmial.com']))
@@ -336,7 +406,7 @@ class ContratacionTest extends TestCase
 
     private function pagarSimulado(): Contratacion
     {
-        config(['services.tilopay.simular' => true, 'restaurante.pagina_comercial' => true]);
+        config(['services.onvo.simular' => true, 'restaurante.pagina_comercial' => true]);
         $this->post('/contratar', $this->datos());
         $orden = Contratacion::sole()->numero_orden;
         $this->get('/contratar/retorno?order=' . $orden . '&code=1');
