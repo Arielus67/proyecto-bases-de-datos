@@ -89,7 +89,7 @@ Verificación: 206 pruebas automáticas en verde (2 omitidas), kit de MySQL comp
 | 15 | Hecho | Control → Empresa; `sp_cobrar_cuenta` lee las tasas de `EMPRESA` |
 | 16 | Hecho parcial | Ticket como «comprobante interno» con leyenda. **Pendiente:** facturación electrónica de Hacienda (requiere proveedor y asesoría tributaria) |
 | 17 | Hecho | Consentimiento, exportación JSON, anonimización, retención configurable |
-| 18 | Hecho parcial | `/privacidad` y `/terminos` como **plantillas**; EULA y contrato de encargo no redactados: requieren abogado |
+| 18 | Hecho parcial | `/privacidad` y `/terminos` redactados (términos completos con normativa costarricense) pero **sin revisión de un abogado**; EULA y contrato de encargo no redactados: requieren abogado |
 | 19 | Hecho | |
 | 20 | Hecho parcial | Paginación y CSV del reporte de ventas; la búsqueda por texto en listados queda pendiente |
 | 21 | Hecho parcial | Plantilla identificada (TailwindAdmin, MIT). `platillo.jpg` y fotos de productos siguen **sin licencia verificada** (`docs/LICENCIAS.md`) |
@@ -101,7 +101,7 @@ Verificación: 206 pruebas automáticas en verde (2 omitidas), kit de MySQL comp
 | 27 | Hecho | Laravel 12.74; dompdf eliminado |
 | 28 | Hecho | `docs/DESPLIEGUE.md`, `docs/OPERACION.md`, `CHANGELOG.md` (sin etiqueta de versión: no se hizo commit) |
 | 29 | Pendiente | Opcional |
-| 30 | Pendiente | |
+| 30 | Hecho | `restaurante:historial`: 13 583 pedidos, 47 697 líneas, 13 334 facturas en un año. Pantallas < 0,6 s; reporte anual por producto 0,39 s; los índices existentes cubren las consultas. Encontró un fallo con roles activos en `/caja/facturas` (corregido) |
 
 ### Hallazgo nuevo
 - **Cuentas de prueba con contraseña conocida.** Las cuatro cuentas del script 3 comparten un hash bcrypt público en el repositorio. `restaurante:instalar` desactiva todas salvo el administrador (a menos que se use `--conservar-demo`). En la base de desarrollo actual siguen activas.

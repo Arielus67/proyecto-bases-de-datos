@@ -31,7 +31,9 @@ class AplicarRolSql
         }
 
         // Los permisos del empleado se leen antes de cambiar de rol (rol_x no ve EMPLEADO completo)
+        // (ni ROL, que usa la cabecera de la sesión): se cargan antes de cambiar de rol
         $request->user()?->permisos();
+        $request->user()?->loadMissing('rol');
         \App\Support\Sp::precargarFirmas();
         $conexion->statement("SET ROLE {$rol}");
 

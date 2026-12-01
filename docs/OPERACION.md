@@ -11,6 +11,7 @@
 | `php artisan restaurante:depurar` | Aplicar la retención de bitácora y sesiones |
 | `php artisan restaurante:contrasena <correo>` | Asignar contraseña a un empleado y cerrar sus sesiones |
 | `php artisan restaurante:pruebas-mysql` | Kit de pruebas sobre una copia aparte de la base |
+| `php artisan restaurante:historial [--dias=365]` | Historial de ventas ficticio para pruebas (solo desarrollo, base sin pedidos) |
 
 ## Revisión semanal (5 minutos)
 

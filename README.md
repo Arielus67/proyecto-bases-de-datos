@@ -236,6 +236,14 @@ La fase `montos` comprueba los importes exactos del cobro (descuento, IVA y serv
 
 El informe queda en `storage/app/pruebas/informe_mysql_<fecha>.md`.
 
+Historial de ventas ficticio para probar reportes y rendimiento (solo en una base sin pedidos y nunca en producción; respalde antes):
+
+```bash
+php artisan restaurante:historial --dias=365
+```
+
+Genera unos 13 500 pedidos con sus líneas, tiempos de cocina, facturas, pagos, turnos diarios, 240 clientes y personal adicional sin contraseña. Con ese volumen, todas las pantallas responden en menos de 0,6 s y el reporte anual por producto tarda unos 0,4 s.
+
 En GitHub, `.github/workflows/ci.yml` ejecuta las pruebas, el kit de MySQL, Pint y `composer audit` en cada push.
 
 ## 18. Consideraciones de seguridad

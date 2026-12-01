@@ -12,6 +12,8 @@
 - Páginas `/privacidad` y `/terminos` (plantillas), consentimiento de clientes, exportación y anonimización.
 - Exportación CSV del reporte de ventas y paginación.
 - Páginas de error propias (403, 404, 419, 429, 500, 503).
+- `restaurante:historial`: un año de ventas ficticias y coherentes para pruebas de volumen.
+- Términos y condiciones completos (cuentas, uso, supervisión, comprobantes, propiedad intelectual, ley aplicable); siguen pendientes de revisión legal.
 - Fase `montos` en el kit de MySQL y flujo de CI en GitHub Actions.
 
 ### Seguridad
@@ -19,7 +21,7 @@
 - Contraseñas de 12+ caracteres con mayúsculas, minúsculas y números; se cierran las sesiones al cambiar contraseña, rol o estado.
 - Cabeceras de seguridad (CSP, X-Frame-Options, nosniff, Referrer-Policy, HSTS con HTTPS).
 - `rol_administrador` ya no puede borrar facturas ni pagos ni modificar la bitácora.
-- `DB_IMPERSONAR_ROLES=true` por defecto; corregido que con roles activos los procedimientos no se encontraban (MySQL oculta su firma en `information_schema` cuando el permiso viene de un rol).
+- `DB_IMPERSONAR_ROLES=true` por defecto; corregido que con roles activos los procedimientos no se encontraban (MySQL oculta su firma en `information_schema` cuando el permiso viene de un rol) y que la cabecera de sesión fallara para cajeros (el rol del empleado se carga antes de `SET ROLE`).
 - Bloqueo de escrituras (503) mientras se restaura un respaldo.
 - Fotos y logos re-codificados (sin EXIF ni contenido incrustado).
 - Sin CDN: íconos, fuentes y librerías servidos desde `public/vendor`.
