@@ -32,7 +32,7 @@
     <header class="encabezado">
         <div class="contenedor encabezado__fila">
             <a class="logo" href="{{ route('inicio') }}" aria-label="{{ $marca }}, inicio">
-                <img class="logo__imagen" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="" width="137" height="46">
+                <img class="logo__imagen" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="" width="150" height="46">
             </a>
 
             <nav class="navegacion" aria-label="Secciones">
@@ -315,7 +315,7 @@
     <footer class="pie">
         <div class="contenedor pie__fila">
             <div>
-                <img class="pie__logo" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="{{ $marca }}" width="101" height="34" loading="lazy">
+                <img class="pie__logo" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="{{ $marca }}" width="137" height="42" loading="lazy">
                 <p>© {{ now()->year }} {{ $marca }}@if ($correoVentas) · <a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a>@endif</p>
             </div>
             <nav aria-label="Legal">

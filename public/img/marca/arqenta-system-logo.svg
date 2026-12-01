@@ -1,18 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 28 482 162" width="482" height="162" role="img" aria-label="Arqenta System">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 48 644 198" width="644" height="198" role="img" aria-label="Arqenta System">
   <defs>
-    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+    <linearGradient id="brand" x1="60" y1="0" x2="680" y2="0" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#0E9F6E"/>
       <stop offset="1" stop-color="#14B8A6"/>
     </linearGradient>
   </defs>
-  <!-- Acento geométrico: barra corta sobre el nombre -->
-  <rect x="62" y="34" width="56" height="8" rx="2" fill="url(#brand)"/>
-  <!-- Logotipo principal -->
-  <text x="60" y="122" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="700"
-        letter-spacing="6" fill="url(#brand)" textLength="470" lengthAdjust="spacing">ARQENTA</text>
-  <!-- Línea divisoria fina -->
-  <rect x="62" y="140" width="466" height="2" fill="#0F766E"/>
-  <!-- Subtítulo -->
-  <text x="60" y="180" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="400"
-        letter-spacing="10" fill="#0F3B3A" textLength="470" lengthAdjust="spacing">SYSTEM</text>
+
+  <!-- ARQENTA: letras construidas con trazos monolineales -->
+  <g fill="none" stroke="url(#brand)" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- A -->
+    <path d="M60 170 L100 60 L140 170"/>
+    <path d="M73 128 H127"/>
+    <!-- R -->
+    <path d="M166 170 V60 H204 A27 27 0 0 1 204 114 H166"/>
+    <path d="M196 114 L234 170"/>
+    <!-- Q -->
+    <circle cx="312" cy="115" r="44"/>
+    <path d="M324 130 L358 170"/>
+    <!-- E -->
+    <path d="M440 60 H380 V170 H440"/>
+    <path d="M380 115 H432"/>
+    <!-- N -->
+    <path d="M460 170 V60 L510 170 V60"/>
+    <!-- T -->
+    <path d="M530 60 H580"/>
+    <path d="M555 60 V170"/>
+    <!-- A -->
+    <path d="M600 170 L640 60 L680 170"/>
+    <path d="M613 128 H667"/>
+  </g>
+
+  <!-- Nodo de red en la cola de la Q: identidad de "system" -->
+  <circle cx="362" cy="174" r="7" fill="#14B8A6"/>
+
+  <!-- Regla geométrica -->
+  <path d="M60 194 H680" stroke="#0F766E" stroke-width="1.5" fill="none"/>
+  <rect x="56" y="190" width="8" height="8" fill="#0E9F6E"/>
+
+  <!-- SYSTEM: subtítulo con trazos -->
+  <g fill="none" stroke="#0F3B3A" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M84 206 H60 V223 H84 V240 H60"/>
+    <path d="M98 206 L110 223 L122 206 M110 223 V240"/>
+    <path d="M160 206 H136 V223 H160 V240 H136"/>
+    <path d="M174 206 H196 M185 206 V240"/>
+    <path d="M236 206 H212 V240 H236 M212 223 H232"/>
+    <path d="M250 240 V206 L262 224 L274 206 V240"/>
+  </g>
 </svg>
