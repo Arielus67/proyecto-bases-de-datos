@@ -14,6 +14,8 @@ use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\PaginaInicialController;
+use App\Http\Controllers\PwaController;
+use App\Http\Controllers\ContratacionController;
 use App\Http\Controllers\RestablecerContrasenaController;
 use App\Http\Controllers\EstacionController;
 use App\Http\Controllers\FacturaController;
@@ -51,6 +53,25 @@ Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.p
 // «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
 Route::get('/', PaginaInicialController::class)->name('inicio');
 Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
+
+// Contratación de planes con pago con tarjeta (Tilopay) desde la página comercial
+// Aplicación instalable (PWA): manifiesto con el nombre del restaurante y pantalla «Sin conexión»
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifiesto'])->name('pwa.manifiesto');
+Route::get('/sin-conexion', [PwaController::class, 'sinConexion'])->name('pwa.sin-conexion');
+
+// Cliente que ya pagó su plan: se reconoce por una cookie cifrada o por el enlace firmado del comprobante
+Route::get('/mi-plan', [ContratacionController::class, 'miPlan'])->name('mi-plan');
+Route::get('/mi-plan/acceso/{orden}', [ContratacionController::class, 'accesoMiPlan'])
+    ->middleware(['signed', 'throttle:20,1'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('mi-plan.acceso');
+Route::post('/mi-plan/olvidar', [ContratacionController::class, 'olvidarMiPlan'])->name('mi-plan.olvidar');
+
+Route::prefix('contratar')->name('contratar.')->group(function () {
+    Route::get('/', [ContratacionController::class, 'formulario'])->name('formulario');
+    Route::post('/', [ContratacionController::class, 'crear'])->middleware('throttle:6,10')->name('crear');
+    Route::get('/retorno', [ContratacionController::class, 'retorno'])->middleware('throttle:30,1')->name('retorno');
+    Route::get('/resultado/{orden}', [ContratacionController::class, 'resultado'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('resultado');
+    Route::get('/simulador/{orden}', [ContratacionController::class, 'simulador'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('simulador');
+});
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');

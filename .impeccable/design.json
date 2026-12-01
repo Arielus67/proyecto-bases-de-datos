@@ -1,158 +1,603 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T19:00:00Z",
+  "generatedAt": "2026-12-01T00:00:00Z",
   "title": "Design System: Arqenta System",
-  "scope": "Solo la página comercial pública «/» (resources/views/inicio/*, public/css/paginas/inicio.css). El panel interno (public/css/sistema/*) queda fuera.",
   "extensions": {
     "colorMeta": {
-      "pigmento": { "role": "primary", "displayName": "Pigmento verde azulado", "canonical": "#0b6b60", "tonalRamp": ["#143834", "#1b645c", "#1e9587", "#1bcbb6", "#45e3d1", "#83e2d7", "#bae8e3", "#eaf6f4"] },
-      "pigmento-hondo": { "role": "primary", "displayName": "Pigmento hondo", "canonical": "#07514a", "tonalRamp": ["#143935", "#1a655e", "#1c978b", "#18cdbc", "#42e5d6", "#82e3da", "#b9e9e4", "#eaf6f5"] },
-      "pigmento-vivo": { "role": "primary", "displayName": "Pigmento vivo (logotipo)", "canonical": "#14b8a6", "tonalRamp": ["#143834", "#1c645c", "#1e9487", "#1cc9b6", "#46e2d1", "#84e1d7", "#bae8e3", "#eaf6f4"] },
-      "pigmento-velo": { "role": "primary", "displayName": "Velo de pigmento", "canonical": "#d3e6e1", "tonalRamp": ["#202c29", "#334c46", "#456d63", "#559081", "#79afa1", "#a2c3ba", "#c9d9d5", "#eef2f1"] },
-      "ocre": { "role": "secondary", "displayName": "Ocre de nodo", "canonical": "#b7791f", "tonalRamp": ["#362916", "#5f4620", "#8d6325", "#bf8126", "#d9a14f", "#dcba89", "#e5d5bd", "#f5f1eb"] },
-      "ocre-hondo": { "role": "secondary", "displayName": "Ocre hondo", "canonical": "#8a5a12", "tonalRamp": ["#372a15", "#62471d", "#926521", "#c68320", "#dea349", "#dfbb86", "#e7d5bb", "#f5f1ea"] },
-      "ocre-velo": { "role": "secondary", "displayName": "Velo de ocre", "canonical": "#f1e3c8", "tonalRamp": ["#332a19", "#5a4825", "#85672e", "#b38733", "#cda65a", "#d5bd90", "#e2d6c0", "#f4f1eb"] },
-      "tinta": { "role": "neutral", "displayName": "Tinta del logo", "canonical": "#0f3b3a", "tonalRamp": ["#193333", "#255a59", "#2e8583", "#33b3b0", "#5acdcb", "#90d5d3", "#c0e2e1", "#ebf4f4"] },
-      "tinta-suave": { "role": "neutral", "displayName": "Tinta suave", "canonical": "#3b5654", "tonalRamp": ["#222a2a", "#374847", "#4c6765", "#5f8784", "#82a6a3", "#a8bdbc", "#ccd6d6", "#eef1f1"] },
-      "cemento": { "role": "neutral", "displayName": "Cemento", "canonical": "#dcdfdc", "tonalRamp": ["#252725", "#3e423e", "#565d56", "#6e786e", "#909890", "#b0b5b0", "#d0d2d0", "#eff0ef"] },
-      "cemento-claro": { "role": "neutral", "displayName": "Cemento claro", "canonical": "#eceeec", "tonalRamp": ["#252725", "#3d423d", "#555d55", "#6d796d", "#8f998f", "#afb6af", "#d0d3d0", "#eff0ef"] },
-      "cal": { "role": "neutral", "displayName": "Cal", "canonical": "#f7f8f7", "tonalRamp": ["#252825", "#3d433d", "#545e54", "#6c7a6c", "#8d9a8d", "#afb6af", "#cfd3cf", "#eff0ef"] },
-      "junta": { "role": "neutral", "displayName": "Junta", "canonical": "#bfc4c1", "tonalRamp": ["#252726", "#3e423f", "#565c59", "#6e7772", "#909893", "#b0b5b2", "#d0d2d1", "#eff0f0"] }
+      "blanco": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#a1a1a1",
+          "#bfbfbf",
+          "#dbdbdb",
+          "#f2f2f2"
+        ]
+      },
+      "niebla": {
+        "role": "neutral",
+        "displayName": "Niebla",
+        "canonical": "#f5f8f7",
+        "tonalRamp": [
+          "#222a28",
+          "#3c4e48",
+          "#547369",
+          "#6c9889",
+          "#92afa5",
+          "#b7c7c2",
+          "#d7dfdd",
+          "#f1f3f3"
+        ]
+      },
+      "niebla-honda": {
+        "role": "neutral",
+        "displayName": "Niebla Honda",
+        "canonical": "#eaf0ee",
+        "tonalRamp": [
+          "#222a28",
+          "#3c4d48",
+          "#557268",
+          "#6d9789",
+          "#93aea5",
+          "#b8c7c2",
+          "#d8dfdc",
+          "#f1f3f3"
+        ]
+      },
+      "borde": {
+        "role": "neutral",
+        "displayName": "Borde",
+        "canonical": "#dde6e3",
+        "tonalRamp": [
+          "#232a27",
+          "#3d4d47",
+          "#567168",
+          "#6f9588",
+          "#94ada5",
+          "#b8c6c2",
+          "#d8dfdc",
+          "#f1f3f3"
+        ]
+      },
+      "borde-fuerte": {
+        "role": "neutral",
+        "displayName": "Borde Fuerte",
+        "canonical": "#c3d1cd",
+        "tonalRamp": [
+          "#232928",
+          "#3e4c48",
+          "#586f68",
+          "#729289",
+          "#96aba5",
+          "#b9c5c2",
+          "#d8dedd",
+          "#f1f3f3"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta del Logo",
+        "canonical": "#0f3b3a",
+        "tonalRamp": [
+          "#183434",
+          "#266362",
+          "#2f9795",
+          "#39ccc8",
+          "#71d1cf",
+          "#a4dbd9",
+          "#cee8e8",
+          "#eef6f6"
+        ]
+      },
+      "tinta-suave": {
+        "role": "neutral",
+        "displayName": "Tinta Suave",
+        "canonical": "#3f5a58",
+        "tonalRamp": [
+          "#222a2a",
+          "#3c4e4d",
+          "#547371",
+          "#6c9895",
+          "#92afad",
+          "#b7c7c6",
+          "#d7dfdf",
+          "#f1f3f3"
+        ]
+      },
+      "tenue": {
+        "role": "neutral",
+        "displayName": "Tenue",
+        "canonical": "#5a7270",
+        "tonalRamp": [
+          "#232929",
+          "#3f4b4a",
+          "#596e6c",
+          "#74918e",
+          "#97aaa9",
+          "#bac5c4",
+          "#d9dedd",
+          "#f1f3f3"
+        ]
+      },
+      "hondo": {
+        "role": "neutral",
+        "displayName": "Hondo",
+        "canonical": "#0c2f2e",
+        "tonalRamp": [
+          "#183433",
+          "#266362",
+          "#309794",
+          "#39cbc7",
+          "#71d1ce",
+          "#a4dbd9",
+          "#cfe8e7",
+          "#eef6f6"
+        ]
+      },
+      "marca": {
+        "role": "primary",
+        "displayName": "Verde Marca (solo acentos no textuales)",
+        "canonical": "#0e9f6e",
+        "tonalRamp": [
+          "#133a2d",
+          "#1a7053",
+          "#1aad7b",
+          "#1aeaa4",
+          "#5de4b7",
+          "#99e6cc",
+          "#c9ede1",
+          "#edf8f4"
+        ]
+      },
+      "accion": {
+        "role": "primary",
+        "displayName": "Verde Acción",
+        "canonical": "#077a56",
+        "tonalRamp": [
+          "#113b2e",
+          "#177356",
+          "#16b181",
+          "#14f0ab",
+          "#59e9bc",
+          "#96e8cf",
+          "#c8efe2",
+          "#edf8f4"
+        ]
+      },
+      "accion-honda": {
+        "role": "primary",
+        "displayName": "Verde Acción Hondo",
+        "canonical": "#05613f",
+        "tonalRamp": [
+          "#113b2c",
+          "#167351",
+          "#15b278",
+          "#13f29f",
+          "#58eab4",
+          "#96e9ca",
+          "#c8efe0",
+          "#ecf8f4"
+        ]
+      },
+      "accion-velo": {
+        "role": "primary",
+        "displayName": "Velo de Acción",
+        "canonical": "#e3f4ed",
+        "tonalRamp": [
+          "#1c3128",
+          "#2e5b49",
+          "#3d8a6a",
+          "#4cb88c",
+          "#7dc4a7",
+          "#abd3c3",
+          "#d2e5dd",
+          "#eff5f3"
+        ]
+      },
+      "accion-sobre-hondo": {
+        "role": "secondary",
+        "displayName": "Verde Claro sobre Hondo",
+        "canonical": "#12b07c",
+        "tonalRamp": [
+          "#13392d",
+          "#1b6f53",
+          "#1cab7c",
+          "#1de7a4",
+          "#5fe3b7",
+          "#9ae5cc",
+          "#caede1",
+          "#edf7f4"
+        ]
+      },
+      "accion-sobre-hondo-hover": {
+        "role": "secondary",
+        "displayName": "Verde Claro sobre Hondo (hover)",
+        "canonical": "#3ccb98",
+        "tonalRamp": [
+          "#13392d",
+          "#1b6f53",
+          "#1cab7c",
+          "#2fd99c",
+          "#5fe3b7",
+          "#9ae5cc",
+          "#caede1",
+          "#edf7f4"
+        ]
+      },
+      "texto-sobre-accion-clara": {
+        "role": "secondary",
+        "displayName": "Texto sobre Verde Claro",
+        "canonical": "#06261d",
+        "tonalRamp": [
+          "#06261d",
+          "#0f3d2f",
+          "#175441",
+          "#206b53",
+          "#3d8a70",
+          "#76b09c",
+          "#b3d6c9",
+          "#ebf5f1"
+        ]
+      },
+      "texto-sobre-hondo": {
+        "role": "neutral",
+        "displayName": "Texto sobre Hondo",
+        "canonical": "#d3e6e2",
+        "tonalRamp": [
+          "#202d2a",
+          "#37534d",
+          "#4b7c71",
+          "#60a496",
+          "#8ab7ae",
+          "#b3ccc7",
+          "#d5e1df",
+          "#f0f4f3"
+        ]
+      },
+      "tenue-sobre-hondo": {
+        "role": "neutral",
+        "displayName": "Tenue sobre Hondo",
+        "canonical": "#a9c9c4",
+        "tonalRamp": [
+          "#212c2a",
+          "#39514d",
+          "#4f7771",
+          "#669e95",
+          "#8eb3ad",
+          "#b5cac7",
+          "#d6e0df",
+          "#f1f4f3"
+        ]
+      },
+      "columna-destacada": {
+        "role": "neutral",
+        "displayName": "Columna Destacada",
+        "canonical": "#f1f9f5",
+        "tonalRamp": [
+          "#1c3128",
+          "#2e5b49",
+          "#3d8a6a",
+          "#4cb88c",
+          "#7dc4a7",
+          "#abd3c3",
+          "#d2e5dd",
+          "#f1f9f5"
+        ]
+      },
+      "error": {
+        "role": "status",
+        "displayName": "Error",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#381714",
+          "#6c231e",
+          "#a62a21",
+          "#e13124",
+          "#de6c63",
+          "#e3a19c",
+          "#eccdcb",
+          "#f7eeed"
+        ]
+      },
+      "error-velo": {
+        "role": "status",
+        "displayName": "Velo de Error",
+        "canonical": "#fef3f2",
+        "tonalRamp": [
+          "#3a1512",
+          "#712019",
+          "#ae2519",
+          "#ec2a18",
+          "#e6675b",
+          "#e79e98",
+          "#eeccc9",
+          "#f8eeed"
+        ]
+      },
+      "prueba": {
+        "role": "status",
+        "displayName": "Prueba",
+        "canonical": "#8a5a12",
+        "tonalRamp": [
+          "#382a14",
+          "#6c4d1d",
+          "#a77120",
+          "#e19523",
+          "#dfad62",
+          "#e3c69c",
+          "#ecdfcb",
+          "#f7f3ed"
+        ]
+      },
+      "prueba-velo": {
+        "role": "status",
+        "displayName": "Velo de Prueba",
+        "canonical": "#fbf3e4",
+        "tonalRamp": [
+          "#382c15",
+          "#6b501f",
+          "#a47723",
+          "#de9e26",
+          "#ddb365",
+          "#e2ca9d",
+          "#ebe0cb",
+          "#f7f4ed"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Solo el titular del héroe, máximo 13ch, sobre la placa." },
-      "headline": { "displayName": "Headline", "purpose": "Títulos de sección y del cierre." },
-      "title": { "displayName": "Title", "purpose": "Nombre del plan, paso del recorrido, título del elegidor (1.35–1.75rem)." },
-      "body": { "displayName": "Body", "purpose": "Texto corrido; bajadas a 52–58ch, respuestas a 62ch." },
-      "label": { "displayName": "Label", "purpose": "Botones, navegación, contadores, garantías (600–700)." },
-      "cifra-grande": { "displayName": "Cifra grande", "purpose": "Precio mensual o anual de cada plan." },
-      "cifra": { "displayName": "Cifra", "purpose": "Precios con IVA, valores de contador, cantidades de usuarios, teléfono." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "Titular del héroe."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Títulos de sección, calculadora, cierre y h1 del trámite."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Nombre del plan y título del diálogo de pago."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido; 1rem en celular."
+      },
+      "body-small": {
+        "displayName": "Body small",
+        "purpose": "Descripciones de plan, listas, navegación y desglose."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de campo y de grupo en el pago."
+      },
+      "cifra-grande": {
+        "displayName": "Cifra grande",
+        "purpose": "Precio del plan; 2.25rem en el resultado de la calculadora."
+      },
+      "cifra": {
+        "displayName": "Cifra",
+        "purpose": "Cualquier cifra en línea: montos del desglose, contadores, número de orden."
+      }
     },
-    "strokes": [
-      { "name": "trazo", "value": "1.5px solid var(--tinta)", "purpose": "Trazo estructural de módulos, selector, recorrido y separadores mayores." },
-      { "name": "junta", "value": "1px solid var(--junta)", "purpose": "Juntas internas, bordes de placa, piezas vacías; punteada en listas de usuarios." },
-      { "name": "destacado", "value": "3px solid var(--pigmento)", "purpose": "Solo el plan destacado." }
-    ],
     "shadows": [
-      { "name": "sombra", "value": "0 1px 0 rgb(15 59 58 / .08), 0 12px 32px -18px rgb(15 59 58 / .45)", "purpose": "Módulo que decide: elegidor «Arme su equipo» y plan destacado." },
-      { "name": "placa-cierre", "value": "0 24px 60px -30px rgb(0 0 0 / .55)", "purpose": "Placa de cal sobre el piso de pigmento hondo del cierre." },
-      { "name": "barra-movil", "value": "0 -10px 30px -20px rgb(15 59 58 / .6)", "purpose": "Barra fija inferior en celulares." }
+      {
+        "name": "sombra",
+        "value": "0 1px 2px rgb(15 59 58 / .06), 0 8px 24px -12px rgb(15 59 58 / .18)",
+        "purpose": "Calculadora y tarjetas del trámite /contratar (ventana de pago sin JavaScript y recibo)."
+      },
+      {
+        "name": "sombra-alta",
+        "value": "0 2px 6px rgb(15 59 58 / .06), 0 28px 64px -28px rgb(15 59 58 / .38)",
+        "purpose": "Plan recomendado y diálogo de pago."
+      },
+      {
+        "name": "sombra-producto",
+        "value": "0 1px 3px rgb(15 59 58 / .08), 0 40px 80px -40px rgb(15 59 58 / .45)",
+        "purpose": "Marcos de navegador con pantallas reales."
+      },
+      {
+        "name": "foco",
+        "value": "outline: 3px solid #0e9f6e; outline-offset: 2px",
+        "purpose": "Foco visible de todo control."
+      },
+      {
+        "name": "anillo-campo",
+        "value": "0 0 0 3px rgb(14 159 110 / .25)",
+        "purpose": "Foco de campos del formulario de pago."
+      },
+      {
+        "name": "velo-dialogo",
+        "value": "rgb(12 47 46 / .55)",
+        "purpose": "Fondo detrás del diálogo de pago."
+      }
     ],
     "motion": [
-      { "name": "salida", "value": "cubic-bezier(.16, 1, .3, 1)", "purpose": "Curva única para todas las transiciones de estado." },
-      { "name": "estado", "value": "200ms", "purpose": "Botones, selector de periodo, colores de estado." },
-      { "name": "pieza", "value": "280ms + 20ms escalonado por pieza", "purpose": "Llenado de piezas al cambiar un contador." },
-      { "name": "asentar", "value": "450ms, opacidad .2→1 y translateY(6px)→0", "purpose": "Resultado del elegidor y cambio mensual/anual (400ms)." },
-      { "name": "reducido", "value": "prefers-reduced-motion: duración .01ms, sin retrasos", "purpose": "Movimiento reducido obligatorio." }
+      {
+        "name": "salida",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Curva de salida para toda transición con desplazamiento."
+      },
+      {
+        "name": "estado",
+        "value": "200ms",
+        "purpose": "Cambios de color, borde y sombra en hover y selección."
+      },
+      {
+        "name": "aparecer",
+        "value": "opacity .4→1, translateY(8px)→0, 450–500ms salida",
+        "purpose": "Panel de la galería al cambiar de pestaña y resultado de la calculadora al recalcular."
+      },
+      {
+        "name": "dialogo-entrar",
+        "value": "opacity 0→1, translateY(16px) scale(.985)→none, 350ms salida",
+        "purpose": "Entrada del diálogo de pago."
+      },
+      {
+        "name": "movimiento-reducido",
+        "value": "animaciones y transiciones a .01ms",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
     ],
     "breakpoints": [
-      { "name": "tableta", "value": "1080px" },
-      { "name": "columna", "value": "900px" },
-      { "name": "celular", "value": "720px" }
-    ],
-    "layout": [
-      { "name": "ancho", "value": "1200px", "purpose": "Ancho máximo del contenedor." },
-      { "name": "encabezado", "value": "72px (64px bajo 720px)", "purpose": "Alto del encabezado fijo y margen de desplazamiento." },
-      { "name": "baldosa", "value": "96px (72px en celular)", "purpose": "Tamaño del patrón de piso en héroe y planes." }
+      {
+        "name": "tablet",
+        "value": "960px"
+      },
+      {
+        "name": "celular",
+        "value": "640px"
+      }
     ]
   },
   "components": [
     {
-      "name": "Botón pigmento",
+      "name": "Botón de acción",
       "kind": "button",
-      "refersTo": "boton-pigmento",
-      "description": "Acción principal: ver planes, elegir el plan destacado, escribir por WhatsApp.",
-      "html": "<a class=\"ds-boton ds-boton--pigmento\" href=\"#\">Ver planes y precios <svg class=\"ds-icono\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
-      "css": ".ds-boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 22px; border: 1.5px solid transparent; border-radius: 2px; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1rem; line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color .2s cubic-bezier(.16,1,.3,1), color .2s cubic-bezier(.16,1,.3,1), border-color .2s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1); } .ds-boton:active { transform: translateY(1px); } .ds-boton:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; } .ds-icono { width: 1.15em; height: 1.15em; transition: transform .25s cubic-bezier(.16,1,.3,1); } .ds-boton:hover .ds-icono { transform: translateX(3px); } .ds-boton--pigmento { background: #0b6b60; color: #f7f8f7; border-color: #0b6b60; } .ds-boton--pigmento:hover { background: #07514a; border-color: #07514a; }"
+      "refersTo": "button-accion",
+      "description": "La única acción principal: Ver planes, Pagar con tarjeta, Contratar.",
+      "html": "<button class=\"ds-boton-accion\">Pagar con tarjeta</button>",
+      "css": ".ds-boton-accion { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; background: #077a56; color: #fff; border: 1px solid transparent; border-radius: 8px; font-size: 1rem; font-weight: 600; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 2px rgb(7 122 86 / .25), inset 0 1px 0 rgb(255 255 255 / .12); transition: background-color .2s, transform .2s cubic-bezier(.16,1,.3,1); } .ds-boton-accion:hover { background: #05613f; } .ds-boton-accion:active { transform: translateY(1px); } .ds-boton-accion:focus-visible { outline: 3px solid #0e9f6e; outline-offset: 2px; }"
     },
     {
-      "name": "Botón tinta",
+      "name": "Botón oscuro",
       "kind": "button",
-      "refersTo": "boton-tinta",
-      "description": "Acción de los planes no destacados.",
-      "html": "<a class=\"ds-boton-tinta\" href=\"#\">Elegir Esencial</a>",
-      "css": ".ds-boton-tinta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border: 1.5px solid #0f3b3a; border-radius: 2px; background: #0f3b3a; color: #f7f8f7; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1rem; text-decoration: none; transition: background-color .2s cubic-bezier(.16,1,.3,1), border-color .2s cubic-bezier(.16,1,.3,1); } .ds-boton-tinta:hover { background: #07514a; border-color: #07514a; } .ds-boton-tinta:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; }"
+      "refersTo": "button-oscuro",
+      "description": "Contratar los planes no recomendados.",
+      "html": "<button class=\"ds-boton-oscuro\">Contratar Esencial</button>",
+      "css": ".ds-boton-oscuro { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; min-height: 44px; padding: 10px 20px; background: #0f3b3a; color: #fff; border: 1px solid transparent; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background-color .2s; } .ds-boton-oscuro:hover { background: #0c2f2e; } .ds-boton-oscuro:focus-visible { outline: 3px solid #0e9f6e; outline-offset: 2px; }"
     },
     {
-      "name": "Botón trazo",
+      "name": "Botón con borde",
       "kind": "button",
-      "refersTo": "boton-trazo",
+      "refersTo": "button-borde",
       "description": "Acción secundaria junto a la principal.",
-      "html": "<a class=\"ds-boton-trazo\" href=\"#\">Ver el sistema</a>",
-      "css": ".ds-boton-trazo { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px; border: 1.5px solid #0f3b3a; border-radius: 2px; background: transparent; color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1rem; text-decoration: none; transition: background-color .2s cubic-bezier(.16,1,.3,1), color .2s cubic-bezier(.16,1,.3,1); } .ds-boton-trazo:hover { background: #0f3b3a; color: #f7f8f7; } .ds-boton-trazo:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; }"
+      "html": "<button class=\"ds-boton-borde\">Ver el sistema</button>",
+      "css": ".ds-boton-borde { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; min-height: 44px; padding: 10px 20px; background: #fff; color: #0f3b3a; border: 1px solid #c3d1cd; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: border-color .2s; } .ds-boton-borde:hover { border-color: #3f5a58; } .ds-boton-borde:focus-visible { outline: 3px solid #0e9f6e; outline-offset: 2px; }"
     },
     {
-      "name": "Contador con piezas",
+      "name": "Campo",
       "kind": "input",
-      "refersTo": "contador-boton",
-      "description": "Contador de personal por rol del elegidor; las piezas se llenan en pigmento (incluido) u ocre (extra).",
-      "html": "<div class=\"ds-contador\"><label class=\"ds-contador__nombre\" for=\"ds-meseros\">Meseros</label><div class=\"ds-contador__control\"><button type=\"button\" class=\"ds-contador__boton\" aria-label=\"Quitar uno\">−</button><input class=\"ds-contador__valor\" id=\"ds-meseros\" type=\"number\" value=\"3\"><button type=\"button\" class=\"ds-contador__boton\" aria-label=\"Agregar uno\">+</button></div><span class=\"ds-piezas\" aria-hidden=\"true\"><i class=\"ds-pieza ds-pieza--llena\"></i><i class=\"ds-pieza ds-pieza--llena\"></i><i class=\"ds-pieza ds-pieza--extra\"></i><i class=\"ds-pieza\"></i><i class=\"ds-pieza\"></i><i class=\"ds-pieza\"></i></span></div>",
-      "css": ".ds-contador { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding-block: 9px; border-block: 1px solid #bfc4c1; background: #f7f8f7; color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-contador__nombre { font-weight: 700; } .ds-contador__control { display: inline-flex; border: 1px solid #0f3b3a; } .ds-contador__boton { width: 44px; height: 44px; border: 0; background: transparent; color: #0f3b3a; font-size: 1.2rem; cursor: pointer; transition: background-color .15s cubic-bezier(.16,1,.3,1), color .15s cubic-bezier(.16,1,.3,1); } .ds-contador__boton:hover { background: #0f3b3a; color: #f7f8f7; } .ds-contador__boton:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; } .ds-contador__valor { width: 52px; border: 0; border-inline: 1px solid #0f3b3a; background: transparent; color: #0f3b3a; font: 600 1.05rem/1 'Martian Mono', ui-monospace, monospace; text-align: center; appearance: textfield; } .ds-contador__valor:focus-visible { outline: 2px solid #0f3b3a; outline-offset: -3px; } .ds-piezas { grid-column: 1 / -1; display: inline-flex; gap: 3px; } .ds-pieza { display: block; width: 14px; height: 14px; border: 1px solid #bfc4c1; background: #f7f8f7; transition: background-color .28s cubic-bezier(.16,1,.3,1); } .ds-pieza--llena { background: #0b6b60; border-color: #0b6b60; } .ds-pieza--extra { background: #b7791f; border-color: #b7791f; }"
+      "refersTo": "campo",
+      "description": "Campo de datos del restaurante en la ventana de pago.",
+      "html": "<div class=\"ds-campo\"><label for=\"ds-c\">Nombre del restaurante</label><input id=\"ds-c\" type=\"text\"></div>",
+      "css": ".ds-campo { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; color: #0f3b3a; } .ds-campo label { display: block; margin-bottom: 6px; font-size: .875rem; font-weight: 600; } .ds-campo input { width: 100%; min-height: 46px; padding: 10px 12px; background: #fff; border: 1px solid #c3d1cd; border-radius: 8px; color: #0f3b3a; font: inherit; font-size: 1rem; transition: border-color .2s, box-shadow .2s; } .ds-campo input:hover { border-color: #3f5a58; } .ds-campo input:focus { outline: none; border-color: #077a56; box-shadow: 0 0 0 3px rgb(14 159 110 / .25); }"
     },
     {
-      "name": "Selector de periodo",
+      "name": "Segmentado mensual / anual",
       "kind": "chip",
-      "refersTo": "periodo-opcion",
-      "description": "Mensual / Anual contiguos; la opción activa en tinta, ahorro en velo de ocre.",
-      "html": "<fieldset class=\"ds-periodo\"><input type=\"radio\" name=\"ds-p\" id=\"ds-m\" checked><label for=\"ds-m\">Mensual</label><input type=\"radio\" name=\"ds-p\" id=\"ds-a\"><label for=\"ds-a\">Anual <span class=\"ds-ahorro\">2 meses gratis</span></label></fieldset>",
-      "css": ".ds-periodo { display: inline-flex; margin: 0; padding: 0; border: 1.5px solid #0f3b3a; background: #f7f8f7; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; color: #0f3b3a; } .ds-periodo input { position: absolute; opacity: 0; pointer-events: none; } .ds-periodo label { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 20px; font-weight: 700; cursor: pointer; transition: background-color .2s cubic-bezier(.16,1,.3,1), color .2s cubic-bezier(.16,1,.3,1); } .ds-periodo label + input + label { border-left: 1.5px solid #0f3b3a; } .ds-periodo label:hover { background: #eceeec; } .ds-periodo input:checked + label { background: #0f3b3a; color: #f7f8f7; } .ds-periodo input:focus-visible + label { outline: 2px solid #0b6b60; outline-offset: -5px; } .ds-ahorro { padding: 3px 8px; background: #f1e3c8; color: #8a5a12; font-size: .78rem; font-weight: 800; white-space: nowrap; } .ds-periodo input:checked + label .ds-ahorro { background: #b7791f; color: #0f3b3a; }"
+      "refersTo": "segmentado",
+      "description": "Elige la forma de pago; la opción anual lleva la pastilla de ahorro.",
+      "html": "<div class=\"ds-segmentado\"><label><input type=\"radio\" name=\"ds-p\" checked><span>Mensual</span></label><label><input type=\"radio\" name=\"ds-p\"><span>Anual <small>2 meses gratis</small></span></label></div>",
+      "css": ".ds-segmentado { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; display: inline-flex; gap: 4px; padding: 4px; background: #eaf0ee; border-radius: 999px; } .ds-segmentado label { position: relative; } .ds-segmentado input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .ds-segmentado span { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 18px; border-radius: 999px; color: #3f5a58; font-size: .9375rem; font-weight: 600; transition: background-color .2s, color .2s; } .ds-segmentado small { padding: 2px 8px; background: #e3f4ed; border-radius: 999px; color: #05613f; font-size: .75rem; font-weight: 600; } .ds-segmentado input:checked + span { background: #fff; color: #0f3b3a; box-shadow: 0 1px 3px rgb(15 59 58 / .15); } .ds-segmentado input:focus-visible + span { outline: 3px solid #0e9f6e; outline-offset: 2px; }"
     },
     {
-      "name": "Navegación del encabezado",
+      "name": "Paso numérico",
+      "kind": "input",
+      "refersTo": "paso-numero",
+      "description": "Contador − n + para personas por rol y usuarios extra.",
+      "html": "<div class=\"ds-paso\"><button aria-label=\"Quitar\">&minus;</button><input type=\"number\" value=\"3\"><button aria-label=\"Agregar\">+</button></div>",
+      "css": ".ds-paso { display: inline-flex; align-items: center; border: 1px solid #c3d1cd; border-radius: 8px; background: #fff; overflow: hidden; } .ds-paso button { width: 44px; height: 44px; padding: 0; background: #fff; border: 0; color: #0f3b3a; font-size: 1.25rem; cursor: pointer; } .ds-paso button:hover { background: #f5f8f7; } .ds-paso button:focus-visible { outline: 3px solid #0e9f6e; outline-offset: 2px; } .ds-paso input { font-family: 'Martian Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; width: 3.2em; height: 44px; border: 0; border-inline: 1px solid #dde6e3; background: transparent; color: #0f3b3a; font-size: 1rem; text-align: center; -moz-appearance: textfield; appearance: textfield; }"
+    },
+    {
+      "name": "Opción de plan",
+      "kind": "custom",
+      "refersTo": "opcion-plan",
+      "description": "Fila radio del resumen de pago; la elegida lleva borde y anillo verde acción.",
+      "html": "<label class=\"ds-opcion\"><input type=\"radio\" name=\"ds-o\" checked><span class=\"ds-opcion__nombre\">Profesional</span><span class=\"ds-opcion__precio\"><span class=\"ds-cifra\">$59</span>/mes</span><span class=\"ds-opcion__usuarios\">8 usuarios</span></label>",
+      "css": ".ds-opcion { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 12px 16px; background: #fff; border: 1px solid #dde6e3; border-radius: 12px; color: #0f3b3a; cursor: pointer; transition: border-color .2s, box-shadow .2s; } .ds-opcion:hover { border-color: #c3d1cd; } .ds-opcion input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } .ds-opcion:has(input:checked) { border-color: #077a56; box-shadow: 0 0 0 1px #077a56; } .ds-opcion:has(input:focus-visible) { outline: 3px solid #0e9f6e; outline-offset: 2px; } .ds-opcion__nombre { font-weight: 600; } .ds-opcion__precio { color: #3f5a58; font-size: .875rem; text-align: right; } .ds-cifra { font-family: 'Martian Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #0f3b3a; font-size: 1rem; } .ds-opcion__usuarios { color: #5a7270; font-size: .8125rem; }"
+    },
+    {
+      "name": "Desglose",
+      "kind": "custom",
+      "refersTo": "desglose-total",
+      "description": "Resumen de montos con IVA y total, como un recibo.",
+      "html": "<dl class=\"ds-desglose\"><div><dt>Plan Profesional · 1 mes</dt><dd>$59.00</dd></div><div class=\"ds-suave\"><dt>IVA (13 %)</dt><dd>$7.67</dd></div><div class=\"ds-total\"><dt>Total a pagar hoy</dt><dd><span>$66.67</span> <small>USD</small></dd></div></dl>",
+      "css": ".ds-desglose { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; margin: 0; padding-top: 16px; border-top: 1px solid #dde6e3; color: #0f3b3a; } .ds-desglose div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 5px 0; font-size: .9375rem; } .ds-desglose dd { margin: 0; font-family: 'Martian Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; } .ds-desglose .ds-suave { color: #3f5a58; } .ds-desglose .ds-total { margin-top: 8px; padding-top: 14px; border-top: 1px solid #dde6e3; font-weight: 700; } .ds-desglose .ds-total dd { font-family: inherit; letter-spacing: 0; } .ds-desglose .ds-total span { font-family: 'Martian Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; font-size: 1.5rem; } .ds-desglose .ds-total small { color: #5a7270; font-size: .8125rem; font-weight: 500; }"
+    },
+    {
+      "name": "Aviso",
+      "kind": "custom",
+      "refersTo": "aviso-error",
+      "description": "Bloque informativo, de error o de modo de prueba.",
+      "html": "<p class=\"ds-aviso\">Revise los campos marcados.</p><p class=\"ds-aviso ds-aviso--prueba\">Modo de prueba: no se cobra.</p>",
+      "css": ".ds-aviso { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; display: flex; gap: 10px; margin: 0 0 12px; padding: 12px 14px; background: #fef3f2; color: #b42318; border-radius: 8px; font-size: .875rem; } .ds-aviso--prueba { background: #fbf3e4; color: #8a5a12; }"
+    },
+    {
+      "name": "Tarjeta de plan recomendado",
+      "kind": "card",
+      "refersTo": "tarjeta-plan-recomendado",
+      "description": "El plan recomendado: borde de 2 px verde acción y sombra alta.",
+      "html": "<article class=\"ds-plan\"><div class=\"ds-plan__cabeza\"><h3>Profesional</h3><span class=\"ds-insignia\">Recomendado</span></div><p class=\"ds-plan__precio\"><span>$59</span> USD al mes + IVA</p></article>",
+      "css": ".ds-plan { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; padding: 32px 28px; background: #fff; border: 2px solid #077a56; border-radius: 16px; box-shadow: 0 2px 6px rgb(15 59 58 / .06), 0 28px 64px -28px rgb(15 59 58 / .38); color: #0f3b3a; } .ds-plan__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ds-plan h3 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; } .ds-insignia { padding: 4px 10px; background: #e3f4ed; border-radius: 999px; color: #05613f; font-size: .8125rem; font-weight: 600; } .ds-plan__precio { display: flex; align-items: baseline; gap: 10px; margin: 24px 0 0; color: #5a7270; font-size: .875rem; } .ds-plan__precio span { font-family: 'Martian Mono', ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: #0f3b3a; font-size: 2.75rem; font-weight: 600; line-height: 1; }"
+    },
+    {
+      "name": "Navegación",
       "kind": "nav",
-      "refersTo": "navegacion-enlace",
-      "description": "Enlaces de sección con línea de pigmento que crece al pasar el cursor; «Ver planes» siempre visible.",
+      "refersTo": "enlace-navegacion",
+      "description": "Enlaces del encabezado fijo.",
       "html": "<nav class=\"ds-nav\"><a href=\"#\">El sistema</a><a href=\"#\">Planes</a><a href=\"#\">Preguntas</a></nav>",
-      "css": ".ds-nav { display: flex; gap: 32px; padding: 0 24px; min-height: 72px; align-items: center; background: #dcdfdc; border-bottom: 1px solid #bfc4c1; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-nav a { color: #0f3b3a; font-weight: 600; font-size: .975rem; text-decoration: none; padding-block: 12px; background: linear-gradient(#0b6b60, #0b6b60) left bottom / 0 1.5px no-repeat; transition: background-size .3s cubic-bezier(.16,1,.3,1); } .ds-nav a:hover { background-size: 100% 1.5px; } .ds-nav a:focus-visible { outline: 2px solid #0f3b3a; outline-offset: 3px; }"
-    },
-    {
-      "name": "Módulo de plan",
-      "kind": "card",
-      "refersTo": "modulo",
-      "description": "Módulo de cal con trazo de tinta, banda de baldosa como cabecera, nombre, precio en Martian Mono y acción.",
-      "html": "<article class=\"ds-plan\"><svg class=\"ds-banda\" aria-hidden=\"true\"><defs><pattern id=\"ds-b2\" width=\"40\" height=\"40\" patternUnits=\"userSpaceOnUse\"><rect width=\"40\" height=\"40\" fill=\"#f7f8f7\"/><g fill=\"#0b6b60\"><path d=\"M0 0H20A20 20 0 0 1 0 20Z\"/><path d=\"M40 0V20A20 20 0 0 1 20 0Z\"/><path d=\"M40 40H20A20 20 0 0 1 40 20Z\"/><path d=\"M0 40V20A20 20 0 0 1 20 40Z\"/></g><path d=\"M20 11 29 20 20 29 11 20Z\" fill=\"none\" stroke=\"#0b6b60\"/><circle cx=\"20\" cy=\"20\" r=\"3\" fill=\"#b7791f\"/><rect x=\".5\" y=\".5\" width=\"39\" height=\"39\" fill=\"none\" stroke=\"#f7f8f7\"/></pattern></defs><rect width=\"100%\" height=\"100%\" fill=\"url(#ds-b2)\"/></svg><div class=\"ds-plan__cuerpo\"><div class=\"ds-plan__cabeza\"><h3>Profesional</h3><span class=\"ds-insignia\">Recomendado</span></div><p class=\"ds-plan__precio\"><span class=\"ds-monto\">$59</span><span class=\"ds-unidad\">USD/mes<br>+ IVA</span></p><p class=\"ds-plan__nota\">Con IVA: <span class=\"ds-cifra\">$66.67</span></p></div></article>",
-      "css": ".ds-plan { max-width: 360px; background: #f7f8f7; border: 3px solid #0b6b60; box-shadow: 0 1px 0 rgb(15 59 58 / .08), 0 12px 32px -18px rgb(15 59 58 / .45); color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-banda { display: block; width: 100%; height: 62px; border-bottom: 1.5px solid #0b6b60; } .ds-plan__cuerpo { padding: 26px; } .ds-plan__cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .ds-plan__cabeza h3 { margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.08; } .ds-insignia { padding: 5px 10px; background: #0b6b60; color: #f7f8f7; font-size: .8rem; font-weight: 800; } .ds-plan__precio { display: flex; align-items: flex-end; gap: 12px; margin: 22px 0 0; } .ds-monto { font-family: 'Martian Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 3.4rem; font-weight: 600; line-height: .95; letter-spacing: -.05em; } .ds-unidad { padding-bottom: 4px; font-size: .8rem; font-weight: 700; line-height: 1.25; color: #3b5654; } .ds-plan__nota { margin: 12px 0 0; font-size: .9rem; color: #3b5654; } .ds-cifra { font-family: 'Martian Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -.02em; font-size: .85rem; color: #0f3b3a; }"
-    },
-    {
-      "name": "Placa sobre el piso",
-      "kind": "card",
-      "refersTo": "placa",
-      "description": "Placa de cemento claro con junta, sobre el patrón de baldosa trazada; aloja titulares.",
-      "html": "<div class=\"ds-piso\"><div class=\"ds-placa\"><h2>Planes con su personal incluido</h2><p>Cada plan trae las cuentas de su equipo por rol.</p></div></div>",
-      "css": ".ds-piso { padding: 48px 24px; background-color: #dcdfdc; background-image: linear-gradient(#bfc4c1 1px, transparent 1px), linear-gradient(90deg, #bfc4c1 1px, transparent 1px); background-size: 96px 96px; } .ds-placa { max-width: 46rem; padding: 36px; background: #eceeec; border: 1px solid #bfc4c1; color: #0f3b3a; font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; } .ds-placa h2 { margin: 0; font-size: 3.25rem; font-weight: 800; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; } .ds-placa p { margin: 14px 0 0; color: #3b5654; font-size: 1.125rem; max-width: 58ch; }"
+      "css": ".ds-nav { font-family: 'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif; display: flex; gap: 4px; } .ds-nav a { padding: 10px 12px; border-radius: 8px; color: #3f5a58; font-size: .9375rem; font-weight: 500; text-decoration: none; } .ds-nav a:hover { background: #f5f8f7; color: #0f3b3a; } .ds-nav a:focus-visible { outline: 3px solid #0e9f6e; outline-offset: 2px; }"
     }
   ],
   "narrative": {
-    "northStar": "El piso de baldosa trazado a compás",
-    "overview": "La página es un piso de baldosa hidráulica dibujado como plano técnico: cemento claro con juntas finas, módulos cuadrados de esquina recta y pigmento verde azulado profundo que cubre bandas y módulos completos. Cada plan es un módulo y su personal llena las piezas; el visitante arma su equipo por rol y ve qué plan le alcanza, en USD y con IVA. El tono es técnico y preciso, como el logotipo monolineal de la marca: trazos de grosor único, terminaciones cuadradas, un nodo en el centro.\n\nLa densidad es de ficha técnica, no de folleto: titulares pesados y apretados sobre placas de cemento, cifras en monoespaciada tabular, listas con rombos pequeños en vez de íconos decorativos. La profundidad es casi nula; el orden lo dan los trazos (1,5 px de tinta) y las juntas (1 px), no las sombras. La firma interactiva es que las piezas se llenan al sumar personal, tanto en el elegidor «Arme su equipo» como en cada plan.\n\nRechaza el héroe SaaS con vidrio, manchas de color y filas de tarjetas iguales con íconos.",
+    "northStar": "La hoja de precios bien hecha",
+    "overview": "Una página de precios de SaaS para restaurantes con el oficio de Stripe y Toast: blanca, aireada, el producto real a la vista y un camino de pago sin fricción. Las secciones alternan bandas de blanco y de niebla gris verdosa muy clara; el texto va en la tinta del logo y hay un solo verde que significa «actuar». La profundidad se reserva para lo que el comprador debe mirar: el producto, la calculadora, el plan recomendado y la ventana de pago.\n\nLa densidad es de página de producto, no de panel: secciones de 72 a 120 px de alto de respiro, contenedor de 1200 px, titulares grandes y apretados, cuerpo de 17 px con interlineado amplio. Toda cifra (precios, totales, contadores, número de orden) va en Martian Mono con números tabulares, así los montos se leen como un recibo y se alinean al cambiar. El resto es Schibsted Grotesk.\n\nRechazos confirmados: patrones de fondo, texturas, degradados decorativos y ornamento. El mundo anterior («baldosa hidráulica») se descartó por recargado y nada de él sobrevive.",
     "keyCharacteristics": [
-      "Fondo de cemento con patrón de baldosa trazada (96 px) de borde a borde en héroe y planes.",
-      "Esquinas rectas; el único redondeo es el de 2 px de los botones.",
-      "Pigmento en superficies enteras (bandas, resultado, botón principal), nunca en degradados.",
-      "Ocre solo como señal: el nodo de la baldosa, el usuario extra y el ahorro anual.",
-      "Schibsted Grotesk pesada para palabras; Martian Mono para toda cifra."
+      "Bandas de blanco (#ffffff) y niebla (#f5f8f7) separadas por bordes de 1 px gris verdoso.",
+      "Un solo verde de acción para botones y enlaces; el verde de marca solo como acento no textual.",
+      "Cifras en Martian Mono tabular; todo lo demás en Schibsted Grotesk.",
+      "Pantallas reales del sistema en marcos de navegador sobrios.",
+      "Esquinas suaves: 8 px en controles, 12 px en tarjetas pequeñas, 16 px en tarjetas grandes y diálogos.",
+      "Sombras solo en cuatro lugares; el resto es plano."
     ],
     "rules": [
-      { "name": "The Pigmento Entero Rule", "body": "El pigmento se aplica como superficie completa o como trazo; nunca en degradado, mancha, brillo ni transparencia decorativa.", "section": "colors" },
-      { "name": "The Ocre Escaso Rule", "body": "El ocre solo marca el nodo y lo que se suma por encima del plan (usuario extra, ahorro). Si el ocre aparece en un botón o un titular, sobra.", "section": "colors" },
-      { "name": "The Cifra Medida Rule", "body": "Toda cifra que el comprador compara (precio, IVA, cantidad de usuarios, contador) va en Martian Mono con números tabulares. Las palabras nunca van en mono.", "section": "typography" },
-      { "name": "The Titular Apretado Rule", "body": "Los titulares usan peso 800 con tracking negativo y text-wrap: balance; no hay titulares en peso regular ni en mayúsculas sostenidas.", "section": "typography" },
-      { "name": "The Trazo Antes Que Sombra Rule", "body": "Un módulo se separa del piso con 1,5 px de tinta; la sombra --sombra se reserva para el módulo que decide (elegidor y plan destacado).", "section": "elevation" }
+      {
+        "name": "The One Action Green Rule",
+        "body": "Todo lo que se toca para avanzar es Verde Acción (#077a56). El Verde Marca (#0e9f6e) nunca lleva texto: solo palomitas, foco y anillos.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink, Not Black Rule",
+        "body": "No hay negro ni gris neutro: los textos son tinta, tinta suave o tenue, todos de la familia verde azulada del logo.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Means Money Rule",
+        "body": "Martian Mono aparece solo en cifras (precios, totales, contadores, número de orden). Nunca en etiquetas, titulares ni botones.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Eyebrow Rule",
+        "body": "Ningún titular lleva una etiqueta pequeña encima (kicker o eyebrow). El titular empieza la sección.",
+        "section": "typography"
+      },
+      {
+        "name": "The Four Lifts Rule",
+        "body": "Solo se elevan el plan recomendado, la calculadora, los marcos de producto y la ventana de pago (con su tarjeta en `/contratar`). Cualquier otra tarjeta queda plana con borde de 1 px.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "Do construir cada superficie nueva como placa (cemento claro) o módulo (cal con trazo de 1,5 px en tinta) sobre el piso de cemento.",
-      "Do escribir toda cifra comparable en Martian Mono tabular y mostrar USD e IVA junto al precio.",
-      "Do usar las piezas (pigmento = incluido, ocre = extra) cuando se cuente personal por rol.",
-      "Do coronar módulos importantes con la banda de baldosa, subiendo de nivel con la jerarquía.",
-      "Do mantener objetivos táctiles de 44 px como mínimo y el foco de 2 px en tinta.",
-      "Do usar la curva --salida (cubic-bezier(.16, 1, .3, 1)) para transiciones y respetar prefers-reduced-motion."
+      "**Do** usar Verde Acción (#077a56) para todo botón principal y enlace; hover a #05613f.",
+      "**Do** reservar el Verde Marca (#0e9f6e) para palomitas, contornos de foco y anillos: acentos no textuales.",
+      "**Do** poner toda cifra en Martian Mono con números tabulares, y nada más en esa fuente.",
+      "**Do** separar secciones alternando blanco y niebla (#f5f8f7) con bordes de 1 px en `borde`.",
+      "**Do** mostrar pantallas reales del sistema dentro del marco de navegador con sombra de producto.",
+      "**Do** mantener objetivos táctiles de 44 px y el contorno de foco de 3 px.",
+      "**Do** teñir de tinta (rgb 15 59 58) cualquier sombra."
     ],
     "donts": [
-      "Don't usar vidrio, manchas difusas, brillos ni degradados de fondo; el degradado de marca vive solo en el logotipo.",
-      "Don't armar filas de tarjetas iguales con un ícono encima de cada título.",
-      "Don't redondear esquinas de placas, módulos o piezas; solo los botones llevan 2 px.",
-      "Don't usar ocre para acciones, titulares o el plan recomendado.",
-      "Don't reutilizar tokens ni fuentes del panel interno (public/css/sistema/*) en la página comercial, ni viceversa."
+      "**Don't** poner etiquetas pequeñas encima de los titulares (eyebrows o kickers).",
+      "**Don't** usar texturas, patrones de fondo ni degradados decorativos.",
+      "**Don't** elevar con sombra nada fuera del plan recomendado, la calculadora, los marcos de producto y la ventana de pago.",
+      "**Don't** escribir texto en Verde Marca ni usarlo como fondo de botón.",
+      "**Don't** introducir un segundo color de acción; el verde claro sobre hondo es solo la traducción de la acción al fondo oscuro.",
+      "**Don't** usar negro puro ni grises neutros para el texto."
     ]
   }
 }

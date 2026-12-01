@@ -1,319 +1,412 @@
 ---
 name: Arqenta System
-description: Página comercial pública de Arqenta System, trazada como un piso de baldosa hidráulica a compás y regla.
+description: Página comercial y trámite de contratación de Arqenta System, con el oficio de una página de precios SaaS limpia.
 colors:
-  cemento: "#dcdfdc"
-  cemento-claro: "#eceeec"
-  cal: "#f7f8f7"
-  junta: "#bfc4c1"
+  blanco: "#ffffff"
+  niebla: "#f5f8f7"
+  niebla-honda: "#eaf0ee"
+  borde: "#dde6e3"
+  borde-fuerte: "#c3d1cd"
   tinta: "#0f3b3a"
-  tinta-suave: "#3b5654"
-  pigmento: "#0b6b60"
-  pigmento-hondo: "#07514a"
-  pigmento-vivo: "#14b8a6"
-  pigmento-velo: "#d3e6e1"
-  ocre: "#b7791f"
-  ocre-hondo: "#8a5a12"
-  ocre-velo: "#f1e3c8"
+  tinta-suave: "#3f5a58"
+  tenue: "#5a7270"
+  hondo: "#0c2f2e"
+  marca: "#0e9f6e"
+  accion: "#077a56"
+  accion-honda: "#05613f"
+  accion-velo: "#e3f4ed"
+  accion-sobre-hondo: "#12b07c"
+  accion-sobre-hondo-hover: "#3ccb98"
+  texto-sobre-accion-clara: "#06261d"
+  texto-sobre-hondo: "#d3e6e2"
+  tenue-sobre-hondo: "#a9c9c4"
+  columna-destacada: "#f1f9f5"
+  error: "#b42318"
+  error-velo: "#fef3f2"
+  prueba: "#8a5a12"
+  prueba-velo: "#fbf3e4"
 typography:
   display:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.5rem, 4.2vw + 1rem, 4.6rem)"
-    fontWeight: 800
-    lineHeight: 1.01
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "clamp(2.375rem, 3.6vw + 1rem, 4rem)"
+    fontWeight: 700
+    lineHeight: 1.04
     letterSpacing: "-0.035em"
   headline:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2rem, 2.6vw + 1rem, 3.25rem)"
-    fontWeight: 800
-    lineHeight: 1.08
-    letterSpacing: "-0.035em"
-  title:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.75rem"
-    fontWeight: 800
-    lineHeight: 1.08
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "clamp(2rem, 2vw + 1.2rem, 2.875rem)"
+    fontWeight: 700
+    lineHeight: 1.1
     letterSpacing: "-0.03em"
+  title:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.1
+    letterSpacing: "-0.025em"
   body:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "1.0625rem"
     fontWeight: 400
     lineHeight: 1.6
+  body-small:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "0.9375rem"
+    fontWeight: 400
+    lineHeight: 1.55
   label:
-    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 700
-    lineHeight: 1.2
-  cifra-grande:
-    fontFamily: "Martian Mono, ui-monospace, monospace"
-    fontSize: "clamp(2.6rem, 2vw + 1.8rem, 3.4rem)"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "0.875rem"
     fontWeight: 600
-    lineHeight: 0.95
-    letterSpacing: "-0.05em"
+    lineHeight: 1.4
+  cifra-grande:
+    fontFamily: "Martian Mono, ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "2.75rem"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.02em"
     fontFeature: "tnum"
   cifra:
-    fontFamily: "Martian Mono, ui-monospace, monospace"
-    fontSize: "0.9rem"
-    fontWeight: 600
+    fontFamily: "Martian Mono, ui-monospace, SFMono-Regular, Consolas, monospace"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.4
     letterSpacing: "-0.02em"
     fontFeature: "tnum"
 rounded:
-  recto: "0px"
-  esquina: "2px"
+  barra: "6px"
+  boton: "8px"
+  tarjeta: "12px"
+  grande: "16px"
+  pastilla: "999px"
 spacing:
-  xs: "8px"
-  sm: "12px"
-  md: "16px"
-  lg: "24px"
-  xl: "32px"
-  xxl: "48px"
-  seccion: "clamp(72px, 9vw, 128px)"
-  baldosa: "96px"
+  "4": "4px"
+  "8": "8px"
+  "12": "12px"
+  "16": "16px"
+  "24": "24px"
+  "28": "28px"
+  "32": "32px"
+  "48": "48px"
+  margen: "clamp(20px, 4vw, 40px)"
+  seccion: "clamp(72px, 9vw, 120px)"
+  ancho: "1200px"
 components:
-  boton-pigmento:
-    backgroundColor: "{colors.pigmento}"
-    textColor: "{colors.cal}"
-    typography: "{typography.label}"
-    rounded: "{rounded.esquina}"
-    padding: "12px 22px"
-    height: "48px"
-  boton-pigmento-hover:
-    backgroundColor: "{colors.pigmento-hondo}"
-    textColor: "{colors.cal}"
-  boton-tinta:
-    backgroundColor: "{colors.tinta}"
-    textColor: "{colors.cal}"
-    typography: "{typography.label}"
-    rounded: "{rounded.esquina}"
-    padding: "12px 22px"
-    height: "48px"
-  boton-tinta-hover:
-    backgroundColor: "{colors.pigmento-hondo}"
-    textColor: "{colors.cal}"
-  boton-trazo:
-    backgroundColor: "transparent"
-    textColor: "{colors.tinta}"
-    typography: "{typography.label}"
-    rounded: "{rounded.esquina}"
-    padding: "12px 22px"
-    height: "48px"
-  boton-trazo-hover:
-    backgroundColor: "{colors.tinta}"
-    textColor: "{colors.cal}"
-  boton-cal:
-    backgroundColor: "{colors.cal}"
-    textColor: "{colors.pigmento-hondo}"
-    typography: "{typography.label}"
-    rounded: "{rounded.esquina}"
-    padding: "12px 22px"
-    height: "48px"
-  boton-grande:
-    padding: "12px 28px"
-    height: "56px"
-  boton-compacto:
-    padding: "10px 16px"
+  button-accion:
+    backgroundColor: "{colors.accion}"
+    textColor: "{colors.blanco}"
+    typography: "{typography.body}"
+    rounded: "{rounded.boton}"
+    padding: "10px 20px"
     height: "44px"
-  placa:
-    backgroundColor: "{colors.cemento-claro}"
-    textColor: "{colors.tinta}"
-    rounded: "{rounded.recto}"
-    padding: "clamp(28px, 3.4vw, 48px)"
-  modulo:
-    backgroundColor: "{colors.cal}"
-    textColor: "{colors.tinta}"
-    rounded: "{rounded.recto}"
-    padding: "26px"
-  modulo-resultado:
-    backgroundColor: "{colors.pigmento}"
-    textColor: "{colors.cal}"
-    padding: "18px 22px 20px"
-  pieza:
-    backgroundColor: "{colors.cal}"
-    rounded: "{rounded.recto}"
-    size: "14px"
-  pieza-llena:
-    backgroundColor: "{colors.pigmento}"
-    size: "14px"
-  pieza-extra:
-    backgroundColor: "{colors.ocre}"
-    size: "14px"
-  contador-boton:
-    backgroundColor: "transparent"
-    textColor: "{colors.tinta}"
-    size: "44px"
-  contador-boton-hover:
+  button-accion-hover:
+    backgroundColor: "{colors.accion-honda}"
+    textColor: "{colors.blanco}"
+  button-accion-grande:
+    backgroundColor: "{colors.accion}"
+    textColor: "{colors.blanco}"
+    rounded: "{rounded.boton}"
+    padding: "14px 26px"
+    height: "52px"
+  button-accion-sobre-hondo:
+    backgroundColor: "{colors.accion-sobre-hondo}"
+    textColor: "{colors.texto-sobre-accion-clara}"
+    rounded: "{rounded.boton}"
+    padding: "14px 26px"
+    height: "52px"
+  button-accion-sobre-hondo-hover:
+    backgroundColor: "{colors.accion-sobre-hondo-hover}"
+    textColor: "{colors.texto-sobre-accion-clara}"
+  button-oscuro:
     backgroundColor: "{colors.tinta}"
-    textColor: "{colors.cal}"
-  periodo-opcion:
-    backgroundColor: "{colors.cal}"
+    textColor: "{colors.blanco}"
+    rounded: "{rounded.boton}"
+    padding: "10px 20px"
+    height: "44px"
+  button-oscuro-hover:
+    backgroundColor: "{colors.hondo}"
+    textColor: "{colors.blanco}"
+  button-borde:
+    backgroundColor: "{colors.blanco}"
     textColor: "{colors.tinta}"
-    typography: "{typography.label}"
-    padding: "8px 20px"
-    height: "48px"
-  periodo-opcion-activa:
+    rounded: "{rounded.boton}"
+    padding: "10px 20px"
+    height: "44px"
+  button-claro:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.boton}"
+    padding: "14px 26px"
+    height: "52px"
+  button-claro-hover:
+    backgroundColor: "{colors.accion-velo}"
+    textColor: "{colors.tinta}"
+  enlace-navegacion:
+    textColor: "{colors.tinta-suave}"
+    rounded: "{rounded.boton}"
+    padding: "10px 12px"
+  enlace-navegacion-hover:
+    backgroundColor: "{colors.niebla}"
+    textColor: "{colors.tinta}"
+  pestana-galeria:
+    textColor: "{colors.tinta-suave}"
+    rounded: "{rounded.pastilla}"
+    padding: "8px 18px"
+    height: "40px"
+  pestana-galeria-activa:
     backgroundColor: "{colors.tinta}"
-    textColor: "{colors.cal}"
+    textColor: "{colors.blanco}"
+  segmentado:
+    backgroundColor: "{colors.niebla-honda}"
+    rounded: "{rounded.pastilla}"
+    padding: "4px"
+  segmentado-opcion-activa:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.pastilla}"
+    padding: "8px 18px"
+    height: "40px"
   insignia:
-    backgroundColor: "{colors.pigmento}"
-    textColor: "{colors.cal}"
-    padding: "5px 10px"
-  ahorro:
-    backgroundColor: "{colors.ocre-velo}"
-    textColor: "{colors.ocre-hondo}"
-    padding: "3px 8px"
-  navegacion-enlace:
+    backgroundColor: "{colors.accion-velo}"
+    textColor: "{colors.accion-honda}"
+    rounded: "{rounded.pastilla}"
+    padding: "4px 10px"
+  tarjeta-plan:
+    backgroundColor: "{colors.blanco}"
+    rounded: "{rounded.grande}"
+    padding: "32px 28px"
+  tarjeta-plan-recomendado:
+    backgroundColor: "{colors.blanco}"
+    rounded: "{rounded.grande}"
+    padding: "32px 28px"
+  armador-resultado:
+    backgroundColor: "{colors.hondo}"
+    textColor: "{colors.blanco}"
+    padding: "clamp(28px, 4vw, 48px)"
+  contador:
+    backgroundColor: "{colors.niebla}"
     textColor: "{colors.tinta}"
-    padding: "12px 0"
+    rounded: "{rounded.tarjeta}"
+    padding: "12px 12px 12px 16px"
+  paso-numero:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta}"
+    typography: "{typography.cifra}"
+    rounded: "{rounded.boton}"
+    height: "44px"
+  opcion-plan:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.tarjeta}"
+    padding: "12px 16px"
+  campo:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.boton}"
+    padding: "10px 12px"
+    height: "46px"
+  aviso:
+    backgroundColor: "{colors.niebla}"
+    textColor: "{colors.tinta-suave}"
+    rounded: "{rounded.boton}"
+    padding: "12px 14px"
+  aviso-error:
+    backgroundColor: "{colors.error-velo}"
+    textColor: "{colors.error}"
+    rounded: "{rounded.boton}"
+    padding: "12px 14px"
+  aviso-prueba:
+    backgroundColor: "{colors.prueba-velo}"
+    textColor: "{colors.prueba}"
+    rounded: "{rounded.boton}"
+    padding: "12px 14px"
+  desglose-total:
+    textColor: "{colors.tinta}"
+    typography: "{typography.cifra}"
+    padding: "14px 0 5px"
+  dialogo-pago:
+    backgroundColor: "{colors.blanco}"
+    textColor: "{colors.tinta}"
+    rounded: "{rounded.grande}"
+    width: "min(100% - 32px, 1040px)"
+  resumen-pago:
+    backgroundColor: "{colors.niebla}"
+    padding: "28px"
 ---
 
 # Design System: Arqenta System
 
-> **Alcance.** Este sistema gobierna solo la página comercial pública en «/» (`resources/views/inicio/*`, `public/css/paginas/inicio.css`, `public/js/paginas/inicio.js`). El panel interno del restaurante tiene su propio estilo anterior (`public/css/sistema/*`, con Cormorant Garamond y DM Sans) y no se rige por este documento; no se mezclan tokens entre ambos.
+Alcance: la página comercial pública «/» y las páginas de contratación (`/contratar`, resultado del pago, simulador). El panel interno del restaurante (`public/css/sistema/*`) tiene su propio sistema y queda fuera de este documento. Fuente de verdad: `public/css/paginas/inicio.css` (tokens en `:root`).
 
 ## Overview
 
-**Creative North Star: "El piso de baldosa trazado a compás"**
+**Creative North Star: "La hoja de precios bien hecha"**
 
-La página es un piso de baldosa hidráulica dibujado como plano técnico: cemento claro con juntas finas, módulos cuadrados de esquina recta y pigmento verde azulado profundo que cubre bandas y módulos completos. Cada plan es un módulo y su personal llena las piezas; el visitante arma su equipo por rol y ve qué plan le alcanza, en USD y con IVA. El tono es técnico y preciso, como el logotipo monolineal de la marca: trazos de grosor único, terminaciones cuadradas, un nodo en el centro.
+Una página de precios de SaaS para restaurantes con el oficio de Stripe y Toast: blanca, aireada, el producto real a la vista y un camino de pago sin fricción. Las secciones alternan bandas de blanco y de niebla gris verdosa muy clara; el texto va en la tinta del logo y hay un solo verde que significa «actuar». La profundidad se reserva para lo que el comprador debe mirar: el producto, la calculadora, el plan recomendado y la ventana de pago.
 
-La densidad es de ficha técnica, no de folleto: titulares pesados y apretados sobre placas de cemento, cifras en monoespaciada tabular, listas con rombos pequeños en vez de íconos decorativos. La profundidad es casi nula; el orden lo dan los trazos (1,5 px de tinta) y las juntas (1 px), no las sombras. La firma interactiva es que las piezas se llenan al sumar personal, tanto en el elegidor «Arme su equipo» como en cada plan.
+La densidad es de página de producto, no de panel: secciones de 72 a 120 px de alto de respiro, contenedor de 1200 px, titulares grandes y apretados, cuerpo de 17 px con interlineado amplio. Toda cifra (precios, totales, contadores, número de orden) va en Martian Mono con números tabulares, así los montos se leen como un recibo y se alinean al cambiar. El resto es Schibsted Grotesk.
 
-Rechaza el héroe SaaS con vidrio, manchas de color y filas de tarjetas iguales con íconos.
+Rechazos confirmados: patrones de fondo, texturas, degradados decorativos y ornamento. El mundo anterior («baldosa hidráulica») se descartó por recargado y nada de él sobrevive.
 
 **Key Characteristics:**
-- Fondo de cemento con patrón de baldosa trazada (96 px) de borde a borde en héroe y planes.
-- Esquinas rectas; el único redondeo es el de 2 px de los botones.
-- Pigmento en superficies enteras (bandas, resultado, botón principal), nunca en degradados.
-- Ocre solo como señal: el nodo de la baldosa, el usuario extra y el ahorro anual.
-- Schibsted Grotesk pesada para palabras; Martian Mono para toda cifra.
+- Bandas de blanco (#ffffff) y niebla (#f5f8f7) separadas por bordes de 1 px gris verdoso.
+- Un solo verde de acción para botones y enlaces; el verde de marca solo como acento no textual.
+- Cifras en Martian Mono tabular; todo lo demás en Schibsted Grotesk.
+- Pantallas reales del sistema en marcos de navegador sobrios.
+- Esquinas suaves: 8 px en controles, 12 px en tarjetas pequeñas, 16 px en tarjetas grandes y diálogos.
+- Sombras solo en cuatro lugares; el resto es plano.
 
 ## Colors
 
-Un piso mineral: cemento y cal neutros, un pigmento verde azulado profundo y un ocre escaso, todo escrito con la tinta verde oscura del logotipo.
+Paleta de tinta verde azulada sobre blanco y niebla, con un único verde de acción y un fondo hondo para los bloques de cierre y resultado.
 
 ### Primary
-- **Pigmento verde azulado** (`pigmento`): botón principal, banda de resultado del elegidor, pétalos de la baldosa, piezas incluidas, insignia «Recomendado», número de paso, rombos de lista. Cubre superficies completas.
-- **Pigmento hondo** (`pigmento-hondo`): hover de botones con fondo, enlaces de texto, fondo del cierre y de la baldosa de nivel 3, nota alternativa dentro del resultado.
-- **Pigmento vivo** (`pigmento-vivo`): el extremo claro del degradado de marca; vive en el logotipo, no en la interfaz. No se usa como texto ni como fondo de botón.
-- **Velo de pigmento** (`pigmento-velo`): texto secundario sobre pigmento (rótulos «Le alcanza el plan», unidades).
+- **Verde Acción** (`accion`): el único color de acción. Fondo de los botones principales («Ver planes», «Pagar con tarjeta», «Contratar»), color de los enlaces, borde del plan recomendado, borde y anillo de la opción de plan elegida, marcas de «sí» en la comparación y color de la casilla. Cumple 4.5:1 con texto blanco.
+- **Verde Acción Hondo** (`accion-honda`): estado hover de la acción y de los enlaces; texto de insignias sobre velo verde.
+- **Velo de Acción** (`accion-velo`): fondo de la insignia «Recomendado», de la pastilla «2 meses gratis», del hover del botón claro y del icono de pago aprobado.
+- **Verde Marca** (`marca`): el verde del logo. Solo para acentos que no son texto: palomitas de las listas, contorno de foco (3 px), anillo de foco de los campos. Nunca texto corrido ni fondo de botón: no da 4.5:1 sobre blanco.
 
 ### Secondary
-- **Ocre de nodo** (`ocre`): nodo central de la baldosa, pieza de usuario extra y la etiqueta de ahorro cuando «Anual» está activo.
-- **Ocre hondo** (`ocre-hondo`): texto sobre velo de ocre.
-- **Velo de ocre** (`ocre-velo`): fondo de la etiqueta «meses gratis» y de la fila «Usuario extra» de cada plan.
+- **Verde Claro sobre Hondo** (`accion-sobre-hondo`, hover `accion-sobre-hondo-hover`, texto `texto-sobre-accion-clara`): la versión de la acción que vive solo sobre el fondo hondo de la calculadora, con texto casi negro para mantener contraste. Es la misma acción traducida a fondo oscuro, no un segundo acento.
 
 ### Neutral
-- **Tinta del logo** (`tinta`): texto principal, trazos estructurales de 1,5 px, botón de tinta, opción activa del selector de periodo, anillo de foco.
-- **Tinta suave** (`tinta-suave`): bajadas, descripciones, notas y pie.
-- **Cemento** (`cemento`): fondo de página y del encabezado fijo.
-- **Cemento claro** (`cemento-claro`): placas de texto sobre el piso, cabecera de tabla, hover del resumen plegable.
-- **Cal** (`cal`): módulos (elegidor, planes, recorrido, tabla, cierre), texto sobre pigmento y tinta.
-- **Junta** (`junta`): líneas de 1 px, bordes de placa, piezas vacías, separadores punteados, estados deshabilitados.
+- **Blanco** (`blanco`): fondo de página, tarjetas, campos y diálogo.
+- **Niebla** (`niebla`): bandas alternas, columna de resumen del pago, contadores, avisos, hover de enlaces y controles, fondo del trámite `/contratar`.
+- **Niebla Honda** (`niebla-honda`): carril del control segmentado y fondo del icono neutro de resultado.
+- **Borde** (`borde`): toda línea divisoria y contorno de tarjeta de 1 px.
+- **Borde Fuerte** (`borde-fuerte`): contorno de campos, del paso numérico y del botón con borde; estados deshabilitados y marcas de «no».
+- **Tinta** (`tinta`): el texto oscuro del logo; titulares, cuerpo, botón oscuro, pestaña activa.
+- **Tinta Suave** (`tinta-suave`): bajadas, descripciones, enlaces de navegación.
+- **Tenue** (`tenue`): notas, unidades («USD al mes + IVA»), ayudas y textos legales cortos.
+- **Hondo** (`hondo`): bloque de resultado de la calculadora y banda de cierre; también el velo del fondo del diálogo (55 %).
+- **Texto sobre Hondo** (`texto-sobre-hondo`) y **Tenue sobre Hondo** (`tenue-sobre-hondo`): texto secundario sobre el fondo hondo.
+- **Columna Destacada** (`columna-destacada`): fondo de la columna del plan recomendado en la tabla de comparación.
+
+### Estados
+- **Error** (`error`, velo `error-velo`): bordes de campo inválido, mensajes de campo, aviso de error y pago rechazado.
+- **Prueba** (`prueba`, velo `prueba-velo`): aviso de modo de prueba o simulador de pago.
 
 ### Named Rules
-**The Pigmento Entero Rule.** El pigmento se aplica como superficie completa o como trazo; nunca en degradado, mancha, brillo ni transparencia decorativa.
+**The One Action Green Rule.** Todo lo que se toca para avanzar es Verde Acción (#077a56). El Verde Marca (#0e9f6e) nunca lleva texto: solo palomitas, foco y anillos.
 
-**The Ocre Escaso Rule.** El ocre solo marca el nodo y lo que se suma por encima del plan (usuario extra, ahorro). Si el ocre aparece en un botón o un titular, sobra.
+**The Ink, Not Black Rule.** No hay negro ni gris neutro: los textos son tinta, tinta suave o tenue, todos de la familia verde azulada del logo.
 
 ## Typography
 
-**Display Font:** Schibsted Grotesk (con ui-sans-serif, system-ui, sans-serif), variable 400–900, servida localmente.
-**Body Font:** Schibsted Grotesk.
-**Label/Mono Font:** Martian Mono (con ui-monospace, monospace), variable 100–800, servida localmente.
+**Display Font:** Schibsted Grotesk (con ui-sans-serif, system-ui, Segoe UI)
+**Body Font:** Schibsted Grotesk
+**Label/Mono Font:** Martian Mono (con ui-monospace, SFMono-Regular, Consolas), solo para cifras
 
-**Character:** Una grotesca pesada y compacta, de rotulación técnica, para todo lo que se lee; una monoespaciada de ancho generoso para todo lo que se cuenta. La pareja hace que cada precio y cada contador parezca medido.
+**Character:** Una grotesca firme y apretada en los titulares, legible en el cuerpo, y una monoespaciada técnica que convierte cada precio en dato de recibo. Fuentes servidas localmente.
 
 ### Hierarchy
-- **Display** (800, clamp(2.5rem → 4.6rem), 1.01, −0.035em): solo el titular del héroe, máximo 13ch, sobre la placa.
-- **Headline** (800, clamp(2rem → 3.25rem), 1.08, −0.035em): títulos de sección y del cierre.
-- **Title** (800, 1.35–1.75rem, −0.03em): nombre del plan, paso del recorrido, título del elegidor.
-- **Body** (400, 1.0625rem, 1.6): texto corrido; bajadas a 52–58ch, respuestas a 62ch. Secundario en `tinta-suave`.
-- **Label** (600–700, 0.875–1rem): botones, navegación, contadores, garantías.
-- **Cifra grande** (Martian Mono 600, clamp(2.6rem → 3.4rem), 0.95, −0.05em): precio de cada plan.
-- **Cifra** (Martian Mono 600, 0.85–1.05rem, −0.02em, tabular): precios con IVA, valores de contador, cantidades, teléfono.
+- **Display** (700, clamp(2.375rem → 4rem), 1.04, -0.035em): el titular del héroe, centrado, en dos líneas a 1440 px.
+- **Headline** (700, clamp(2rem → 2.875rem), 1.1, -0.03em): títulos de sección; la calculadora y el cierre usan la misma voz algo menor (hasta 2.375rem y 2.75rem). En `/contratar` el h1 va hasta 2.5rem.
+- **Title** (700, 1.5rem, 1.1): nombre del plan, título del diálogo de pago; 1.375rem en la galería, 1.125rem en el subtítulo «Datos del restaurante».
+- **Body** (400, 1.0625rem / 1rem en celular, 1.6): texto corrido; bajadas de sección a 1.125rem; héroe hasta 1.25rem con 62ch de ancho máximo; respuestas a 68ch.
+- **Body small** (400, 0.9375rem, 1.55): descripciones de plan, listas de incluye, navegación, desglose.
+- **Label** (600, 0.875rem): etiquetas de campo y de grupo en el pago. Sin mayúsculas sostenidas ni tracking abierto.
+- **Cifra** (Martian Mono, tabular, -0.02em): precio del plan a 2.75rem/600, resultado de la calculadora a 2.25rem/600, total del desglose a 1.5rem, cifras en línea a 1rem.
+
+Todos los h1–h3 llevan `text-wrap: balance`.
 
 ### Named Rules
-**The Cifra Medida Rule.** Toda cifra que el comprador compara (precio, IVA, cantidad de usuarios, contador) va en Martian Mono con números tabulares. Las palabras nunca van en mono.
+**The Mono Means Money Rule.** Martian Mono aparece solo en cifras (precios, totales, contadores, número de orden). Nunca en etiquetas, titulares ni botones.
 
-**The Titular Apretado Rule.** Los titulares usan peso 800 con tracking negativo y `text-wrap: balance`; no hay titulares en peso regular ni en mayúsculas sostenidas.
+**The No Eyebrow Rule.** Ningún titular lleva una etiqueta pequeña encima (kicker o eyebrow). El titular empieza la sección.
 
 ## Layout
 
-Contenedor de 1200 px con márgenes laterales `clamp(20px, 4vw, 40px)`. El héroe y el cierre usan una rejilla de 12 columnas con separación de 24 px: placa de titular en 7 columnas, elegidor en 5. Las secciones respiran `clamp(72px, 9vw, 128px)` en vertical; las cabeceras de sección se limitan a 46rem.
+Contenedor centrado de 1200 px con margen lateral `clamp(20px, 4vw, 40px)`; las secciones tienen `clamp(72px, 9vw, 120px)` de relleno vertical y alternan blanco y niebla. Las cabeceras de sección miden hasta 640 px, centradas en planes y en la galería.
 
-Los grupos de módulos se ensamblan como baldosas contiguas: el recorrido (3 columnas) y los planes (3 columnas) comparten trazos, sin espacio entre piezas; el plan destacado sobresale 14 px arriba y abajo con borde de 3 px en pigmento. El ritmo de espaciado observado es 8 · 12 · 16 · 24 · 32 · 48 px.
+Orden de la página: encabezado fijo (72 px, blanco al 96 %, borde inferior al desplazarse) → héroe centrado con la pantalla del salón a todo el ancho del contenedor, cortada por el borde inferior sobre una banda de niebla → galería con pestañas en pastilla (caja, menú, inventario, reportes) → calculadora en dos columnas (1.25fr / 1fr) → planes en tres columnas iguales con 24 px de separación → comparación plegable → preguntas en dos columnas (1fr / 1.6fr) → cierre hondo (1.3fr / 1fr) → pie.
 
-Puntos de quiebre: a 1080 px la placa y el elegidor ocupan todo el ancho (el elegidor en dos columnas); a 900 px recorrido, planes (máx. 34rem, el destacado primero) y preguntas pasan a una columna; a 720 px se oculta la navegación, el encabezado baja a 64 px, los botones del héroe se apilan, el patrón de baldosa baja a 72 px y aparece una barra fija inferior con el plan recomendado. La primera pantalla del celular deja asomar el título del elegidor y su primer contador.
+Ritmo interno en pasos de 4: 4, 8, 12, 16, 24, 28, 32, 48 px. Separadores de lista y bloques con borde superior de 1 px y 24 px de relleno.
+
+Ventana de pago: diálogo de hasta 1040 × 920 px en dos columnas (resumen en niebla 1fr / datos 1.1fr, 28 px de relleno), cabecera fija. `/contratar` reutiliza el mismo formulario en una tarjeta de 1040 px sobre fondo niebla; los resultados usan un contenedor estrecho de 640 px.
+
+Responsivo:
+- **≤ 960 px:** se oculta la navegación; calculadora, preguntas, cierre y pago pasan a una columna; los planes se apilan a 520 px máximo con el recomendado primero.
+- **≤ 640 px:** cuerpo a 1rem; botones del héroe a todo el ancho; campos en una columna; el diálogo de pago ocupa toda la pantalla sin esquinas; aparece una barra fija inferior con «Contratar».
 
 ## Elevation & Depth
 
-Plano por defecto. La profundidad se construye con trazos y con el cambio de material (cemento → cemento claro → cal → pigmento), no con capas flotantes. Hay sombra solo en tres piezas que deben leerse "sobre" el piso.
+Sistema plano por defecto con bordes de 1 px; la sombra es una señal de importancia, no un decorado. Todas las sombras están teñidas de tinta (rgb 15 59 58), nunca negras.
 
 ### Shadow Vocabulary
-- **Módulo asentado** (`box-shadow: 0 1px 0 rgb(15 59 58 / .08), 0 12px 32px -18px rgb(15 59 58 / .45)`, token `--sombra`): el elegidor «Arme su equipo» y el plan destacado.
-- **Placa de cierre** (`box-shadow: 0 24px 60px -30px rgb(0 0 0 / .55)`): la placa de cal sobre el piso de pigmento hondo del cierre.
-- **Barra fija** (`box-shadow: 0 -10px 30px -20px rgb(15 59 58 / .6)`): barra inferior en celulares.
+- **Sombra** (`0 1px 2px rgb(15 59 58 / .06), 0 8px 24px -12px rgb(15 59 58 / .18)`): la calculadora y las tarjetas del trámite en `/contratar` (la ventana de pago sin JavaScript y su recibo).
+- **Sombra alta** (`0 2px 6px rgb(15 59 58 / .06), 0 28px 64px -28px rgb(15 59 58 / .38)`): el plan recomendado y el diálogo de pago.
+- **Sombra de producto** (`0 1px 3px rgb(15 59 58 / .08), 0 40px 80px -40px rgb(15 59 58 / .45)`): los marcos de navegador con pantallas reales.
+
+Microsombras funcionales que no cuentan como elevación: el labio del botón de acción, la pastilla elegida del segmentado (`0 1px 3px`), la línea del encabezado al desplazarse y la barra fija del celular.
 
 ### Named Rules
-**The Trazo Antes Que Sombra Rule.** Un módulo se separa del piso con 1,5 px de tinta; la sombra `--sombra` se reserva para el módulo que decide (elegidor y plan destacado).
+**The Four Lifts Rule.** Solo se elevan el plan recomendado, la calculadora, los marcos de producto y la ventana de pago (con su tarjeta en `/contratar`). Cualquier otra tarjeta queda plana con borde de 1 px.
 
 ## Shapes
 
-Esquinas rectas en todo: placas, módulos, piezas, selector, tabla, insignias. La única excepción son los botones, con 2 px (`--esquina`), apenas un canto pulido. El trazo estructural es monolineal de 1,5 px (`--trazo`) en tinta; las juntas y separadores internos son de 1 px en `junta`, punteados en las listas de usuarios.
-
-La geometría madre es la baldosa de 40 unidades: cuatro cuartos de círculo en las esquinas, un rombo central y un nodo ocre, con junta perimetral. Se usa en tres niveles: nivel 1 solo trazo sobre cal, nivel 2 pétalos llenos de pigmento, nivel 3 fondo de pigmento hondo con rombo de cal y nodo ocre. Las viñetas son rombos de 7–8 px (cuadrados girados 45°) en pigmento. Los íconos son trazos lineales de 24 px forzados a terminación cuadrada e inglete.
+Esquinas suaves y consistentes: 8 px (`boton`) en botones, campos, paso numérico, avisos y enlaces de navegación; 12 px (`tarjeta`) en marcos de navegador, contadores y opciones de plan; 16 px (`grande`) en tarjetas de plan, calculadora, comparación, diálogo y tarjetas del trámite; pastilla (999 px) en pestañas, segmentado e insignias; 6 px en la barra de dirección del marco de navegador. El marco del héroe pierde las esquinas inferiores porque se corta con la vista. Bordes siempre de 1 px; solo el plan recomendado usa 2 px en Verde Acción. Iconos de trazo en SVG a 1.15em.
 
 ## Components
 
 ### Buttons
-Rectos, firmes y sin adorno; el ícono de flecha avanza 3 px al pasar el cursor.
-- **Shape:** canto apenas pulido (2 px), trazo de 1,5 px.
-- **Pigmento (principal):** fondo `pigmento`, texto `cal`, 700, 48 px de alto, 12 × 22 px. Hover a `pigmento-hondo`.
-- **Tinta:** fondo `tinta`; acción de los planes no destacados. Hover a `pigmento-hondo`.
-- **Trazo (secundario):** transparente con borde `tinta`; hover rellena de tinta.
-- **Cal:** sobre superficies de pigmento (resultado del elegidor); hover a tinta.
-- **Tamaños:** grande 56 px (héroe y cierre), normal 48 px, compacto 44 px (encabezado y barra fija). Al presionar baja 1 px. Transiciones de 0,2 s con `--salida`.
+Firmes y sobrios, sin degradados.
+- **Shape:** esquinas suaves (8 px); altura mínima 44 px, 40 px en compacto, 52 px en grande.
+- **Acción:** Verde Acción con texto blanco, 600, un labio de sombra mínimo; hover a Verde Acción Hondo; al presionar baja 1 px.
+- **Oscuro:** tinta con texto blanco; botón de los planes no recomendados. Hover a hondo.
+- **Borde:** blanco con borde fuerte y texto tinta; acción secundaria del héroe.
+- **Claro / Transparente:** sobre la banda honda del cierre (blanco; o transparente con borde blanco al 45 %).
+- **Acción sobre hondo:** dentro del resultado de la calculadora la acción se aclara a `accion-sobre-hondo` con texto casi negro.
+- **Focus:** contorno de 3 px en Verde Marca a 2 px de distancia. Deshabilitado a 60 % de opacidad.
 
 ### Chips
-- **Insignia «Recomendado»:** rectángulo de pigmento con texto cal, 0.8rem 800.
-- **Ahorro «meses gratis»:** velo de ocre con ocre hondo; al activar «Anual» pasa a ocre lleno con tinta.
+- **Insignia «Recomendado» y pastilla «2 meses gratis»:** velo de acción, texto acción honda, 600, pastilla.
 
 ### Cards / Containers
-- **Placa:** cemento claro con borde de junta de 1 px, sobre el piso trazado; aloja titulares y cabeceras de sección.
-- **Módulo:** cal con trazo de 1,5 px en tinta y una banda de baldosa (40–62 px) como cabecera. Los planes son módulos contiguos.
-- **Corner Style:** recto.
-- **Internal Padding:** 22–26 px; placa `clamp(28px, 3.4vw, 48px)`.
+- **Tarjeta de plan:** blanca, 16 px, borde de 1 px, relleno 32 × 28 px, plana. Precio en cifra grande; listas de usuarios por rol e incluye separadas por borde superior.
+- **Plan recomendado:** borde de 2 px en Verde Acción y sombra alta.
+- **Marco de navegador:** blanco, 12 px, barra de 36 px en niebla con tres puntos grises y la dirección en una pastilla; captura 16:10 recortada desde arriba; sombra de producto.
+- **Comparación:** tarjeta blanca de 16 px con `summary` centrado; tabla con bordes de 1 px y la columna recomendada en `columna-destacada`.
+- **Preguntas:** lista plegable con bordes de 1 px arriba y abajo, signo «+» que gira 45°.
 
 ### Inputs / Fields
-- **Contador:** grupo con borde de tinta de 1 px: botón −, valor en Martian Mono (52 px), botón +; cada botón de 44 × 44 px. Hover rellena de tinta; deshabilitado en color junta.
-- **Selector de periodo:** dos opciones contiguas de 48 px separadas por trazo; la activa en tinta con texto cal. Foco con contorno de pigmento hacia dentro.
-- **Foco general:** contorno de 2 px en tinta con 3 px de separación.
+- **Campo:** blanco, borde fuerte de 1 px, 8 px, 46 px de alto, etiqueta en Label encima. Hover: borde tinta suave.
+- **Focus:** borde Verde Acción y anillo de 3 px de Verde Marca al 25 %.
+- **Error:** borde y mensaje en rojo de error (0.8125rem); anillo rojo al 18 % en foco.
+- **Casilla:** 20 px con `accent-color` Verde Acción.
+- **Paso numérico (− n +):** grupo con borde fuerte y 8 px; botones de 44 × 44 px, valor central en cifra separado por bordes de 1 px; hover a niebla; deshabilitado en borde fuerte.
+- **Segmentado (mensual / anual):** carril niebla honda en pastilla, 4 px de relleno; la opción elegida es blanca con texto tinta y microsombra. En el diálogo ocupa todo el ancho.
+- **Opción de plan:** fila radio a todo el ancho, blanca, 12 px, borde de 1 px; nombre en 600, precio en cifra a la derecha, usuarios en tenue debajo. Elegida: borde y anillo de 1 px en Verde Acción.
 
 ### Navigation
-Encabezado fijo de 72 px (64 px en celular) sobre cemento con junta inferior. Enlaces en tinta 600; al pasar el cursor una línea de pigmento de 1,5 px crece de izquierda a derecha. «Ver planes» (botón pigmento compacto) siempre visible. En celular se oculta la navegación y aparece la barra fija inferior al salir del héroe.
+- **Encabezado:** fijo, blanco al 96 %, 72 px; logo de 140 px (120 px en celular), enlaces en tinta suave 0.9375rem/500 con hover en niebla, y «Ver planes» como botón de acción compacto. Al desplazarse gana borde inferior.
+- **Pestañas de la galería:** grupo en pastilla blanca con borde; pestaña activa en tinta con texto blanco.
+- **Barra móvil:** fija abajo en ≤ 640 px, blanca con borde superior, sube al pasar el héroe.
 
-### Piezas (signature)
-Cuadrados de 14 px (10 px dentro de cada plan) separados 3 px: vacía en cal con junta, llena en pigmento (incluida en el plan), extra en ocre (usuario por encima del plan). Se llenan en cascada de 20 ms por pieza al cambiar un contador. Son decorativas (`aria-hidden`); la cifra y el texto llevan la información.
+### Ventana de pago (signature)
+Diálogo nativo blanco de 16 px con sombra alta y velo hondo al 55 %; entra subiendo 16 px en 0.35 s. Cabecera fija con título y botón cerrar de 44 px. A la izquierda el resumen en niebla: opciones de plan, segmentado, paso numérico de usuarios extra y el **desglose** (filas de 0.9375rem con montos en cifra a la derecha; subtotal e IVA en tinta suave; total en 700 con cifra de 1.5rem tras un borde superior). A la derecha los datos del restaurante en rejilla de dos columnas, el botón de acción ancho y la nota de seguridad de Tilopay. Los **avisos** (niebla, error o prueba) son bloques de 8 px con icono y texto de 0.875rem.
 
-### Banda de baldosa (signature)
-SVG en línea con patrón de 40 unidades, en tres niveles de pigmento, que corona cada módulo y forma el piso del cierre. El nivel sube con el plan: Esencial 1, Profesional 2, Premium 3.
+### Calculadora «¿Qué plan le alcanza?» (signature)
+Tarjeta de 16 px con sombra en dos columnas: contadores por rol en filas niebla de 12 px con paso numérico, y un bloque hondo con el plan sugerido, el precio en cifra de 2.25rem y la acción aclarada sobre hondo. El resultado reaparece con un desplazamiento de 8 px al cambiar.
 
-### Elegidor «Arme su equipo» (signature)
-Módulo de cal en el héroe con banda de nivel 2, tres contadores con sus piezas y un bloque de resultado en pigmento con plan, precio en Martian Mono, detalle con IVA y botón cal. El resultado se anuncia con `aria-live` y se asienta con un desplazamiento de 6 px en 0,45 s.
+### Resultado del pago
+Tarjeta centrada de 16 px con sombra, icono en círculo de 64 px (velo de acción si se pagó, velo de error si se rechazó, niebla honda si está en revisión), titular, bajada y desglose como recibo.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** construir cada superficie nueva como placa (cemento claro) o módulo (cal con trazo de 1,5 px en tinta) sobre el piso de cemento.
-- **Do** escribir toda cifra comparable en Martian Mono tabular y mostrar USD e IVA junto al precio.
-- **Do** usar las piezas (pigmento = incluido, ocre = extra) cuando se cuente personal por rol.
-- **Do** coronar módulos importantes con la banda de baldosa, subiendo de nivel con la jerarquía.
-- **Do** mantener objetivos táctiles de 44 px como mínimo y el foco de 2 px en tinta.
-- **Do** usar la curva `--salida` (`cubic-bezier(.16, 1, .3, 1)`) para transiciones y respetar `prefers-reduced-motion`.
+- **Do** usar Verde Acción (#077a56) para todo botón principal y enlace; hover a #05613f.
+- **Do** reservar el Verde Marca (#0e9f6e) para palomitas, contornos de foco y anillos: acentos no textuales.
+- **Do** poner toda cifra en Martian Mono con números tabulares, y nada más en esa fuente.
+- **Do** separar secciones alternando blanco y niebla (#f5f8f7) con bordes de 1 px en `borde`.
+- **Do** mostrar pantallas reales del sistema dentro del marco de navegador con sombra de producto.
+- **Do** mantener objetivos táctiles de 44 px y el contorno de foco de 3 px.
+- **Do** teñir de tinta (rgb 15 59 58) cualquier sombra.
 
 ### Don't:
-- **Don't** usar vidrio, manchas difusas, brillos ni degradados de fondo; el degradado de marca vive solo en el logotipo.
-- **Don't** armar filas de tarjetas iguales con un ícono encima de cada título.
-- **Don't** redondear esquinas de placas, módulos o piezas; solo los botones llevan 2 px.
-- **Don't** usar ocre para acciones, titulares o el plan recomendado.
-- **Don't** reutilizar tokens ni fuentes del panel interno (`public/css/sistema/*`) en la página comercial, ni viceversa.
+- **Don't** poner etiquetas pequeñas encima de los titulares (eyebrows o kickers).
+- **Don't** usar texturas, patrones de fondo ni degradados decorativos.
+- **Don't** elevar con sombra nada fuera del plan recomendado, la calculadora, los marcos de producto y la ventana de pago.
+- **Don't** escribir texto en Verde Marca ni usarlo como fondo de botón.
+- **Don't** introducir un segundo color de acción; el verde claro sobre hondo es solo la traducción de la acción al fondo oscuro.
+- **Don't** usar negro puro ni grises neutros para el texto.

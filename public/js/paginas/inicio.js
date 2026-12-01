@@ -1,8 +1,11 @@
-// Página comercial: «Arme su equipo», selector mensual/anual y barra fija en celulares.
+// Página comercial: «¿Qué plan le alcanza?», selector mensual/anual, pestañas de pantallas,
+// encabezado con borde al desplazarse y barra fija en celulares.
 // Los planes y precios vienen del servidor (config/planes.php); aquí solo se muestran.
 document.addEventListener('DOMContentLoaded', function () {
     iniciarArmador();
     iniciarPeriodo();
+    iniciarGaleria();
+    iniciarEncabezado();
     iniciarBarraMovil();
 });
 
@@ -39,6 +42,7 @@ function iniciarArmador() {
     var simbolo = armador.getAttribute('data-simbolo') || '$';
     var iva = parseFloat(armador.getAttribute('data-iva')) || 0;
     var resultado = armador.querySelector('.armador__resultado');
+    var boton = armador.querySelector('[data-desde-armador]');
     var campo = function (nombre) { return armador.querySelector('[data-resultado="' + nombre + '"]'); };
     var contadores = Array.prototype.slice.call(armador.querySelectorAll('.contador'));
     var anterior = null;
@@ -64,20 +68,15 @@ function iniciarArmador() {
         }
 
         contadores.forEach(function (contador) {
-            var rol = contador.getAttribute('data-rol');
             var entrada = contador.querySelector('input');
-            var incluidos = mejor.plan.usuarios[rol] || 0;
+            var rol = contador.getAttribute('data-rol');
             contador.querySelector('[data-paso="-1"]').disabled = equipo[rol] <= 0;
             contador.querySelector('[data-paso="1"]').disabled = equipo[rol] >= (parseInt(entrada.max, 10) || 40);
-            contador.querySelectorAll('.pieza').forEach(function (pieza, i) {
-                var n = i + 1;
-                pieza.classList.toggle('pieza--llena', n <= equipo[rol] && n <= incluidos);
-                pieza.classList.toggle('pieza--extra', n <= equipo[rol] && n > incluidos);
-            });
         });
 
         campo('plan').textContent = mejor.plan.nombre;
         campo('nombre').textContent = mejor.plan.nombre;
+        campo('clave').value = mejor.plan.clave;
         campo('precio').textContent = simbolo + formatearPrecio(mejor.costo);
         campo('enlace').setAttribute('href', '#plan-' + mejor.plan.clave);
         campo('detalle').textContent = (mejor.faltan > 0
@@ -85,23 +84,24 @@ function iniciarArmador() {
             : 'Todo su equipo cabe en el plan, sin usuarios extra.')
             + ' Con IVA: ' + simbolo + formatearPrecio(mejor.costo * (1 + iva / 100)) + '.';
 
+        // La ventana de pago se abre con este plan y sus usuarios extra
+        boton.setAttribute('data-plan', mejor.plan.clave);
+        boton.setAttribute('data-periodo', 'mensual');
+        boton.setAttribute('data-extra', String(mejor.faltan));
+
         // Si el plan siguiente cuesta casi lo mismo (hasta 20 % más), se ofrece con la diferencia exacta
         var alternativa = campo('alternativa');
-        if (alternativa) {
-            var siguiente = null;
-            var indice = planes.indexOf(mejor.plan);
-            planes.slice(indice + 1).forEach(function (plan) {
-                var otro = recomendar([plan], equipo);
-                if (!siguiente || otro.costo < siguiente.costo) {
-                    siguiente = otro;
-                }
-            });
-            var diferencia = siguiente ? siguiente.costo - mejor.costo : Infinity;
-            alternativa.textContent = '';
-            if (diferencia > 0 && diferencia <= mejor.costo * 0.2) {
-                alternativa.textContent = 'Por ' + simbolo + formatearPrecio(diferencia) + ' más al mes, el plan ' + siguiente.plan.nombre + ' cubre a su equipo y suma más funciones.';
+        var siguiente = null;
+        planes.slice(planes.indexOf(mejor.plan) + 1).forEach(function (plan) {
+            var otro = recomendar([plan], equipo);
+            if (!siguiente || otro.costo < siguiente.costo) {
+                siguiente = otro;
             }
-        }
+        });
+        var diferencia = siguiente ? siguiente.costo - mejor.costo : Infinity;
+        alternativa.textContent = diferencia > 0 && diferencia <= mejor.costo * 0.2
+            ? 'Por ' + simbolo + formatearPrecio(diferencia) + ' más al mes, el plan ' + siguiente.plan.nombre + ' cubre a su equipo y suma más funciones.'
+            : '';
 
         var clave = mejor.plan.clave + ':' + mejor.costo;
         if (anterior !== null && clave !== anterior) {
@@ -114,9 +114,9 @@ function iniciarArmador() {
 
     contadores.forEach(function (contador) {
         var entrada = contador.querySelector('input');
-        contador.querySelectorAll('[data-paso]').forEach(function (boton) {
-            boton.addEventListener('click', function () {
-                entrada.value = Math.max(0, leer(entrada) + parseInt(boton.getAttribute('data-paso'), 10));
+        contador.querySelectorAll('[data-paso]').forEach(function (botonPaso) {
+            botonPaso.addEventListener('click', function () {
+                entrada.value = Math.max(0, leer(entrada) + parseInt(botonPaso.getAttribute('data-paso'), 10));
                 actualizar();
             });
         });
@@ -125,12 +125,6 @@ function iniciarArmador() {
             entrada.value = leer(entrada);
             actualizar();
         });
-    });
-
-    // Enviar el formulario (Enter) solo lleva a los planes
-    armador.addEventListener('submit', function (evento) {
-        evento.preventDefault();
-        window.location.hash = campo('enlace').getAttribute('href');
     });
 
     actualizar();
@@ -144,7 +138,7 @@ function iniciarPeriodo() {
     }
 
     // El cambio de precios lo hace el CSS (:has); la clase respalda navegadores sin :has()
-    seccion.querySelectorAll('input[name="periodo"]').forEach(function (opcion) {
+    seccion.querySelectorAll('input[name="periodo-planes"]').forEach(function (opcion) {
         opcion.addEventListener('change', function () {
             var anual = opcion.value === 'anual' && opcion.checked;
             seccion.classList.toggle('planes--anual', anual);
@@ -156,9 +150,79 @@ function iniciarPeriodo() {
         });
     });
 
-    // Si el navegador recuerda la opción anual al volver atrás, se respeta
-    var marcada = seccion.querySelector('input[name="periodo"]:checked');
+    var marcada = seccion.querySelector('input[name="periodo-planes"]:checked');
     seccion.classList.toggle('planes--anual', !!marcada && marcada.value === 'anual');
+}
+
+// Pestañas de pantallas (patrón ARIA de pestañas). Sin JavaScript se ven todas, una debajo de otra.
+function iniciarGaleria() {
+    var galeria = document.querySelector('[data-galeria]');
+    if (!galeria) {
+        return;
+    }
+
+    var lista = galeria.querySelector('[role="tablist"]');
+    var pestanas = Array.prototype.slice.call(galeria.querySelectorAll('[role="tab"]'));
+    var paneles = pestanas.map(function (p) { return document.getElementById(p.getAttribute('aria-controls')); });
+
+    lista.hidden = false;
+    galeria.classList.add('galeria--pestanas');
+
+    function elegir(indice, enfocar) {
+        pestanas.forEach(function (pestana, i) {
+            var activa = i === indice;
+            pestana.setAttribute('aria-selected', activa ? 'true' : 'false');
+            pestana.tabIndex = activa ? 0 : -1;
+            paneles[i].hidden = !activa;
+            if (activa) {
+                var imagen = paneles[i].querySelector('img');
+                if (imagen) {
+                    imagen.loading = 'eager';
+                }
+            }
+        });
+        if (enfocar) {
+            pestanas[indice].focus();
+        }
+    }
+
+    pestanas.forEach(function (pestana, i) {
+        pestana.addEventListener('click', function () { elegir(i, false); });
+        pestana.addEventListener('keydown', function (evento) {
+            var destino = null;
+            if (evento.key === 'ArrowRight') { destino = (i + 1) % pestanas.length; }
+            if (evento.key === 'ArrowLeft') { destino = (i - 1 + pestanas.length) % pestanas.length; }
+            if (evento.key === 'Home') { destino = 0; }
+            if (evento.key === 'End') { destino = pestanas.length - 1; }
+            if (destino !== null) {
+                evento.preventDefault();
+                elegir(destino, true);
+            }
+        });
+    });
+
+    elegir(0, false);
+
+    // Cuando la página terminó de cargar, se traen las demás pantallas para que no parpadeen al cambiar de pestaña
+    var precargar = function () {
+        galeria.querySelectorAll('img[loading="lazy"]').forEach(function (imagen) { imagen.loading = 'eager'; });
+    };
+    if (document.readyState === 'complete') {
+        precargar();
+    } else {
+        window.addEventListener('load', precargar, { once: true });
+    }
+}
+
+// El encabezado gana un borde cuando la página ya no está arriba
+function iniciarEncabezado() {
+    var encabezado = document.querySelector('[data-encabezado]');
+    if (!encabezado) {
+        return;
+    }
+    var revisar = function () { encabezado.classList.toggle('es-desplazado', window.scrollY > 8); };
+    window.addEventListener('scroll', revisar, { passive: true });
+    revisar();
 }
 
 // En celulares, el plan recomendado queda a mano fuera del héroe, los planes y el cierre

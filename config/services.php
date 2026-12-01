@@ -28,6 +28,18 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    // Pasarela de pago con tarjeta de la página comercial (Tilopay, Costa Rica).
+    // Credenciales en el panel de Tilopay: Integraciones de plataforma. Pruebas y producción
+    // usan el mismo host; el modo de pruebas se activa en ese panel.
+    'tilopay' => [
+        'api_user' => env('TILOPAY_API_USER'),
+        'api_password' => env('TILOPAY_API_PASSWORD'),
+        'key' => env('TILOPAY_KEY'),
+        'url' => env('TILOPAY_URL', 'https://app.tilopay.com/api/v1'),
+        // Sin credenciales y fuera de producción: pasarela simulada para probar el flujo completo
+        'simular' => (bool) env('TILOPAY_SIMULAR', false),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

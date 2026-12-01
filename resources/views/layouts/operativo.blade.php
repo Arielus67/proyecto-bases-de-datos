@@ -8,6 +8,7 @@
     <title>{{ config('app.name') }} - @yield('titulo', 'Inicio')</title>
 
     <link rel="shortcut icon" href="{{ asset('img/marca/favicon.png') }}">
+    @include('layouts.partials.pwa')
     <link rel="stylesheet" href="{{ asset('vendor/fuentes/fuentes.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/tabler-icons/tabler-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('src/assets/css/theme.css') }}">

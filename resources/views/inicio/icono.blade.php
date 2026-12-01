@@ -16,5 +16,12 @@
     @case('celular')<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>@break
     @case('tiquete')<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6"/><path d="M16 12h-6"/><path d="M13 16h-3"/>@break
     @case('chevron')<path d="m6 9 6 6 6-6"/>@break
+    @case('tarjeta')<rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/>@break
+    @case('candado')<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>@break
+    @case('cerrar')<path d="M18 6 6 18"/><path d="m6 6 12 12"/>@break
+    @case('alerta')<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>@break
+    @case('reloj')<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>@break
+    @case('whatsapp')<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>@break
+    @case('correo')<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>@break
 @endswitch
 </svg>

@@ -1,0 +1,175 @@
+{{--
+    Ventana de pago: resumen del plan (plan, forma de pago, usuarios extra, IVA y total) y datos del
+    restaurante. La usan el diálogo de la página comercial y la página /contratar (sin JavaScript).
+    Los montos que se ven aquí son informativos: el servidor los vuelve a calcular (App\Support\Cotizacion).
+    Variables: $planes, $roles, $simbolo, $moneda, $iva, $provincias, $pagoDisponible, $pagoSimulado,
+    $correoVentas, $whatsapp, $marca, $seleccion (plan, periodo, extra), $titulo (id del título).
+--}}
+@php
+    $dinero = fn ($v) => number_format((float) $v, 2, '.', ',');
+    $plan = $planes[old('plan', $seleccion['plan'])] ?? reset($planes);
+    $periodo = old('periodo', $seleccion['periodo']) === 'anual' ? 'anual' : 'mensual';
+    $extra = max(0, min(\App\Support\Cotizacion::MAX_EXTRA, (int) old('usuarios_extra', $seleccion['extra'])));
+    $cotizacion = \App\Support\Cotizacion::calcular($plan['clave'], $periodo, $extra);
+    $datosPlanes = collect($planes)->map(fn ($p) => [
+        'clave' => $p['clave'], 'nombre' => $p['nombre'], 'mensual' => $p['mensual'], 'anual' => $p['anual'],
+        'extra' => $p['usuario_extra'], 'incluidos' => $p['total_usuarios'],
+    ])->values();
+    $wa = $whatsapp ? 'https://wa.me/' . $whatsapp . '?text=' . rawurlencode("Hola, quiero contratar {$marca}.") : null;
+    $error = fn (string $campo) => $errors->first($campo);
+@endphp
+<form class="pago" method="POST" action="{{ route('contratar.crear') }}" data-pago
+    data-planes="{{ $datosPlanes->toJson() }}" data-simbolo="{{ $simbolo }}" data-iva="{{ $iva }}" data-moneda="{{ $moneda }}"
+    aria-labelledby="{{ $titulo }}">
+    @csrf
+
+    {{-- ============================== Resumen --}}
+    <div class="pago__resumen">
+        <fieldset class="pago__grupo">
+            <legend class="pago__etiqueta">Plan</legend>
+            <div class="pago__planes">
+                @foreach ($planes as $p)
+                    <label class="opcion-plan">
+                        <input type="radio" name="plan" value="{{ $p['clave'] }}" @checked($p['clave'] === $plan['clave'])>
+                        <span class="opcion-plan__nombre">{{ $p['nombre'] }}</span>
+                        <span class="opcion-plan__precio"><span class="cifra">{{ $simbolo }}{{ $p['mensual'] }}</span>/mes</span>
+                        <span class="opcion-plan__usuarios">{{ $p['total_usuarios'] }} usuarios</span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+
+        <fieldset class="pago__grupo">
+            <legend class="pago__etiqueta">Forma de pago</legend>
+            <div class="segmentado">
+                <label><input type="radio" name="periodo" value="mensual" @checked($periodo === 'mensual')><span>Mensual</span></label>
+                <label><input type="radio" name="periodo" value="anual" @checked($periodo === 'anual')><span>Anual <small>2 meses gratis</small></span></label>
+            </div>
+        </fieldset>
+
+        <div class="pago__grupo">
+            <label class="pago__etiqueta" for="{{ $titulo }}-extra">Usuarios extra</label>
+            <div class="pago__extra">
+                <div class="paso-numero">
+                    <button type="button" class="paso-numero__boton" data-paso="-1" aria-controls="{{ $titulo }}-extra" aria-label="Quitar un usuario extra">@include('inicio.icono', ['n' => 'menos'])</button>
+                    <input class="paso-numero__valor cifra" type="number" inputmode="numeric" id="{{ $titulo }}-extra" name="usuarios_extra"
+                        value="{{ $extra }}" min="0" max="{{ \App\Support\Cotizacion::MAX_EXTRA }}" aria-describedby="{{ $titulo }}-extra-ayuda">
+                    <button type="button" class="paso-numero__boton" data-paso="1" aria-controls="{{ $titulo }}-extra" aria-label="Agregar un usuario extra">@include('inicio.icono', ['n' => 'mas'])</button>
+                </div>
+                <p class="pago__ayuda" id="{{ $titulo }}-extra-ayuda" data-pago-texto="ayuda-extra">
+                    Además de los {{ $plan['total_usuarios'] }} incluidos, de cualquier rol. {{ $simbolo }}{{ $plan['usuario_extra'] }} al mes cada uno.
+                </p>
+            </div>
+        </div>
+
+        <dl class="desglose" aria-live="polite" aria-atomic="true">
+            <div class="desglose__fila">
+                <dt data-pago-texto="concepto-plan">Plan {{ $plan['nombre'] }} · {{ $periodo === 'anual' ? '12 meses' : '1 mes' }}</dt>
+                <dd class="cifra" data-pago-texto="precio-plan">{{ $simbolo }}{{ $dinero($cotizacion->precioPlan) }}</dd>
+            </div>
+            <div class="desglose__fila" data-pago-fila="extras" @if ($extra === 0) hidden @endif>
+                <dt data-pago-texto="concepto-extras">{{ $extra }} {{ $extra === 1 ? 'usuario extra' : 'usuarios extra' }}</dt>
+                <dd class="cifra" data-pago-texto="precio-extras">{{ $simbolo }}{{ $dinero($cotizacion->precioExtras) }}</dd>
+            </div>
+            <div class="desglose__fila desglose__fila--suave">
+                <dt>Subtotal</dt>
+                <dd class="cifra" data-pago-texto="subtotal">{{ $simbolo }}{{ $dinero($cotizacion->subtotal) }}</dd>
+            </div>
+            <div class="desglose__fila desglose__fila--suave">
+                <dt>IVA ({{ rtrim(rtrim(number_format($iva, 2), '0'), '.') }}&nbsp;%)</dt>
+                <dd class="cifra" data-pago-texto="iva">{{ $simbolo }}{{ $dinero($cotizacion->iva) }}</dd>
+            </div>
+            <div class="desglose__fila desglose__fila--total">
+                <dt>Total a pagar hoy</dt>
+                <dd><span class="cifra" data-pago-texto="total">{{ $simbolo }}{{ $dinero($cotizacion->total) }}</span> <small>{{ $moneda }}</small></dd>
+            </div>
+        </dl>
+        <p class="pago__condicion" data-pago-texto="condicion">
+            @if ($periodo === 'anual')
+                Un solo pago por 12 meses de servicio.
+            @else
+                Cubre el primer mes. Sin permanencia: cancela cuando quiera.
+            @endif
+        </p>
+    </div>
+
+    {{-- ============================== Datos del restaurante --}}
+    <div class="pago__datos">
+        <h3 class="pago__subtitulo">Datos del restaurante</h3>
+
+        @if (session('pago_error'))
+            <p class="aviso aviso--error" role="alert">@include('inicio.icono', ['n' => 'alerta']) {{ session('pago_error') }}</p>
+        @elseif ($errors->any())
+            <p class="aviso aviso--error" role="alert">@include('inicio.icono', ['n' => 'alerta']) Revise los campos marcados.</p>
+        @endif
+
+        <div class="campos">
+            @foreach ([
+                ['nombre_restaurante', 'Nombre del restaurante', 'text', 'organization', 100, 'campo--ancho'],
+                ['nombre_contacto', 'Nombre', 'text', 'given-name', 60, ''],
+                ['apellido_contacto', 'Apellidos', 'text', 'family-name', 60, ''],
+                ['correo', 'Correo electrónico', 'email', 'email', 100, ''],
+                ['telefono', 'Teléfono', 'tel', 'tel', 30, ''],
+            ] as [$campo, $etiqueta, $tipo, $auto, $max, $clase])
+                <div class="campo {{ $clase }}">
+                    <label for="{{ $titulo }}-{{ $campo }}">{{ $etiqueta }}</label>
+                    <input id="{{ $titulo }}-{{ $campo }}" name="{{ $campo }}" type="{{ $tipo }}" autocomplete="{{ $auto }}" maxlength="{{ $max }}"
+                        value="{{ old($campo) }}" required @if ($tipo === 'tel') inputmode="tel" @endif
+                        @if ($error($campo)) aria-invalid="true" aria-describedby="{{ $titulo }}-{{ $campo }}-error" @endif>
+                    <p class="campo__error" id="{{ $titulo }}-{{ $campo }}-error" @if (! $error($campo)) hidden @endif>{{ $error($campo) }}</p>
+                </div>
+            @endforeach
+
+            <div class="campo">
+                <label for="{{ $titulo }}-provincia">Provincia</label>
+                <select id="{{ $titulo }}-provincia" name="provincia" autocomplete="address-level1" required
+                    @if ($error('provincia')) aria-invalid="true" aria-describedby="{{ $titulo }}-provincia-error" @endif>
+                    <option value="" disabled @selected(! old('provincia'))>Elija una</option>
+                    @foreach ($provincias as $codigo => [$nombre])
+                        <option value="{{ $codigo }}" @selected(old('provincia') === $codigo)>{{ $nombre }}</option>
+                    @endforeach
+                </select>
+                <p class="campo__error" id="{{ $titulo }}-provincia-error" @if (! $error('provincia')) hidden @endif>{{ $error('provincia') }}</p>
+            </div>
+
+            <div class="campo campo--ancho">
+                <label for="{{ $titulo }}-direccion">Dirección</label>
+                <input id="{{ $titulo }}-direccion" name="direccion" type="text" autocomplete="street-address" maxlength="150"
+                    value="{{ old('direccion') }}" required placeholder="Cantón, distrito y señas"
+                    @if ($error('direccion')) aria-invalid="true" aria-describedby="{{ $titulo }}-direccion-error" @endif>
+                <p class="campo__error" id="{{ $titulo }}-direccion-error" @if (! $error('direccion')) hidden @endif>{{ $error('direccion') }}</p>
+            </div>
+        </div>
+
+        <div class="campo campo--casilla">
+            <input id="{{ $titulo }}-acepto" name="acepto" type="checkbox" value="1" required @checked(old('acepto'))
+                @if ($error('acepto')) aria-invalid="true" aria-describedby="{{ $titulo }}-acepto-error" @endif>
+            <label for="{{ $titulo }}-acepto">Acepto los <a href="{{ route('legal.terminos') }}" target="_blank" rel="noopener">términos y condiciones<span class="solo-lectores"> (se abre en otra pestaña)</span></a> y la <a href="{{ route('legal.privacidad') }}" target="_blank" rel="noopener">política de privacidad<span class="solo-lectores"> (se abre en otra pestaña)</span></a>.</label>
+            <p class="campo__error" id="{{ $titulo }}-acepto-error" @if (! $error('acepto')) hidden @endif>{{ $error('acepto') }}</p>
+        </div>
+
+        @if ($pagoDisponible)
+            <button type="submit" class="boton boton--accion boton--grande boton--ancho pago__enviar">
+                @include('inicio.icono', ['n' => 'candado'])
+                <span>Pagar <span class="cifra" data-pago-texto="total-boton">{{ $simbolo }}{{ $dinero($cotizacion->total) }}</span> con tarjeta</span>
+            </button>
+            <p class="pago__seguridad">
+                Pago seguro con Tilopay. Los datos de su tarjeta se escriben en el formulario de Tilopay:
+                {{ $marca }} nunca los ve ni los guarda.
+            </p>
+            @if ($pagoSimulado)
+                <p class="aviso aviso--prueba">Modo de prueba: el pago se simula y no se cobra nada.</p>
+            @endif
+        @else
+            <p class="aviso">El pago con tarjeta estará disponible muy pronto. Mientras tanto, contrate con nuestro equipo de ventas:</p>
+            <div class="pago__contacto">
+                @if ($wa)
+                    <a class="boton boton--accion boton--ancho" href="{{ $wa }}" target="_blank" rel="noopener">@include('inicio.icono', ['n' => 'whatsapp']) WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span></a>
+                @endif
+                @if ($correoVentas)
+                    <a class="boton boton--borde boton--ancho" href="mailto:{{ $correoVentas }}?subject={{ rawurlencode($marca . ': quiero contratar') }}">@include('inicio.icono', ['n' => 'correo']) Correo</a>
+                @endif
+            </div>
+        @endif
+    </div>
+</form>

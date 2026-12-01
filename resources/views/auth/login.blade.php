@@ -89,6 +89,17 @@
                     </div>
                 </div>
 
+                <div class="instalar-app">
+                    <button type="button" class="instalar-app__boton" data-instalar-app hidden>
+                        <i class="ti ti-device-mobile-down" aria-hidden="true"></i>
+                        Instalar la aplicación en este dispositivo
+                    </button>
+                    <p class="instalar-app__ios" data-instalar-ios hidden>
+                        <i class="ti ti-share-2" aria-hidden="true"></i>
+                        <span>Para instalarla en este iPhone o iPad, toque <strong>Compartir</strong> en Safari y luego <strong>Agregar a pantalla de inicio</strong>.</span>
+                    </p>
+                </div>
+
                 <p class="acceso__legal">
                     Al iniciar sesión aceptas los <a href="{{ route('legal.terminos') }}">Términos de uso</a> y la <a href="{{ route('legal.privacidad') }}">Política de privacidad</a> de {{ config('app.name') }}.
                     Por seguridad, tras 5 intentos fallidos el acceso se bloquea un minuto.

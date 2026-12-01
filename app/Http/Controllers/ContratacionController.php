@@ -1,0 +1,411 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BitacoraEvento;
+use App\Models\Contratacion;
+use App\Support\Cotizacion;
+use App\Support\Tilopay;
+use App\Support\VerificadorCorreo;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Throwable;
+
+/**
+ * Contratación de un plan con pago con tarjeta (Tilopay).
+ *
+ * 1. La ventana de pago (o la página /contratar sin JavaScript) envía plan, periodo, usuarios extra
+ *    y los datos del restaurante. El monto se calcula aquí con config/planes.php.
+ * 2. Se guarda la contratación PENDIENTE y se redirige al formulario seguro de Tilopay.
+ * 3. Tilopay devuelve al visitante a /contratar/retorno; el resultado se confirma consultando la
+ *    orden en Tilopay desde el servidor, nunca con los parámetros del retorno.
+ */
+class ContratacionController extends Controller
+{
+    /** Cookie que recuerda en este dispositivo la contratación pagada del cliente. */
+    public const COOKIE_CLIENTE = 'arqenta_cliente';
+
+    /** Provincias de Costa Rica (ISO 3166-2) con el código postal de su distrito central. */
+    public const PROVINCIAS = [
+        'CR-SJ' => ['San José', '10101'],
+        'CR-A' => ['Alajuela', '20101'],
+        'CR-C' => ['Cartago', '30101'],
+        'CR-H' => ['Heredia', '40101'],
+        'CR-G' => ['Guanacaste', '50101'],
+        'CR-P' => ['Puntarenas', '60101'],
+        'CR-L' => ['Limón', '70101'],
+    ];
+
+    /** Página de pago completa (sin JavaScript o al abrir el enlace directo). */
+    public function formulario(Request $request)
+    {
+        $planes = PaginaInicialController::planes();
+        $clave = (string) $request->query('plan', '');
+
+        if (! isset($planes[$clave])) {
+            $clave = (string) (collect($planes)->firstWhere('destacado', true)['clave'] ?? array_key_first($planes));
+        }
+
+        $periodo = $request->query('periodo') === 'anual' ? 'anual' : 'mensual';
+        $extra = $request->has('extra')
+            ? max(0, min(Cotizacion::MAX_EXTRA, (int) $request->query('extra')))
+            : Cotizacion::usuariosExtraPara($clave, $request->only(['mesero', 'cajero', 'cocina']));
+
+        return view('contratar.pagina', self::datosVentana() + [
+            'seleccion' => ['plan' => $clave, 'periodo' => $periodo, 'extra' => $extra],
+        ]);
+    }
+
+    public function crear(Request $request): RedirectResponse
+    {
+        $datos = $request->validate([
+            'plan' => ['required', 'string', Rule::in(array_keys(config('planes.lista')))],
+            'periodo' => ['required', Rule::in(['mensual', 'anual'])],
+            'usuarios_extra' => ['required', 'integer', 'min:0', 'max:' . Cotizacion::MAX_EXTRA],
+            'nombre_restaurante' => ['required', 'string', 'max:100'],
+            'nombre_contacto' => ['required', 'string', 'max:60'],
+            'apellido_contacto' => ['required', 'string', 'max:60'],
+            'correo' => ['required', 'email:rfc', 'max:100', function (string $atributo, mixed $valor, \Closure $fallar) {
+                // Antes de cobrar, el correo tiene que poder recibir el comprobante
+                $verificador = app(VerificadorCorreo::class);
+                $correo = Str::lower(trim((string) $valor));
+                $sugerencia = $verificador->sugerencia($correo);
+                if (! $verificador->dominioRecibeCorreo($correo)) {
+                    $fallar($sugerencia
+                        ? "Ese correo no puede recibir mensajes. ¿Quiso escribir {$sugerencia}?"
+                        : 'Ese correo no puede recibir mensajes: revise lo que va después de la @.');
+                } elseif ($sugerencia && session('correo_confirmado') !== $correo) {
+                    // El dominio existe pero se parece a uno común: se pide confirmarlo una vez
+                    session()->put('correo_confirmado', $correo);
+                    $fallar("¿Quiso escribir {$sugerencia}? Si su correo sí es {$correo}, presione Pagar de nuevo.");
+                }
+            }],
+            'telefono' => ['required', 'string', 'max:30', 'regex:/^\+?[\d\s\-()]{8,}$/'],
+            'provincia' => ['required', Rule::in(array_keys(self::PROVINCIAS))],
+            'direccion' => ['required', 'string', 'max:150'],
+            'acepto' => ['accepted'],
+        ], [
+            'telefono.regex' => 'Escriba un teléfono de al menos 8 dígitos.',
+            'acepto.accepted' => 'Para pagar debe aceptar los términos y condiciones.',
+        ], [
+            'nombre_restaurante' => 'nombre del restaurante',
+            'nombre_contacto' => 'nombre',
+            'apellido_contacto' => 'apellidos',
+            'direccion' => 'dirección',
+        ]);
+
+        if (! Tilopay::disponible()) {
+            return back()->withInput()->with('pago_error', 'El pago con tarjeta todavía no está disponible. Escríbanos por correo o WhatsApp y le ayudamos a contratar.');
+        }
+
+        $cotizacion = Cotizacion::calcular($datos['plan'], $datos['periodo'], (int) $datos['usuarios_extra']);
+        $orden = 'ARQ-' . now()->format('ymd') . '-' . Str::upper(Str::random(8));
+
+        $contratacion = Contratacion::create([
+            'numero_orden' => $orden,
+            'plan' => $cotizacion->clave,
+            'periodo' => $cotizacion->periodo,
+            'usuarios_extra' => $cotizacion->usuariosExtra,
+            'moneda' => $cotizacion->moneda,
+            'subtotal' => Cotizacion::monto($cotizacion->subtotal),
+            'iva' => Cotizacion::monto($cotizacion->iva),
+            'total' => Cotizacion::monto($cotizacion->total),
+            'nombre_restaurante' => trim($datos['nombre_restaurante']),
+            'nombre_contacto' => trim($datos['nombre_contacto']),
+            'apellido_contacto' => trim($datos['apellido_contacto']),
+            'correo' => Str::lower(trim($datos['correo'])),
+            'telefono' => trim($datos['telefono']),
+            'provincia' => $datos['provincia'],
+            'direccion' => trim($datos['direccion']),
+            'estado' => Contratacion::PENDIENTE,
+            'fecha_creacion' => now(),
+        ]);
+
+        // Solo quien inició la contratación puede ver su resultado
+        $request->session()->push('contrataciones', $orden);
+
+        if (Tilopay::simulada()) {
+            return redirect()->route('contratar.simulador', $orden);
+        }
+
+        [$provincia, $postal] = self::PROVINCIAS[$contratacion->provincia];
+
+        try {
+            $url = Tilopay::crearPago([
+                'redirect' => route('contratar.retorno'),
+                'amount' => Cotizacion::monto($cotizacion->total),
+                'currency' => $cotizacion->moneda,
+                'orderNumber' => $orden,
+                'billToFirstName' => $contratacion->nombre_contacto,
+                'billToLastName' => $contratacion->apellido_contacto,
+                'billToAddress' => $contratacion->direccion,
+                'billToAddress2' => $contratacion->nombre_restaurante,
+                'billToCity' => $provincia,
+                'billToState' => $contratacion->provincia,
+                'billToZipPostCode' => $postal,
+                'billToCountry' => 'CR',
+                'billToTelephone' => preg_replace('/\D+/', '', $contratacion->telefono),
+                'billToEmail' => $contratacion->correo,
+                'returnData' => base64_encode($orden),
+            ]);
+        } catch (Throwable $e) {
+            Log::error('Tilopay: no se pudo abrir el formulario de pago', ['orden' => $orden, 'error' => $e->getMessage()]);
+
+            return back()->withInput()->with('pago_error', 'No pudimos abrir el formulario de pago en este momento. Intente de nuevo en unos minutos o escríbanos y le ayudamos.');
+        }
+
+        return redirect()->away($url);
+    }
+
+    /** Tilopay devuelve aquí al visitante; el resultado se confirma consultando la orden. */
+    public function retorno(Request $request): RedirectResponse
+    {
+        $orden = (string) $request->query('order', '');
+        $contratacion = Contratacion::where('numero_orden', $orden)->first();
+
+        if (! $contratacion) {
+            abort(404);
+        }
+
+        if ($contratacion->estado === Contratacion::PENDIENTE) {
+            $this->confirmar($contratacion, $request);
+        }
+
+        return redirect()->route('contratar.resultado', $contratacion->numero_orden);
+    }
+
+    public function resultado(Request $request, string $orden)
+    {
+        abort_unless(in_array($orden, (array) $request->session()->get('contrataciones', []), true), 404);
+
+        $contratacion = Contratacion::where('numero_orden', $orden)->firstOrFail();
+
+        if ($contratacion->estado === Contratacion::PAGADA) {
+            self::recordarCliente($contratacion);
+        }
+
+        return view('contratar.resultado', self::datosVentana() + [
+            'contratacion' => $contratacion,
+            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+        ]);
+    }
+
+    /** Pasarela simulada (solo desarrollo, sin credenciales de Tilopay y con TILOPAY_SIMULAR=true). */
+    public function simulador(Request $request, string $orden)
+    {
+        abort_unless(Tilopay::simulada(), 404);
+        abort_unless(in_array($orden, (array) $request->session()->get('contrataciones', []), true), 404);
+
+        $contratacion = Contratacion::where('numero_orden', $orden)->where('estado', Contratacion::PENDIENTE)->firstOrFail();
+
+        return view('contratar.simulador', self::datosVentana() + [
+            'contratacion' => $contratacion,
+            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+        ]);
+    }
+
+    private function confirmar(Contratacion $contratacion, Request $request): void
+    {
+        if (Tilopay::simulada()) {
+            $resultado = [
+                'aprobada' => $request->query('code') === '1',
+                'auth' => $request->query('code') === '1' ? 'SIM' . random_int(100000, 999999) : null,
+                'id' => null,
+                'last' => '1111',
+                'amount' => Cotizacion::monto((float) $contratacion->total),
+                'currency' => $contratacion->moneda,
+                'response' => $request->query('code') === '1' ? 'Pago simulado aprobado' : 'Pago simulado rechazado',
+                'environment' => 'SIMULADO',
+            ];
+        } else {
+            try {
+                $resultado = Tilopay::consultar($contratacion->numero_orden);
+            } catch (Throwable $e) {
+                Log::error('Tilopay: no se pudo consultar la orden', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+
+                return; // Queda PENDIENTE; la página de resultado lo explica
+            }
+
+            if ($resultado === null) {
+                return;
+            }
+        }
+
+        // El monto cobrado tiene que coincidir con el calculado; si no, no se da por pagada
+        $montoCorrecto = $resultado['amount'] === null
+            || (abs((float) $resultado['amount'] - (float) $contratacion->total) < 0.005
+                && ($resultado['currency'] === null || strtoupper($resultado['currency']) === $contratacion->moneda));
+
+        $pagada = $resultado['aprobada'] && $montoCorrecto;
+
+        if (! $montoCorrecto) {
+            Log::critical('Tilopay: el monto aprobado no coincide con la contratación', [
+                'orden' => $contratacion->numero_orden, 'esperado' => (string) $contratacion->total, 'recibido' => $resultado['amount'],
+            ]);
+        }
+
+        DB::transaction(function () use ($contratacion, $resultado, $pagada) {
+            $actualizadas = Contratacion::whereKey($contratacion->getKey())
+                ->where('estado', Contratacion::PENDIENTE)
+                ->update([
+                    'estado' => $pagada ? Contratacion::PAGADA : Contratacion::RECHAZADA,
+                    'autorizacion' => $resultado['auth'] ? Str::limit($resultado['auth'], 40, '') : null,
+                    'id_transaccion' => $resultado['id'] ? Str::limit($resultado['id'], 40, '') : null,
+                    'ultimos_digitos' => $resultado['last'] ?: null,
+                    'respuesta_pasarela' => $resultado['response'] ? Str::limit($resultado['response'], 255, '') : null,
+                    'entorno_pasarela' => $resultado['environment'] ? Str::limit($resultado['environment'], 10, '') : null,
+                    'fecha_pago' => $pagada ? now() : null,
+                ]);
+
+            if ($actualizadas === 0) {
+                return; // Otra petición ya la confirmó
+            }
+
+            $contratacion->refresh();
+
+            if ($pagada) {
+                BitacoraEvento::registrar('contratacion_pagada', "Orden {$contratacion->numero_orden}: plan {$contratacion->plan} ({$contratacion->periodo}), {$contratacion->moneda} {$contratacion->total}, {$contratacion->nombre_restaurante}.");
+                DB::afterCommit(function () use ($contratacion) {
+                    $this->enviarComprobante($contratacion);
+                    $this->avisarVentas($contratacion);
+                });
+            }
+        });
+    }
+
+    /** Correo personalizado al cliente con el comprobante y los pasos siguientes. */
+    private function enviarComprobante(Contratacion $contratacion): void
+    {
+        // Se vuelve a verificar justo antes de enviar: el dominio pudo dejar de recibir correo desde el formulario
+        if (! app(VerificadorCorreo::class)->dominioRecibeCorreo($contratacion->correo)) {
+            Log::warning('Comprobante de contratación no enviado: el correo no puede recibir mensajes', ['orden' => $contratacion->numero_orden]);
+
+            return;
+        }
+
+        $datos = self::datosVentana();
+        $plan = $datos['planes'][$contratacion->plan] ?? ['nombre' => Str::ucfirst($contratacion->plan)];
+
+        try {
+            Mail::send('correos.contratacion-pagada', [
+                'contratacion' => $contratacion,
+                'plan' => $plan,
+                'marca' => $datos['marca'],
+                'whatsapp' => $datos['whatsapp'],
+                'correoVentas' => $datos['correoVentas'],
+                'enlace' => self::enlaceMiPlan($contratacion),
+            ], function ($mensaje) use ($contratacion, $plan, $datos) {
+                $mensaje->to($contratacion->correo, $contratacion->nombre_contacto . ' ' . $contratacion->apellido_contacto)
+                    ->subject("{$contratacion->nombre_restaurante}: su plan {$plan['nombre']} está activo · {$datos['marca']}");
+                if ($datos['correoVentas']) {
+                    $mensaje->replyTo($datos['correoVentas'], $datos['marca']);
+                }
+            });
+        } catch (Throwable $e) {
+            Log::error('No se pudo enviar el comprobante de la contratación', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function avisarVentas(Contratacion $contratacion): void
+    {
+        $correo = config('restaurante.marca.correo');
+        if (! $correo) {
+            return;
+        }
+
+        try {
+            Mail::raw(implode("\n", [
+                'Nueva contratación pagada con tarjeta.',
+                '',
+                "Orden: {$contratacion->numero_orden}",
+                "Plan: {$contratacion->plan} ({$contratacion->periodo}), {$contratacion->usuarios_extra} usuarios extra",
+                "Total: {$contratacion->moneda} {$contratacion->total} (IVA {$contratacion->iva})",
+                "Restaurante: {$contratacion->nombre_restaurante}",
+                "Contacto: {$contratacion->nombre_contacto} {$contratacion->apellido_contacto}, {$contratacion->correo}, {$contratacion->telefono}",
+                "Autorización: {$contratacion->autorizacion}",
+            ]), fn ($mensaje) => $mensaje->to($correo)->subject("Contratación pagada: {$contratacion->nombre_restaurante}"));
+        } catch (Throwable $e) {
+            Log::warning('No se pudo avisar a ventas de la contratación pagada', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /** Página del cliente que ya pagó: su plan, la vigencia y cómo pedir ayuda. */
+    public function miPlan(Request $request)
+    {
+        $contratacion = self::clienteDe($request);
+        if (! $contratacion) {
+            return redirect()->route('inicio');
+        }
+
+        return view('contratar.mi-plan', self::datosVentana() + [
+            'contratacion' => $contratacion,
+            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+        ]);
+    }
+
+    /** Enlace firmado del comprobante: reconoce al cliente en otro dispositivo. */
+    public function accesoMiPlan(string $orden): RedirectResponse
+    {
+        $contratacion = Contratacion::where('numero_orden', $orden)->where('estado', Contratacion::PAGADA)->firstOrFail();
+        self::recordarCliente($contratacion);
+
+        return redirect()->route('mi-plan');
+    }
+
+    /** «No soy yo»: el dispositivo deja de reconocer al cliente (equipos compartidos). */
+    public function olvidarMiPlan(Request $request): RedirectResponse
+    {
+        Cookie::queue(Cookie::forget(self::COOKIE_CLIENTE));
+        $request->session()->forget('contrataciones');
+
+        return redirect()->route('inicio')->with('cliente_olvidado', true);
+    }
+
+    /** La contratación pagada de quien visita, si este dispositivo la conoce. */
+    public static function clienteDe(Request $request): ?Contratacion
+    {
+        $orden = $request->cookie(self::COOKIE_CLIENTE);
+        if (! is_string($orden) || ! preg_match('/^ARQ-\d{6}-[A-Z0-9]{8}$/', $orden)) {
+            return null;
+        }
+
+        return Contratacion::where('numero_orden', $orden)->where('estado', Contratacion::PAGADA)->first();
+    }
+
+    /** Enlace para el comprobante; vence a los 90 días. */
+    public static function enlaceMiPlan(Contratacion $contratacion): string
+    {
+        return URL::temporarySignedRoute('mi-plan.acceso', now()->addDays(90), ['orden' => $contratacion->numero_orden]);
+    }
+
+    private static function recordarCliente(Contratacion $contratacion): void
+    {
+        // Cookie cifrada y solo HTTP: guarda el número de orden, nunca datos de la tarjeta
+        Cookie::queue(self::COOKIE_CLIENTE, $contratacion->numero_orden, 60 * 24 * 365, null, null, null, true, false, 'lax');
+    }
+
+    /** Datos que comparten la ventana de pago y las páginas de contratación. */
+    public static function datosVentana(): array
+    {
+        return [
+            'planes' => PaginaInicialController::planes(),
+            'roles' => config('planes.roles'),
+            'simbolo' => config('planes.simbolo'),
+            'moneda' => config('planes.moneda', 'USD'),
+            'iva' => (float) config('planes.iva_porcentaje', 13),
+            'provincias' => self::PROVINCIAS,
+            'pagoDisponible' => Tilopay::disponible(),
+            'pagoSimulado' => Tilopay::simulada(),
+            'correoVentas' => config('restaurante.marca.correo'),
+            'whatsapp' => config('restaurante.marca.whatsapp'),
+            'marca' => config('restaurante.marca.nombre') ?: 'Arqenta System',
+        ];
+    }
+}

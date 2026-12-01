@@ -90,24 +90,32 @@ class PaginaInicialTest extends TestCase
         $this->get('/')->assertRedirect(route('login'));
     }
 
-    public function test_los_botones_de_elegir_plan_abren_un_correo_cuando_hay_correo_de_ventas(): void
+    public function test_los_botones_de_contratar_abren_la_ventana_de_pago_y_tienen_respaldo_sin_javascript(): void
     {
-        config(['restaurante.pagina_comercial' => true, 'restaurante.marca.correo' => 'ventas@ejemplo.test']);
+        config(['restaurante.pagina_comercial' => true]);
 
         $this->get('/')->assertOk()
-            ->assertSee('mailto:ventas@ejemplo.test?subject=', false)
-            ->assertSee(rawurlencode('plan Profesional (anual)'), false);
+            ->assertSee('<dialog class="dialogo-pago"', false)
+            ->assertSee('action="' . route('contratar.crear') . '"', false)
+            ->assertSee('data-abrir-pago data-plan="profesional" data-periodo="anual"', false)
+            ->assertSee(e(route('contratar.formulario', ['plan' => 'profesional', 'periodo' => 'anual', 'extra' => 0])), false)
+            ->assertSee('Pago seguro con Tilopay');
     }
-    public function test_la_pagina_ofrece_whatsapp_y_el_elegidor_de_equipo(): void
+
+    public function test_la_pagina_ofrece_whatsapp_el_armador_de_equipo_y_pantallas_completas(): void
     {
         config(['restaurante.pagina_comercial' => true, 'restaurante.marca.whatsapp' => '50688887777']);
 
-        $this->get('/')->assertOk()
+        $respuesta = $this->get('/')->assertOk()
             ->assertSee('https://wa.me/50688887777?text=', false)
-            ->assertSee('Arme su equipo')
+            ->assertSee('¿Qué plan le alcanza?')
             ->assertSee('data-planes=', false)
-            ->assertSee('img/sistema/cocina.webp', false)
             ->assertSee('Precios en dólares (USD)');
+
+        foreach (['salon', 'caja', 'menu', 'inventario', 'reportes'] as $pantalla) {
+            $respuesta->assertSee('img/sistema/' . $pantalla . '.jpg', false);
+            $this->assertFileExists(public_path('img/sistema/' . $pantalla . '.jpg'));
+        }
 
         config(['restaurante.marca.whatsapp' => '']);
         $this->get('/')->assertOk()->assertDontSee('wa.me', false);

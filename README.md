@@ -63,6 +63,9 @@ Variables importantes:
 | `DB_BACKUP_USERNAME`, `DB_BACKUP_PASSWORD` | Cuenta administradora (por ejemplo `root`) que se usa solo para `mysqldump`, restaurar y el kit de pruebas: `restaurante_app` no puede recrear procedimientos ni triggers. Vacía = se usa la cuenta de la aplicación |
 | `DB_IMPERSONAR_ROLES` | `true` para que cada petición de mesero, cocina o caja se ejecute con el rol de MySQL correspondiente (`SET ROLE`). Solo tiene efecto si se conecta con `restaurante_app` |
 | `SESION_UNICA_MINUTOS` | Minutos sin actividad tras los que una sesión abandonada libera la cuenta |
+| `TILOPAY_API_USER`, `TILOPAY_API_PASSWORD`, `TILOPAY_KEY` | Credenciales de Tilopay (panel de Tilopay → Integraciones de plataforma) para cobrar con tarjeta los planes en la ventana de pago de la página comercial. Pruebas y producción usan el mismo host; el modo de pruebas se activa en el panel de Tilopay. Sin ellas, la ventana invita a contratar por WhatsApp o correo |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | Servidor de correo para la recuperación de contraseña, el comprobante que recibe el cliente al pagar su plan y el aviso a ventas. Con `MAIL_MAILER=log` los correos solo se escriben en `storage/logs` |
+| `TILOPAY_SIMULAR` | Solo desarrollo: `true` simula la pasarela cuando no hay credenciales (nunca en producción). Requiere la actualización 004 (`php artisan restaurante:actualizar`) |
 
 No suba el archivo `.env` al repositorio, porque contiene la llave de la aplicación y los datos de conexión.
 

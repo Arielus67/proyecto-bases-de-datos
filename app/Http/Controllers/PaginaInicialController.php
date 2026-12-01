@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
  * Página inicial «/».
  *
  * - Con sesión: lleva al módulo de inicio del empleado (como antes).
+ * - Cliente que ya pagó (cookie de su contratación): lleva a «Mi plan», salvo que pida ver los planes (?planes=1).
  * - Sin sesión: muestra la página comercial de Arqenta System con los planes, o el inicio de
  *   sesión si la instalación la apagó (PAGINA_COMERCIAL=false).
  */
@@ -23,17 +24,17 @@ class PaginaInicialController extends Controller
             return redirect()->route('login');
         }
 
-        return view('inicio.pagina', [
-            'planes' => self::planes(),
-            'roles' => config('planes.roles'),
+        // Un cliente que ya pagó ve su plan; los planes, solo si los pide («Ver planes y precios»)
+        $cliente = ContratacionController::clienteDe($request);
+        if ($cliente && ! $request->boolean('planes')) {
+            return redirect()->route('mi-plan');
+        }
+
+        return view('inicio.pagina', ContratacionController::datosVentana() + [
+            'cliente' => $cliente,
             'comparacion' => config('planes.comparacion'),
             'preguntas' => config('planes.preguntas'),
-            'simbolo' => config('planes.simbolo'),
             'mesesGratis' => (int) config('planes.meses_gratis_anual'),
-            'correoVentas' => config('restaurante.marca.correo'),
-            'whatsapp' => config('restaurante.marca.whatsapp'),
-            'iva' => (float) config('planes.iva_porcentaje', 13),
-            'marca' => config('restaurante.marca.nombre') ?: 'Arqenta System',
         ]);
     }
 

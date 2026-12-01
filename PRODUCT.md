@@ -29,12 +29,13 @@ Restaurantes con ritmo de servicio intenso; conectividad variable; personal con 
 
 ## Capabilities and Constraints
 
-Capacidades reales: pedidos por mesa, pantalla de cocina por estaciones, caja (efectivo, tarjeta, SINPE Móvil, cuentas divididas, tiquetes), menú con categorías y fotos, inventario con recetas que descuentan insumos, alertas de existencias, turnos de caja, clientes, reportes, roles y permisos, verificación en dos pasos, bitácora de auditoría, respaldos cifrados. No hay prueba gratuita automatizada ni pasarela de pago: la contratación es por contacto (correo arqentasystem@gmail.com; WhatsApp pendiente de número).
+Capacidades reales: pedidos por mesa, pantalla de cocina por estaciones, caja (efectivo, tarjeta, SINPE Móvil, cuentas divididas, tiquetes), menú con categorías y fotos, inventario con recetas que descuentan insumos, alertas de existencias, turnos de caja, clientes, reportes, roles y permisos, verificación en dos pasos, bitácora de auditoría, respaldos cifrados. No hay prueba gratuita automatizada. La contratación se paga con tarjeta en la ventana de pago de la página comercial, a través del formulario seguro de Tilopay (el número de tarjeta nunca toca este servidor; el resultado se confirma consultando a Tilopay); el plan mensual cobra el primer mes y el anual los 12 meses. El correo arqentasystem@gmail.com y el WhatsApp de ventas siguen como alternativa.
 
 ## Brand Commitments
 
 - Marca «Arqenta System»: logotipo monolineal geométrico (trazos de grosor único, terminaciones cuadradas, regla de base, nodo en la Q), degradado #0E9F6E → #14B8A6, texto oscuro #0F3B3A. Es la firma del software, distinta de la marca de cada restaurante.
 - Tono de la página comercial elegido por el usuario: **técnico y preciso**.
+- Estilo visual de la página comercial elegido por el usuario (2026-12-01): **el estándar de la categoría** (página de precios SaaS limpia), con la vara de acabado de Toast / Square for Restaurants y Linear / Stripe. Se descartó el mundo «baldosa hidráulica» por recargado.
 - Idioma: español de Costa Rica, trato de «usted» en la página comercial.
 
 ## Evidence on Hand

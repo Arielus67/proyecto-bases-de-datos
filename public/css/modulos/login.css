@@ -495,6 +495,68 @@
     color: var(--tinta-suave);
 }
 
+/* ---------- Instalar la aplicación (solo aparece si el navegador lo permite) ---------- */
+
+.instalar-app {
+    display: flex;
+    justify-content: center;
+    max-width: 440px;
+    align-self: center;
+    width: 100%;
+}
+
+.instalar-app__boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--linea, #d9d3c4);
+    border-radius: var(--radio-control);
+    background: transparent;
+    color: var(--verde);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.instalar-app__boton .ti {
+    font-size: 18px;
+}
+
+.instalar-app__boton:hover {
+    border-color: var(--verde);
+    background: rgba(35, 76, 59, .06);
+}
+
+.instalar-app__boton:focus-visible {
+    outline: 2px solid var(--verde);
+    outline-offset: 2px;
+}
+
+.instalar-app__ios {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--tinta-suave);
+}
+
+.instalar-app__ios .ti {
+    flex: none;
+    margin-top: 2px;
+    font-size: 16px;
+}
+
+.instalar-app [hidden] {
+    display: none;
+}
+
 /* ---------- Panel derecho: fotografía ---------- */
 
 .acceso__foto {

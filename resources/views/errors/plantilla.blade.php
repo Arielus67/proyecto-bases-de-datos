@@ -38,11 +38,12 @@
     // «Volver atrás» solo si se llegó desde otra página de este mismo sitio
     $anterior = url()->previous();
     $actual = url()->current();
-    $volver = $anterior && $anterior !== $actual && str_starts_with($anterior, url('/')) ? $anterior : null;
+    $volver = $anterior && $anterior !== $actual && str_starts_with($anterior, url('/')) && $principal !== 'recargar' ? $anterior : null;
 
     $acciones = match ($principal) {
         'login' => [['texto' => 'Iniciar sesión', 'url' => route('login'), 'icono' => 'ti-login-2']],
         'reintentar' => [['texto' => 'Intentar de nuevo', 'url' => $actual, 'icono' => 'ti-refresh', 'reintentar' => true]],
+        'recargar' => [['texto' => 'Intentar de nuevo', 'url' => route('login'), 'icono' => 'ti-refresh', 'recargar' => true]],
         default => [['texto' => $conSesion ? 'Ir a mi panel' : 'Ir al inicio', 'url' => route('inicio'), 'icono' => 'ti-home']],
     };
 @endphp
@@ -56,6 +57,7 @@
     <meta name="theme-color" content="#234C3B">
     <title>{{ $titulo }} · {{ $restaurante }}</title>
     <link rel="shortcut icon" href="{{ asset('img/marca/favicon.png') }}">
+    @include('layouts.partials.pwa')
     <link rel="stylesheet" href="{{ asset('vendor/fuentes/fuentes.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/tabler-icons/tabler-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/paginas/error.css') }}?v={{ @filemtime(public_path('css/paginas/error.css')) }}">
@@ -84,7 +86,7 @@
 
             <p class="tarjeta-error__codigo">
                 <span class="tarjeta-error__punto" aria-hidden="true"></span>
-                Error {{ $codigo }}
+                {{ $etiqueta ?? 'Error ' . $codigo }}
             </p>
             <h1 id="error-titulo">{{ $titulo }}</h1>
             <p class="tarjeta-error__mensaje">{{ $mensaje }}</p>
@@ -109,7 +111,7 @@
 
             <div class="tarjeta-error__acciones">
                 @foreach ($acciones as $accion)
-                    <a class="boton-error boton-error--principal" href="{{ $accion['url'] }}" @if (! empty($accion['reintentar']) && isset($reintentarEn)) data-reintentar aria-disabled="true" tabindex="-1" @endif>
+                    <a class="boton-error boton-error--principal" href="{{ $accion['url'] }}" @if (! empty($accion['recargar'])) data-recargar-pagina @endif @if (! empty($accion['reintentar']) && isset($reintentarEn)) data-reintentar aria-disabled="true" tabindex="-1" @endif>
                         <i class="ti {{ $accion['icono'] }}" aria-hidden="true"></i> {{ $accion['texto'] }}
                     </a>
                 @endforeach
