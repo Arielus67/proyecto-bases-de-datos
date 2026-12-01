@@ -6,7 +6,7 @@ Instalación de **un restaurante** en un servidor propio (Windows o Linux) con M
 
 | Componente | Versión | Notas |
 |---|---|---|
-| PHP | 8.2 o superior | Extensiones: `pdo_mysql`, `mbstring`, `openssl`, `gd` (fotos y logo), `intl`, `fileinfo` |
+| PHP | **8.3 o 8.4** (8.2 deja de recibir parches de seguridad el 31/12/2026) | Extensiones: `pdo_mysql`, `mbstring`, `openssl`, `gd` (fotos y logo), `intl`, `fileinfo` |
 | MySQL | 8.4 LTS | `mysqldump` y `mysql` disponibles (ruta en `MYSQL_BIN_PATH`) |
 | Servidor web | IIS, Apache o Nginx + PHP-FPM | La raíz del sitio debe ser la carpeta `public/` |
 | Composer | 2.x | Solo para instalar dependencias |
@@ -69,11 +69,12 @@ Comprobar: `php artisan schedule:list`.
 
 ## 6. Primer día
 
-1. Entre como administrador → **Control → Empresa**: razón social, cédula jurídica, dirección, teléfono, logo, tasas de IVA y servicio, responsable de datos personales.
-2. **Personal → Empleados**: cree las cuentas reales (contraseñas de 12+ caracteres).
-3. **Menú**: productos, recetas e insumos; reemplace las fotos de ejemplo por fotos propias.
-4. Genere un respaldo manual y verifique que llegó a la copia externa.
-5. Revise `/privacidad` y `/terminos` con un abogado y ajústelos (`resources/views/legal/`).
+1. Entre como administrador: el sistema le pedirá activar la **verificación en dos pasos** (escanee el QR con Google/Microsoft Authenticator y guarde los 8 códigos de respaldo impresos o en un gestor de contraseñas).
+2. **Control → Empresa**: razón social, cédula jurídica, dirección, teléfono, logo, tasas de IVA y servicio, responsable de datos personales.
+3. **Personal → Empleados**: cree las cuentas reales (contraseñas de 12+ caracteres).
+4. **Menú**: productos, recetas e insumos; reemplace las fotos de ejemplo por fotos propias.
+5. Genere un respaldo manual y verifique que llegó a la copia externa.
+6. Revise `/privacidad` y `/terminos` con un abogado y ajústelos (`resources/views/legal/`).
 
 ## 7. Actualizar a una versión nueva
 
@@ -99,3 +100,10 @@ php artisan up
 - [ ] Cuentas de prueba desactivadas
 - [ ] Datos de la empresa completos
 - [ ] Textos legales revisados
+- [ ] `SEGURIDAD_2FA_OBLIGATORIA=administradores` y todos los administradores con la 2FA activa
+- [ ] La raíz del sitio es `public/` (comprobar que `https://…/.env` responde 404)
+- [ ] Puerto 3306 cerrado en el firewall; solo 80/443 (y SSH/RDP restringido por IP)
+- [ ] Contraseñas nuevas y únicas para `restaurante_app`, la cuenta de respaldos y el correo SMTP (nunca las del entorno de desarrollo)
+- [ ] `composer audit` sin avisos
+
+> **APP_KEY** cifra las sesiones, los secretos de la verificación en dos pasos y la llave de respaldos. Guárdela aparte: si se pierde o cambia, cada empleado debe volver a configurar su 2FA (un administrador la restablece desde **Empleados**).

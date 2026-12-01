@@ -29,10 +29,5 @@
 @endsection
 
 @push('css')
-    <style>
-        .consentimiento { grid-column: 1 / -1; padding: .75rem 1rem; border: 1px solid #e5e7eb; border-radius: .5rem; background: #fafaf7; font-size: .875rem; }
-        .consentimiento label { display: flex; gap: .5rem; align-items: flex-start; }
-        .consentimiento input[type=checkbox] { margin-top: .2rem; }
-        .consentimiento small { display: block; margin-top: .25rem; color: #6b7280; }
-    </style>
+    <link rel="stylesheet" href="{{ asset('css/modulos/clientes.css') }}?v={{ @filemtime(public_path('css/modulos/clientes.css')) }}">
 @endpush

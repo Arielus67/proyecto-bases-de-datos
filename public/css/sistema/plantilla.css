@@ -57,6 +57,9 @@ body.DEFAULT_THEME {
 
 #main-wrapper .page-wrapper {
     background: var(--fondo);
+    /* El menú lateral propio ocupa su columna: se anula el margen que pone la plantilla */
+    margin-left: 0 !important;
+    padding-left: 0 !important;
 }
 
 #main-wrapper .page-wrapper > div > header {

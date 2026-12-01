@@ -8,9 +8,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Cabeceras de seguridad en todas las respuestas:
- *  - CSP: solo se cargan recursos del propio servidor (las bibliotecas se sirven desde
- *    public/vendor). 'unsafe-inline' sigue permitido porque varias vistas usan estilos y
- *    atributos style en línea; los scripts en línea también, por los datos que pasan las vistas.
+ *  - CSP estricta: solo scripts y estilos en archivos del propio servidor (las bibliotecas se
+ *    sirven desde public/vendor). Sin 'unsafe-inline': un script inyectado no se ejecuta.
+ *    Las vistas pasan datos en <script type="application/json"> (no ejecutable) y los valores
+ *    dinámicos de estilo en data-css-valor; una prueba impide volver a usar código en línea.
  *  - frame-ancestors / X-Frame-Options: nadie puede incrustar el sistema (clickjacking).
  *  - HSTS solo cuando la petición llega por HTTPS.
  */
@@ -23,8 +24,8 @@ class CabecerasSeguridad
         $cabeceras = [
             'Content-Security-Policy' => implode('; ', [
                 "default-src 'self'",
-                "script-src 'self' 'unsafe-inline'",
-                "style-src 'self' 'unsafe-inline'",
+                "script-src 'self'",
+                "style-src 'self'",
                 "img-src 'self' data: blob:",
                 "font-src 'self' data:",
                 "connect-src 'self'",
@@ -32,6 +33,9 @@ class CabecerasSeguridad
                 "frame-ancestors 'none'",
                 "base-uri 'self'",
                 "object-src 'none'",
+                "frame-src 'none'",
+                "worker-src 'self'",
+                "manifest-src 'self'",
             ]),
             'X-Frame-Options' => 'DENY',
             'X-Content-Type-Options' => 'nosniff',

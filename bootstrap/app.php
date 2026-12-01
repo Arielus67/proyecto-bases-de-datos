@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\BloquearDuranteRestauracion::class,
             \App\Http\Middleware\IdentificarUsuarioSql::class,
             \App\Http\Middleware\VerificarSesionUnica::class,
+            \App\Http\Middleware\ExigirDosPasos::class,
         ]);
 
         $middleware->encryptCookies(except: ['menu_contraido']);

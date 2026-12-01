@@ -1,3 +1,8 @@
+// Valores de anillos y barras: se pasan por data-css-valor (la CSP no permite atributos style)
+document.querySelectorAll('[data-css-valor]').forEach(function (nodo) {
+    nodo.style.setProperty('--valor', nodo.getAttribute('data-css-valor'));
+});
+
 (function () {
     const datos = Restaurante.datos('datos-dashboard') || {};
     const etiquetas = datos.etiquetas || [];

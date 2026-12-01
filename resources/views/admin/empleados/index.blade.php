@@ -50,6 +50,13 @@
                                 <button type="submit" title="Cerrar sesión abierta" class="text-gray-500 hover:text-red-600"><i class="ti ti-logout text-lg"></i></button>
                             </form>
                         @endif
+                        @if (in_array($item->id_empleado, $conDosPasos ?? [], true) && $item->id_empleado !== auth()->id() && \App\Support\Acceso::permite(route('admin.empleados.dos-pasos.restablecer', $item->id_empleado), 'DELETE'))
+                            <form method="POST" action="{{ route('admin.empleados.dos-pasos.restablecer', $item->id_empleado) }}" data-confirm="¿Restablecer la verificación en dos pasos de {{ $item->nombre }} {{ $item->apellido }}? Deberá configurarla de nuevo con su teléfono.">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" title="Restablecer verificación en dos pasos" class="text-gray-500 hover:text-red-600"><i class="ti ti-shield-off text-lg"></i></button>
+                            </form>
+                        @endif
                     </x-admin.actions>
                 </td>
             </tr>

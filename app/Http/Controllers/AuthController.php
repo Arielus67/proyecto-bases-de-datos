@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\VerificarSesionUnica;
+use App\Models\Empleado;
+use App\Support\DosPasos;
 use App\Support\SesionUnica;
 use App\Support\TurnoAutomatico;
 use Illuminate\Database\QueryException;
@@ -46,7 +48,8 @@ class AuthController extends Controller
         ];
 
         try {
-            $valido = Auth::attempt($credenciales);
+            // Solo se comprueba la contraseña: la sesión se abre después (y tras el segundo paso si aplica)
+            $valido = Auth::validate($credenciales);
         } catch (\RuntimeException $e) {
             // Hash dañado o de otro algoritmo: se trata como credenciales incorrectas, sin error 500
             Log::warning('Inicio de sesión con un hash de contraseña no válido', ['correo' => $datos['correo'], 'error' => $e->getMessage()]);
@@ -62,9 +65,28 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($llave);
-        $request->session()->regenerate();
 
-        $empleado = $request->user();
+        $empleado = Empleado::where('correo', $datos['correo'])->where('activo', 1)->firstOrFail();
+
+        if (DosPasos::activa($empleado)) {
+            $request->session()->regenerate();
+            $request->session()->put(DosPasosController::PENDIENTE, [
+                'id' => $empleado->id_empleado,
+                'huella' => DosPasosController::huellaCuenta($empleado),
+                'expira' => now()->addMinutes((int) config('restaurante.dos_pasos.minutos_desafio', 5))->getTimestamp(),
+            ]);
+
+            return redirect()->route('dos-pasos.desafio');
+        }
+
+        return $this->completarInicio($request, $empleado);
+    }
+
+    /** Abre la sesión una vez comprobadas la contraseña y, si aplica, el segundo paso. */
+    public function completarInicio(Request $request, Empleado $empleado)
+    {
+        Auth::login($empleado);
+        $request->session()->regenerate();
 
         if ($empleado->rutaInicio() === null) {
             Auth::logout();

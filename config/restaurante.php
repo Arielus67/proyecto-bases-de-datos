@@ -2,6 +2,15 @@
 
 return [
 
+    // Verificación en dos pasos (TOTP). obligatoria: «administradores», «todos» o «nadie».
+    // Se considera administrador a quien tenga cualquiera de los permisos de la lista.
+    'dos_pasos' => [
+        'obligatoria' => env('SEGURIDAD_2FA_OBLIGATORIA', 'administradores'),
+        'permisos_administrativos' => ['roles.crear', 'roles.editar', 'empleados.crear', 'empleados.editar', 'respaldos.restaurar', 'empresa.configurar'],
+        // Minutos para escribir el código después de la contraseña
+        'minutos_desafio' => 5,
+    ],
+
     // Marca del software (quien lo desarrolla), distinta del nombre del restaurante que lo usa
     'marca' => [
         'nombre' => env('SISTEMA_MARCA', 'Arqenta System'),

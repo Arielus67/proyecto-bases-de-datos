@@ -87,7 +87,9 @@ class PermisosTest extends TestCase
     {
         $publicas = ['login', 'login.store', 'logout', 'sesion.latido', 'inicio', 'up', 'storage.local', 'storage.local.upload',
             // Recuperación de contraseña (firmada y con límite) y documentos legales
-            'contrasena.solicitar', 'contrasena.enviar', 'contrasena.restablecer', 'contrasena.guardar', 'legal.privacidad', 'legal.terminos'];
+            'contrasena.solicitar', 'contrasena.enviar', 'contrasena.restablecer', 'contrasena.guardar', 'legal.privacidad', 'legal.terminos',
+            // Segundo paso del login y la seguridad de la propia cuenta (cada empleado gestiona la suya)
+            'dos-pasos.desafio', 'dos-pasos.verificar', 'cuenta.seguridad', 'cuenta.seguridad.activar', 'cuenta.seguridad.codigos', 'cuenta.seguridad.desactivar'];
 
         foreach (Route::getRoutes() as $ruta) {
             if (in_array($ruta->getName(), $publicas, true) || $ruta->uri() === 'up') {

@@ -1,0 +1,157 @@
+/* Verificación en dos pasos y seguridad de la cuenta (sobre la plantilla del login) */
+
+.dos-pasos__codigo {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.2em;
+    font-size: 18px;
+}
+
+.dos-pasos__ayuda {
+    margin: 18px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--tinta-suave);
+}
+
+.dos-pasos__pasos {
+    margin: 0 0 18px;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--tinta-suave);
+}
+
+.dos-pasos__pasos li + li {
+    margin-top: 4px;
+}
+
+.dos-pasos__qr {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0 0 20px;
+    padding: 14px;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+    background: var(--blanco);
+}
+
+.dos-pasos__qr img {
+    flex: none;
+    width: 140px;
+    height: 140px;
+}
+
+.dos-pasos__qr figcaption {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--tinta-suave);
+}
+
+.dos-pasos__clave {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--tinta);
+    word-break: break-all;
+}
+
+.dos-pasos__codigos {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 16px;
+    margin: 0 0 20px;
+    padding: 16px 16px 16px 36px;
+    border: 1px dashed var(--dorado);
+    border-radius: var(--radio-control);
+    background: var(--crema);
+}
+
+.dos-pasos__codigos code {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--tinta);
+}
+
+.dos-pasos__estado {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border-radius: var(--radio-control);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.dos-pasos__estado .ti {
+    font-size: 20px;
+}
+
+.dos-pasos__estado--activa {
+    background: #E8F1EA;
+    color: var(--verde);
+}
+
+.dos-pasos__accion {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-control);
+}
+
+.dos-pasos__accion summary {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tinta);
+    cursor: pointer;
+}
+
+.dos-pasos__accion[open] summary {
+    margin-bottom: 12px;
+}
+
+.boton--secundario {
+    border: 1px solid var(--linea);
+    background: var(--blanco);
+    color: var(--verde);
+}
+
+.boton--secundario:hover {
+    border-color: var(--verde);
+}
+
+.boton--peligro {
+    border: 0;
+    background: #A63A2B;
+    color: var(--blanco);
+}
+
+.boton--peligro:hover {
+    background: #8A2F23;
+}
+
+.dos-pasos__salidas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    align-items: center;
+}
+
+.dos-pasos__salidas form {
+    margin: 0;
+}
+
+@media (max-width: 520px) {
+    .dos-pasos__qr {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .dos-pasos__codigos {
+        grid-template-columns: 1fr;
+    }
+}

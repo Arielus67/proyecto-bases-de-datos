@@ -16,6 +16,14 @@ Todos los recursos de terceros se sirven desde el propio servidor (`public/vendo
 | Fotos de productos subidas desde el panel (`public/img/productos/*.jpg`, `*.webp`) | — | **Desconocida** | **Sin verificar** | — | **Revisar**: las cargaron usuarios. Cada restaurante debe usar fotos propias. No incluya estas fotos en una instalación para otro cliente |
 | Logo de la empresa subido en **Control → Empresa** (`public/img/empresa/`) | — | Del cliente | — | El cliente declara tener derecho a usarlo | — |
 
+## Verificación en dos pasos
+
+| Paquete | Licencia |
+|---|---|
+| `pragmarx/google2fa` | MIT |
+| `paragonie/constant_time_encoding` | MIT |
+| `bacon/bacon-qr-code` y `dasprid/enum` | BSD-2-Clause (uso comercial permitido; conservar el aviso de copyright) |
+
 ## Datos de ubicaciones (`resources/data/ubicaciones`)
 
 | Archivo | Origen | Licencia |

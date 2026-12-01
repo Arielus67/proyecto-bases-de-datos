@@ -9,6 +9,7 @@ use App\Http\Controllers\ControllerCaja;
 use App\Http\Controllers\ControllerCocina;
 use App\Http\Controllers\ControllerMesa;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DosPasosController;
 use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\LegalController;
@@ -38,6 +39,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/contrasena/olvido', [RestablecerContrasenaController::class, 'enviar'])->middleware('throttle:5,10')->name('contrasena.enviar');
     Route::get('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'formulario'])->middleware('signed')->name('contrasena.restablecer');
     Route::post('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'guardar'])->middleware(['signed', 'throttle:5,10'])->name('contrasena.guardar');
+
+    // Segundo paso del inicio de sesión (después de una contraseña correcta)
+    Route::get('/login/verificacion', [DosPasosController::class, 'desafio'])->name('dos-pasos.desafio');
+    Route::post('/login/verificacion', [DosPasosController::class, 'verificarDesafio'])->middleware('throttle:10,1')->name('dos-pasos.verificar');
 });
 
 // Documentos legales (públicos)
@@ -46,6 +51,12 @@ Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.termi
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+    // Seguridad de la cuenta: verificación en dos pasos (cada empleado gestiona la suya)
+    Route::get('/cuenta/seguridad', [DosPasosController::class, 'cuenta'])->name('cuenta.seguridad');
+    Route::post('/cuenta/seguridad/activar', [DosPasosController::class, 'activar'])->middleware('throttle:10,1')->name('cuenta.seguridad.activar');
+    Route::post('/cuenta/seguridad/codigos', [DosPasosController::class, 'regenerarCodigos'])->middleware('throttle:5,1')->name('cuenta.seguridad.codigos');
+    Route::delete('/cuenta/seguridad', [DosPasosController::class, 'desactivar'])->middleware('throttle:5,1')->name('cuenta.seguridad.desactivar');
+
     Route::get('/sesion/latido', fn () => response()->noContent())->name('sesion.latido');
     Route::get('/', [AuthController::class, 'inicio'])->name('inicio');
 
@@ -84,6 +95,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
             ->middlewareFor('destroy', "can:{$permiso}.eliminar");
     }
 
+    Route::delete('empleados/{empleado}/dos-pasos', [DosPasosController::class, 'restablecer'])->middleware('can:empleados.editar')->name('empleados.dos-pasos.restablecer');
     Route::get('empresa', [EmpresaController::class, 'edit'])->middleware('can:empresa.configurar')->name('empresa.edit');
     Route::put('empresa', [EmpresaController::class, 'update'])->middleware('can:empresa.configurar')->name('empresa.update');
 

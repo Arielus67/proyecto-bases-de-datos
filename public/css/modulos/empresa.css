@@ -1,0 +1,8 @@
+/* Datos de la empresa */
+
+.empresa-seccion { grid-column: 1 / -1; margin-top: .5rem; padding-top: .75rem; border-top: 1px solid #ececec; font-size: 1rem; font-weight: 600; color: var(--color-bosque, #1f3d2b); }
+.empresa-seccion:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.empresa-ancho { grid-column: 1 / -1; }
+.empresa-aviso { margin-bottom: 1rem; padding: .75rem 1rem; border: 1px solid #f0c36d; border-radius: .5rem; background: #fff8e6; color: #7a4f00; font-size: .875rem; }
+.empresa-logo { height: 4rem; width: auto; padding: .25rem; border: 1px solid #e5e7eb; border-radius: .375rem; background: #fff; }
+.empresa-nota { align-self: end; padding-bottom: .5rem; font-size: .75rem; color: #6b7280; }

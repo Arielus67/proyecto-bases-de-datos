@@ -27,7 +27,12 @@ class EmpleadoController extends Controller
             ->orderBy('nombre')
             ->paginate(15);
 
-        return view('admin.empleados.index', compact('items'));
+        // Quiénes tienen la verificación en dos pasos activa (para mostrar «Restablecer»)
+        $conDosPasos = \App\Support\DosPasos::disponible()
+            ? \Illuminate\Support\Facades\DB::table(\App\Support\DosPasos::TABLA)->whereIn('id_empleado', $items->pluck('id_empleado'))->pluck('id_empleado')->all()
+            : [];
+
+        return view('admin.empleados.index', compact('items', 'conDosPasos'));
     }
 
     public function cerrarSesion(Request $request, $id)

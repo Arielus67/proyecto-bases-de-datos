@@ -112,6 +112,17 @@ body.DEFAULT_THEME {
     color: var(--peligro-700);
 }
 
+.sesion__seguridad {
+    padding: 0 var(--esp-2);
+    text-decoration: none;
+}
+
+.sesion__seguridad:hover {
+    border-color: var(--borde);
+    background: var(--superficie-sutil, var(--superficie));
+    color: var(--primario);
+}
+
 /* ---------- Foco visible con teclado en todo el sistema ---------- */
 
 .page-wrapper :is(a, button, [role="button"], summary):focus-visible,

@@ -212,8 +212,33 @@ class CorreccionesAuditoriaTest extends TestCase
         $html = $this->iniciarSesionComo($this->crearEmpleado('Administrador', 'admin@prueba.test'))
             ->get(route('admin.dashboard'))->assertOk()->getContent();
 
-        $this->assertStringContainsString("sessionStorage.getItem(clave)", $html);
-        $this->assertStringContainsString("'menu-lateral-posicion'", $html);
+        $this->assertStringContainsString('js/sistema/menu-posicion.js', $html);
+        $this->assertStringContainsString("'menu-lateral-posicion'", file_get_contents(public_path('js/sistema/menu-posicion.js')));
+    }
+
+    public function test_la_csp_no_permite_codigo_en_linea_y_las_vistas_no_lo_usan(): void
+    {
+        $csp = $this->get(route('login'))->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString('unsafe-inline', $csp);
+        $this->assertStringNotContainsString('unsafe-eval', $csp);
+        $this->assertStringContainsString("script-src 'self'", $csp);
+
+        $vistas = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views')));
+        foreach ($vistas as $archivo) {
+            $ruta = $archivo->getPathname();
+            // Los correos no pasan por el navegador del sistema: ahí los estilos en línea son obligatorios
+            if (! str_ends_with($ruta, '.blade.php') || str_contains($ruta, DIRECTORY_SEPARATOR . 'correos' . DIRECTORY_SEPARATOR)) {
+                continue;
+            }
+
+            $html = file_get_contents($ruta);
+            $relativa = str_replace(resource_path('views'), '', $ruta);
+            $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\b(src|type="application\/json")=?)[^>]*>/', $html, "Script en línea en $relativa");
+            $this->assertDoesNotMatchRegularExpression('/<style\b/', $html, "Bloque <style> en $relativa");
+            $this->assertDoesNotMatchRegularExpression('/\sstyle="/', $html, "Atributo style en $relativa");
+            $this->assertDoesNotMatchRegularExpression('/\son[a-z]+="/', $html, "Manejador on…= en $relativa");
+            $this->assertStringNotContainsString('javascript:', $html, "URL javascript: en $relativa");
+        }
     }
 
     public function test_la_marca_del_sistema_firma_las_pantallas_y_se_puede_ocultar(): void

@@ -1,4 +1,5 @@
-{{-- Plantilla de las pantallas de acceso secundarias (recuperar contraseña) con la marca del login --}}
+{{-- Plantilla de las pantallas de acceso secundarias (recuperar contraseña, verificación en dos
+     pasos, seguridad de la cuenta) con la marca del login --}}
 @php
     $palabras = preg_split('/\s+/', trim(config('app.name')));
     $destacada = array_pop($palabras);
@@ -11,6 +12,7 @@
 <head>
     @include('layouts.partials.head')
     <link rel="stylesheet" href="{{ asset('css/modulos/login.css') }}">
+    @stack('css')
 </head>
 
 <body class="acceso">
@@ -28,11 +30,20 @@
                 <div class="acceso__contenido">
                     @if ($errors->any())
                         <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle"></i><span>{{ $errors->first() }}</span></div>
+                    @elseif (session('error'))
+                        <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle"></i><span>{{ session('error') }}</span></div>
+                    @endif
+                    @if (session('success'))
+                        <div class="mensaje mensaje--exito" role="status"><i class="ti ti-circle-check"></i><span>{{ session('success') }}</span></div>
                     @endif
 
                     @yield('contenido')
 
-                    <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Volver a iniciar sesión</a>
+                    @hasSection('volver')
+                        @yield('volver')
+                    @else
+                        <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Volver a iniciar sesión</a>
+                    @endif
                     <x-marca-sistema class="acceso__firma" />
                 </div>
             </section>

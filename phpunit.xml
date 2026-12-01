@@ -19,6 +19,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Las pruebas de dos pasos activan la política por su cuenta -->
+        <env name="SEGURIDAD_2FA_OBLIGATORIA" value="nadie"/>
         <env name="APP_NAME" value="La Cuchara de Luisón"/>
         <!-- Los registros de las pruebas van a storage/logs/testing.log, no al log de la aplicación -->
         <env name="LOG_CHANNEL" value="pruebas"/>

@@ -20,6 +20,8 @@
 - Fase `montos` en el kit de MySQL y flujo de CI en GitHub Actions.
 
 ### Seguridad
+- **Verificación en dos pasos (TOTP)**: obligatoria para quien tiene permisos administrativos (`SEGURIDAD_2FA_OBLIGATORIA`), opcional para el resto. Secreto cifrado con APP_KEY, 8 códigos de respaldo de un solo uso (guardados como HMAC), protección contra reutilización de códigos, límite de intentos y desafío que vence en 5 minutos. Pantalla «Seguridad de la cuenta» y restablecimiento por un administrador. Actualización 003.
+- **CSP estricta**: `script-src 'self'` y `style-src 'self'` sin `'unsafe-inline'`; los estilos y scripts en línea pasaron a archivos y una prueba impide reintroducirlos.
 - APP_KEY rotada; `restaurante_app` ya no tiene una contraseña fija en el script.
 - Contraseñas de 12+ caracteres con mayúsculas, minúsculas y números; se cierran las sesiones al cambiar contraseña, rol o estado.
 - Cabeceras de seguridad (CSP, X-Frame-Options, nosniff, Referrer-Policy, HSTS con HTTPS).

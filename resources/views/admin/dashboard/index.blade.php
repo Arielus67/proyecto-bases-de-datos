@@ -139,7 +139,7 @@
                     <span class="kpi__etiqueta"><i class="ti ti-armchair"></i> Ocupación del salón</span>
                 </div>
                 <div class="kpi__ocupacion">
-                    <div class="anillo" style="--valor: {{ $pctOcupacion }}" role="img" aria-label="{{ $pctOcupacion }}% de ocupación">
+                    <div class="anillo" data-css-valor="{{ $pctOcupacion }}" role="img" aria-label="{{ $pctOcupacion }}% de ocupación">
                         <svg viewBox="0 0 44 44" aria-hidden="true">
                             <circle class="anillo__pista" cx="22" cy="22" r="18"/>
                             <circle class="anillo__progreso" cx="22" cy="22" r="18" pathLength="100"/>
@@ -341,7 +341,7 @@
                                             <span class="ranking__nombre">{{ data_get($producto, 'nombre', '—') }}</span>
                                             <span class="ranking__cantidad num">{{ $cantidad }} <small>· {{ $participacion }}%</small></span>
                                         </div>
-                                        <span class="ranking__barra"><span style="--valor: {{ round($cantidad / $maxProducto * 100) }}%"></span></span>
+                                        <span class="ranking__barra"><span data-css-valor="{{ round($cantidad / $maxProducto * 100) }}%"></span></span>
                                     </div>
                                 </li>
                             @endforeach

@@ -25,7 +25,7 @@
             <div class="velo-movil" data-cerrar-menu-movil hidden></div>
 
             {{-- CONTENIDO PRINCIPAL --}}
-            <div class="page-wrapper flex-1 min-w-0 flex flex-col justify-between" style="margin-left: 0 !important; padding-left: 0 !important;">
+            <div class="page-wrapper flex-1 min-w-0 flex flex-col justify-between">
 
                 <div>
                     {{-- BARRA SUPERIOR --}}
