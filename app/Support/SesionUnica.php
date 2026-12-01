@@ -71,10 +71,10 @@ final class SesionUnica
             return (bool) Sp::salida('sp_sesion_validar', [
                 'id_empleado' => (int) $empleado->id_empleado,
                 'token' => $token,
-            ], 'vigente', 'BIT');
+            ], 'vigente');
         }
 
-        $consulta = DB::connection('sqlsrv')->table('SESION_ACTIVA')
+        $consulta = DB::table('SESION_ACTIVA')
             ->where('id_empleado', $empleado->id_empleado)
             ->where('token', $token);
 
@@ -97,7 +97,7 @@ final class SesionUnica
             return;
         }
 
-        DB::connection('sqlsrv')->table('SESION_ACTIVA')
+        DB::table('SESION_ACTIVA')
             ->where('id_empleado', $idEmpleado)
             ->when($token !== null, fn ($consulta) => $consulta->where('token', $token))
             ->delete();
@@ -122,7 +122,8 @@ final class SesionUnica
     {
         $codigo = (int) ($e->errorInfo[1] ?? 0);
 
-        return in_array($codigo, [208, 2812], true)
+        // 1146: la tabla no existe; 1305: el procedimiento no existe
+        return in_array($codigo, [1146, 1305], true)
             || str_contains($e->getMessage(), 'no such table: SESION_ACTIVA');
     }
 
@@ -148,7 +149,7 @@ final class SesionUnica
 
     private static function abrirConConsultas(array $parametros): bool
     {
-        $bd = DB::connection('sqlsrv');
+        $bd = DB::connection();
 
         return $bd->transaction(function () use ($bd, $parametros) {
             $bd->table('SESION_ACTIVA')
@@ -180,7 +181,7 @@ final class SesionUnica
         $codigo = (int) ($e->errorInfo[1] ?? 0);
 
         return $codigo === self::ERROR_OCUPADA
-            || in_array($codigo, [2601, 2627], true)
+            || $codigo === 1062
             || str_contains($e->getMessage(), 'ya tiene una sesión abierta')
             || ($e->getCode() === '23000' && str_contains($e->getMessage(), 'SESION_ACTIVA'));
     }

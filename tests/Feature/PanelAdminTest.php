@@ -29,7 +29,7 @@ class PanelAdminTest extends TestCase
 
     private function sembrarVentas(): void
     {
-        $bd = DB::connection('sqlsrv');
+        $bd = DB::connection('mysql');
 
         $mesero = $this->crearEmpleado('Mesero', 'mesero@prueba.test');
         $cajero = $this->crearEmpleado('Cajero', 'cajero@prueba.test');
@@ -118,8 +118,8 @@ class PanelAdminTest extends TestCase
     #[DataProvider('formulariosAdmin')]
     public function test_cada_formulario_de_crear_y_editar_responde(string $ruta, array $parametros): void
     {
-        DB::connection('sqlsrv')->table('INSUMO')->insert(['nombre_insumo' => 'Arroz', 'unidad_medida' => 'kg', 'stock_actual' => 10, 'stock_minimo' => 2, 'costo_unitario' => 900]);
-        DB::connection('sqlsrv')->table('CLIENTE')->insert(['cedula' => '123456789', 'nombre' => 'Ana', 'apellido' => 'Mora']);
+        DB::connection('mysql')->table('INSUMO')->insert(['nombre_insumo' => 'Arroz', 'unidad_medida' => 'kg', 'stock_actual' => 10, 'stock_minimo' => 2, 'costo_unitario' => 900]);
+        DB::connection('mysql')->table('CLIENTE')->insert(['cedula' => '123456789', 'nombre' => 'Ana', 'apellido' => 'Mora']);
 
         $this->get(route($ruta, $parametros))->assertOk();
     }

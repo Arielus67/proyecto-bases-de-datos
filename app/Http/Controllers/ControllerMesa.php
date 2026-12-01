@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use App\Models\Mesa;
 use App\Models\Producto;
-use App\Models\ComandaNoSql;
-use App\Models\BitacoraEventoNoSql;
+use App\Models\BitacoraEvento;
+use App\Support\Sp;
 use Illuminate\Support\Facades\Log;
 
 class ControllerMesa extends Controller
@@ -20,7 +20,7 @@ class ControllerMesa extends Controller
     {
         $mesas = Mesa::orderBy('numero_mesa')->get();
 
-        $sql = DB::connection('sqlsrv');
+        $sql = DB::connection();
 
         // Pedido abierto de cada mesa: [id_mesa => id_pedido] (para agregarle más productos)
         $pedidosActivos = $sql->table('PEDIDO')
@@ -75,7 +75,8 @@ class ControllerMesa extends Controller
     }
 
     /**
-     * Registrar pedido en SQL Server y MongoDB.
+     * Registra el pedido con sp_registrar_pedido. La pantalla de cocina lo ve en cuanto
+     * se confirma (lee las líneas pendientes de DETALLE_PEDIDO).
      */
     public function store(Request $request)
     {
@@ -92,68 +93,34 @@ class ControllerMesa extends Controller
 
         $datos['id_empleado'] = (int) $request->user()->id_empleado;
 
+        $sql = DB::connection();
+
+        // Reintento del mismo envío (doble clic, red lenta): el procedimiento devuelve el pedido ya creado
+        $yaExistia = $sql->table('PEDIDO')->where('token_idempotencia', $datos['token_idempotencia'])->exists();
+
         try {
-            $jsonLineas = json_encode($datos['detalles'], JSON_THROW_ON_ERROR);
+            $nuevoIdPedido = (int) Sp::salida('sp_registrar_pedido', [
+                'token_idempotencia' => $datos['token_idempotencia'],
+                'id_mesa'            => (int) $datos['id_mesa'],
+                'id_empleado'        => $datos['id_empleado'],
+                'observaciones'      => $datos['observaciones'] ?? null,
+                'json_lineas'        => json_encode($datos['detalles'], JSON_THROW_ON_ERROR),
+            ], 'nuevo_id_pedido');
 
-            $resultado = DB::connection('sqlsrv')->select(
-                'SET NOCOUNT ON;
-                 DECLARE @nuevo_id INT;
-
-                 EXEC sp_registrar_pedido
-                    @token_idempotencia = ?,
-                    @id_mesa = ?,
-                    @id_empleado = ?,
-                    @observaciones = ?,
-                    @json_lineas = ?,
-                    @nuevo_id_pedido = @nuevo_id OUTPUT;
-
-                 SELECT @nuevo_id AS id_pedido;',
-                [
-                    $datos['token_idempotencia'],
-                    $datos['id_mesa'],
-                    $datos['id_empleado'],
-                    $datos['observaciones'] ?? null,
-                    $jsonLineas,
-                ]
-            );
-
-            $nuevoIdPedido = $resultado[0]->id_pedido ?? null;
-
-            if (!$nuevoIdPedido) {
-                $pedidoSql = DB::connection('sqlsrv')
-                    ->table('PEDIDO')
-                    ->where('token_idempotencia', $datos['token_idempotencia'])
-                    ->first();
-
-                if (!$pedidoSql) {
-                    throw new \Exception('No se encontró el pedido registrado en SQL Server.');
-                }
-
-                $nuevoIdPedido = $pedidoSql->id_pedido;
+            if ($nuevoIdPedido <= 0) {
+                throw new \RuntimeException('No se encontró el pedido registrado.');
             }
-
         } catch (\Throwable $ex) {
-            if (! $this->esDuplicado($ex)) {
+            // 50007: la mesa ya tiene otro pedido abierto (índice único de PEDIDO.mesa_activa)
+            $mesaOcupada = $ex instanceof QueryException && (int) ($ex->errorInfo[1] ?? 0) === 50007;
+
+            if (! $mesaOcupada && ! $this->esDuplicado($ex)) {
                 Log::error('Error al registrar pedido', ['error' => $ex->getMessage()]);
 
                 return response()->json([
                     'success' => false,
                     'error' => $this->mensajeSql($ex),
                 ], 422);
-            }
-
-            $sql = DB::connection('sqlsrv');
-
-            $mismoToken = $sql->table('PEDIDO')
-                ->where('token_idempotencia', $datos['token_idempotencia'])
-                ->value('id_pedido');
-
-            if ($mismoToken) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'El pedido ya estaba registrado.',
-                    'id_pedido' => (int) $mismoToken,
-                ]);
             }
 
             $abierto = $sql->table('PEDIDO')
@@ -168,16 +135,15 @@ class ControllerMesa extends Controller
             ], 409);
         }
 
-        // El pedido ya quedó en SQL Server. Si MongoDB falla no se devuelve error al mesero:
-        // cocina recupera la comanda desde SQL Server (ControllerCocina::recuperarComandasPerdidas).
-        try {
-            $this->guardarComanda((int) $nuevoIdPedido, $datos);
-        } catch (\Throwable $ex) {
-            Log::warning('Pedido OK en SQL, pero falló MongoDB', [
-                'pedido' => $nuevoIdPedido,
-                'error' => $ex->getMessage(),
+        if ($yaExistia) {
+            return response()->json([
+                'success' => true,
+                'message' => 'El pedido ya estaba registrado.',
+                'id_pedido' => $nuevoIdPedido,
             ]);
         }
+
+        BitacoraEvento::registrar('PEDIDO_CREADO', 'Pedido #' . $nuevoIdPedido . ' creado desde la mesa ' . $datos['id_mesa']);
 
         return response()->json([
             'success' => true,
@@ -207,24 +173,20 @@ class ControllerMesa extends Controller
         ])->values()->all();
 
         try {
-            // sp_agregar_items_pedido: nuevas líneas, inventario, subtotal y pedido otra vez ABIERTO
-            DB::connection('sqlsrv')->statement(
-                'EXEC sp_agregar_items_pedido @id_pedido = ?, @json_lineas = ?',
-                [$idPedido, json_encode($lineas, JSON_THROW_ON_ERROR)]
-            );
+            // sp_agregar_items_pedido: nueva ronda de líneas, inventario, subtotal y pedido otra vez ABIERTO
+            Sp::ejecutar('sp_agregar_items_pedido', [
+                'id_pedido'   => $idPedido,
+                'json_lineas' => json_encode($lineas, JSON_THROW_ON_ERROR),
+            ]);
         } catch (\Throwable $ex) {
             Log::error('Error al agregar productos al pedido', ['pedido' => $idPedido, 'error' => $ex->getMessage()]);
 
             return response()->json(['success' => false, 'error' => $this->mensajeSql($ex)], 422);
         }
 
-        // SQL ya quedó confirmado; si MongoDB falla, cocina lo recupera desde SQL Server
-        try {
-            Cache::lock(ComandaNoSql::llaveBloqueo($idPedido), 10)
-                ->block(5, fn () => $this->ampliarComanda($idPedido, $lineas));
-        } catch (\Throwable $ex) {
-            Log::warning('Productos agregados en SQL, pero falló MongoDB', ['pedido' => $idPedido, 'error' => $ex->getMessage()]);
-        }
+        $ronda = (int) DB::table('DETALLE_PEDIDO')->where('id_pedido', $idPedido)->max('ronda');
+
+        BitacoraEvento::registrar('PEDIDO_AMPLIADO', 'Pedido #' . $idPedido . ': ronda ' . $ronda . ' enviada a cocina');
 
         return response()->json(['success' => true, 'id_pedido' => $idPedido]);
     }
@@ -235,7 +197,7 @@ class ControllerMesa extends Controller
     public function entregar(string $id)
     {
         $idPedido = (int) $id;
-        $sql = DB::connection('sqlsrv');
+        $sql = DB::connection();
 
         try {
             $sql->transaction(function () use ($sql, $idPedido) {
@@ -257,7 +219,7 @@ class ControllerMesa extends Controller
                     ->where('estado_cocina', 'LISTO')
                     ->update([
                         'estado_cocina'       => 'ENTREGADO',
-                        'fecha_actualizacion' => DB::raw('GETDATE()'),
+                        'fecha_actualizacion' => now()->toDateTimeString(),
                     ]);
             });
         } catch (\DomainException $e) {
@@ -268,114 +230,8 @@ class ControllerMesa extends Controller
             return response()->json(['success' => false, 'error' => $this->mensajeSql($e)], 422);
         }
 
-        // SQL ya quedó confirmado; si MongoDB falla no se revierte
-        try {
-            $comanda = ComandaNoSql::delPedido($idPedido);
-
-            if ($comanda) {
-                $comanda->estado = 'ENTREGADO';
-                $tiempos = $comanda->tiempos_cocina ?? [];
-                $tiempos['entregado_at'] = now();
-                $comanda->tiempos_cocina = $tiempos;
-                $comanda->save();
-            }
-
-            BitacoraEventoNoSql::create([
-                'evento'     => 'PEDIDO_ENTREGADO',
-                'detalles'   => 'Pedido #' . $idPedido . ' entregado en mesa',
-                'created_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Entrega OK en SQL, pero falló MongoDB', ['pedido' => $idPedido, 'error' => $e->getMessage()]);
-        }
+        BitacoraEvento::registrar('PEDIDO_ENTREGADO', 'Pedido #' . $idPedido . ' entregado en mesa');
 
         return response()->json(['success' => true]);
-    }
-
-    /** Crea la comanda en MongoDB (si el pedido ya tenía comanda, no la duplica). */
-    private function guardarComanda(int $idPedido, array $datos): void
-    {
-        Cache::lock(ComandaNoSql::llaveBloqueo($idPedido), 10)
-            ->block(5, fn () => $this->crearComanda($idPedido, $datos));
-    }
-
-    private function crearComanda(int $idPedido, array $datos): void
-    {
-        // Si ya hay comanda de ESTE pedido no se duplica; las de otro pedido con el mismo número se archivan
-        if (ComandaNoSql::delPedido($idPedido)) {
-            return;
-        }
-
-        ComandaNoSql::create([
-            'id_pedido_sql' => $idPedido,
-            'token_idempotencia' => $datos['token_idempotencia'],
-            'id_mesa' => (int) $datos['id_mesa'],
-            'id_empleado' => (int) $datos['id_empleado'],
-            'estado' => 'ABIERTO',
-            'detalles_con_modificadores' => collect($datos['detalles'])
-                ->map(fn ($d) => $d + ['ronda' => 1])
-                ->all(),
-            'tiempos_cocina' => [
-                'enviado_at' => now(),
-                'preparando_at' => null,
-                'listo_at' => null,
-            ],
-            'ronda_actual' => 1,
-            'ronda_at' => now(),
-        ]);
-
-        BitacoraEventoNoSql::create([
-            'evento' => 'PEDIDO_CREADO',
-            'detalles' => 'Pedido #' . $idPedido . ' creado desde la mesa ' . $datos['id_mesa'],
-            'created_at' => now(),
-        ]);
-    }
-
-    /** Suma una nueva ronda a la comanda: vuelve a ABIERTO y cocina solo ve las líneas nuevas. */
-    private function ampliarComanda(int $idPedido, array $lineas): void
-    {
-        $comanda = ComandaNoSql::delPedido($idPedido);
-
-        // Sin comanda en MongoDB: cocina la reconstruye desde SQL Server
-        if (!$comanda) {
-            return;
-        }
-
-        $rondaAnterior = (int) ($comanda->ronda_actual ?? 1);
-        $ronda = $rondaAnterior + 1;
-
-        $nuevas = collect($lineas)->map(fn ($l) => $l + ['ronda' => $ronda])->all();
-
-        $comanda->detalles_con_modificadores = collect($comanda->detalles_con_modificadores ?? [])
-            ->merge($nuevas)
-            ->values()
-            ->all();
-
-        // ¿Cocina ya terminó lo anterior? Si la comanda sigue ABIERTO / EN_PREPARACION, las rondas
-        // previas siguen pendientes y deben seguir en pantalla junto con la nueva.
-        $anteriorPendiente = in_array($comanda->estado, ComandaNoSql::ESTADOS_COCINA, true);
-
-        if ($anteriorPendiente) {
-            // Se conserva la hora de la ronda pendiente más antigua (el tiempo de espera es real)
-            $comanda->ronda_lista = (int) ($comanda->ronda_lista ?? 0);
-        } else {
-            $comanda->ronda_lista = $rondaAnterior;
-            $comanda->ronda_at = now();
-            $comanda->tiempos_cocina = [
-                'enviado_at' => now(),
-                'preparando_at' => null,
-                'listo_at' => null,
-            ];
-        }
-
-        $comanda->estado = 'ABIERTO';
-        $comanda->ronda_actual = $ronda;
-        $comanda->save();
-
-        BitacoraEventoNoSql::create([
-            'evento' => 'PEDIDO_AMPLIADO',
-            'detalles' => 'Pedido #' . $idPedido . ': ronda ' . $ronda . ' enviada a cocina',
-            'created_at' => now(),
-        ]);
     }
 }

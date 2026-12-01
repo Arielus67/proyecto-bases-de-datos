@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Log;
 abstract class Controller
 {
     /**
-     * Ejecuta una escritura (normalmente un procedimiento almacenado) y, si SQL Server
-     * la rechaza, vuelve al formulario mostrando el mensaje del THROW tal cual.
+     * Ejecuta una escritura (normalmente un procedimiento almacenado) y, si MySQL
+     * la rechaza, vuelve al formulario mostrando el mensaje del SIGNAL tal cual.
      */
     protected function intentar(\Closure $operacion, string $mensajeExito, string $ruta, array $parametrosRuta = [])
     {
@@ -25,10 +25,15 @@ abstract class Controller
         return redirect()->route($ruta, $parametrosRuta)->with('success', $mensajeExito);
     }
 
-    /** Extrae solo el mensaje de SQL Server (sin la consulta ni los datos de conexión). */
+    /** Extrae solo el mensaje de MySQL (sin la consulta ni los datos de conexión). */
     protected function mensajeSql(\Throwable $e): string
     {
-        if (preg_match('/\[SQL Server\](.*?)\s*\(Connection:/s', $e->getMessage(), $m)) {
+        // Errores de negocio: SIGNAL ... MYSQL_ERRNO = 50xxx, MESSAGE_TEXT = '...'
+        if ($e instanceof QueryException && (int) ($e->errorInfo[1] ?? 0) >= 50000 && is_string($e->errorInfo[2] ?? null)) {
+            return trim($e->errorInfo[2]);
+        }
+
+        if (preg_match('/SQLSTATE\[\w+\]: [^:]+: \d+ (.*?)\s*\(Connection:/s', $e->getMessage(), $m)) {
             return trim($m[1]);
         }
 
@@ -38,6 +43,6 @@ abstract class Controller
     protected function esDuplicado(\Throwable $e): bool
     {
         return $e instanceof UniqueConstraintViolationException
-            || ($e instanceof QueryException && preg_match('/duplicate key|UNIQUE constraint failed/i', $e->getMessage()) === 1);
+            || ($e instanceof QueryException && preg_match('/Duplicate entry|UNIQUE constraint failed/i', $e->getMessage()) === 1);
     }
 }

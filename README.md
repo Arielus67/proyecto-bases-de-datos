@@ -6,10 +6,9 @@
 
 ## 2. Descripción general
 
-Aplicación web hecha en Laravel 12. Trabaja con dos bases de datos:
+Aplicación web hecha en Laravel 12 sobre una sola base de datos **MySQL 8** (`RestauranteDB`): mesas, menú, inventario, recetas, pedidos, cola de cocina, facturas, pagos, turnos de caja, roles y permisos, auditoría, alertas de inventario, bitácora de eventos, tiempos de cocina, respaldos y sesiones activas. Las reglas de negocio importantes viven en procedimientos almacenados y triggers.
 
-- **SQL Server** (`RestauranteDB`): mesas, menú, inventario, recetas, pedidos, facturas, pagos, turnos de caja, roles y permisos, auditoría, alertas de inventario, respaldos y sesiones activas. Las reglas de negocio importantes viven en procedimientos almacenados y triggers.
-- **MongoDB** (`restaurante_mongo`): comandas de cocina con notas libres, bitácora de eventos y tiempos de preparación.
+La llave con la que se cifran las cédulas de los clientes se guarda aparte, en el esquema `RestauranteDB_seguridad`, para que no viaje dentro de los respaldos.
 
 ## 3. Objetivo del sistema
 
@@ -24,19 +23,16 @@ Que el salón, la cocina y la caja trabajen sobre la misma información sin erro
 | Capa | Tecnología |
 |---|---|
 | Servidor web | PHP 8.2 o superior, Laravel 12 |
-| Base relacional | SQL Server 2019 o superior (Developer o Express) |
-| Base no relacional | MongoDB 6 o superior |
+| Base de datos | MySQL 8.0 o superior (probado con 8.4) |
 | Interfaz | Plantilla MaterialM (Tailwind CSS), Tabler Icons, Chart.js |
-| Pruebas | PHPUnit 11 (`php artisan test`) y un kit de pruebas para SQL Server (`php artisan restaurante:pruebas-sqlserver`) |
+| Pruebas | PHPUnit 11 (`php artisan test`) y un kit de pruebas para MySQL (`php artisan restaurante:pruebas-mysql`) |
 
 ## 5. Requisitos para ejecutarlo
 
-- PHP 8.2 o superior con las extensiones `pdo_sqlsrv`, `sqlsrv`, `mongodb`, `openssl`, `mbstring` y `fileinfo`.
-- Microsoft ODBC Driver 17 o 18 for SQL Server.
+- PHP 8.2 o superior con las extensiones `pdo_mysql`, `openssl`, `mbstring` y `fileinfo` (XAMPP ya las trae).
 - Composer 2.
-- SQL Server con una cuenta que pueda crear bases de datos y hacer respaldos. Con autenticación de Windows en su propio equipo esto normalmente ya se cumple.
-- SQL Server Management Studio (SSMS) para ejecutar los scripts.
-- MongoDB escuchando en `127.0.0.1:27017`, u otro servidor configurado en `.env`. Si MongoDB no está disponible, la pantalla de cocina sigue mostrando los pedidos desde SQL Server en modo de solo lectura.
+- MySQL 8.0 o superior con una cuenta que pueda crear bases de datos (para instalar) y las herramientas `mysql` y `mysqldump` (vienen con MySQL Server; se usan para respaldar y restaurar).
+- Un cliente para ejecutar los scripts: la consola `mysql` o MySQL Workbench. El cliente de MariaDB que trae XAMPP no sirve con MySQL 8.4 (no tiene el método de autenticación `caching_sha2_password`).
 
 ## 6. Instalación de dependencias
 
@@ -59,47 +55,52 @@ Variables importantes:
 |---|---|
 | `APP_NAME` | Nombre comercial que aparece en pantallas, ticket y respaldos. Por defecto: La Cuchara de Luison |
 | `APP_DEBUG` | `false` en producción, para no mostrar detalles de errores |
-| `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexión a SQL Server. Para una instancia con nombre use `EQUIPO\INSTANCIA`. Deje usuario y contraseña vacíos para usar autenticación de Windows |
-| `DB_BACKUP_PATH` | Carpeta del servidor SQL Server donde se guardan los `.bak`. Si queda vacía, se usa la carpeta de respaldos configurada en SQL Server |
-| `DB_IMPERSONAR_ROLES` | `true` para que cada petición de mesero, cocina o caja se ejecute con el rol de SQL Server correspondiente (requiere permiso IMPERSONATE) |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexión a MySQL (por defecto `127.0.0.1:3306`, base `RestauranteDB`). Se recomienda el usuario `restaurante_app` que crea el script 2 |
+| `DB_COLLATION` | `utf8mb4_0900_as_ci`, la misma de los scripts (distingue tildes, no mayúsculas) |
+| `DB_TIMEZONE` | Zona horaria de la sesión de MySQL para `NOW()`: `-06:00` (Costa Rica) |
+| `DB_BACKUP_PATH` | Carpeta donde la aplicación guarda los respaldos `.sql`. Si no existe, se crea al generar el primero |
+| `MYSQL_BIN_PATH` | Carpeta que contiene `mysqldump.exe` y `mysql.exe`, por ejemplo `'C:\Program Files\MySQL\MySQL Server 8.4\bin'` (entre comillas simples). Vacía = se buscan en el `PATH` |
+| `DB_BACKUP_USERNAME`, `DB_BACKUP_PASSWORD` | Cuenta administradora (por ejemplo `root`) que se usa solo para `mysqldump`, restaurar y el kit de pruebas: `restaurante_app` no puede recrear procedimientos ni triggers. Vacía = se usa la cuenta de la aplicación |
+| `DB_IMPERSONAR_ROLES` | `true` para que cada petición de mesero, cocina o caja se ejecute con el rol de MySQL correspondiente (`SET ROLE`). Solo tiene efecto si se conecta con `restaurante_app` |
 | `SESION_UNICA_MINUTOS` | Minutos sin actividad tras los que una sesión abandonada libera la cuenta |
-| `DB_MONGO_HOST`, `DB_MONGO_PORT`, `DB_MONGO_DATABASE` | Conexión a MongoDB |
-| `DB_MONGO_TIMEOUT_MS` | Cuánto espera la aplicación a MongoDB antes de usar el modo de respaldo (2000 ms por defecto) |
 
 No suba el archivo `.env` al repositorio, porque contiene la llave de la aplicación y los datos de conexión.
 
-## 8. Configuración de SQL Server
+## 8. Configuración de MySQL
 
-1. Habilite la autenticación que vaya a usar: Windows, o mixta si va a usar usuario y contraseña.
-2. Si la aplicación se conecta por TCP, habilite TCP/IP en *SQL Server Configuration Manager*.
-3. La cuenta de conexión de la aplicación necesita crear la base, hacer respaldos y, para restaurar desde la aplicación, permiso de `dbcreator` o `sysadmin`.
+1. Instale MySQL Server 8 y deje el servicio iniciado (en Windows se llama, por ejemplo, `MySQL84`).
+2. Para instalar use una cuenta administradora (por ejemplo `root`). Para el día a día, la aplicación puede conectarse con `restaurante_app`, que crea el script 2 con los cuatro roles del sistema.
+3. Cambie la contraseña de `restaurante_app` después de instalar: `ALTER USER 'restaurante_app'@'localhost' IDENTIFIED BY '...';`
 
 ## 9. Creación y configuración de la base de datos
 
-El script `1_RestauranteDB_estructura.sql` crea la base `RestauranteDB` si no existe. También activa `ALLOW_SNAPSHOT_ISOLATION` y `READ_COMMITTED_SNAPSHOT`. Con eso, las pantallas que se consultan cada 5 segundos no se bloquean con los cobros.
+El script `1_RestauranteDB_estructura.sql` crea el esquema `RestauranteDB_seguridad` (con una llave AES de 256 bits generada al azar) y la base `RestauranteDB` con juego de caracteres `utf8mb4` y collation `utf8mb4_0900_as_ci`. Todas las tablas usan InnoDB, que da transacciones, llaves foráneas y bloqueo por fila. Las lecturas de las pantallas que se refrescan cada 5 segundos no se bloquean con los cobros porque InnoDB lee instantáneas (MVCC).
+
+Las reglas que en SQL Server eran índices únicos filtrados se implementan con columnas generadas: `PEDIDO.mesa_activa` (una mesa no puede tener dos pedidos abiertos) y `TURNO_CAJA.turno_abierto` (un cajero no puede tener dos turnos abiertos).
 
 ## 10. Ejecución de los scripts SQL
 
-En SSMS, abra y ejecute **en este orden** los archivos de `database/sql/`:
-
-1. `1_RestauranteDB_estructura.sql`: crea la base de datos, las 24 tablas con sus restricciones e índices.
-2. `2_RestauranteDB_programacion.sql`: vistas, triggers, funciones, procedimientos, roles de SQL Server y permisos.
-3. `3_datos_iniciales.sql`: catálogos, menú de ejemplo, catálogo de permisos y un usuario de prueba por rol.
-
-Los scripts son de **instalación limpia**: se ejecutan una sola vez, en un servidor donde todavía no existe `RestauranteDB`. Para reinstalar, borre antes la base (`DROP DATABASE RestauranteDB`). El script 3 crea el catálogo de permisos y asigna los permisos iniciales a los roles Administrador, Mesero, Cocinero y Cajero. El único objeto que se crea fuera de la base es `sp_restaurar_restaurante`, que vive en `master` y usa `CREATE OR ALTER` para que una reinstalación no falle.
-
-Después cree los índices de MongoDB:
+Ejecute **en este orden** los archivos de `database/sql/`:
 
 ```bash
-php artisan restaurante:mongo-indices
+mysql -u root -p < database/sql/1_RestauranteDB_estructura.sql
+mysql -u root -p < database/sql/2_RestauranteDB_programacion.sql
+mysql -u root -p < database/sql/3_datos_iniciales.sql
 ```
+
+1. `1_RestauranteDB_estructura.sql`: esquema de seguridad con la llave de cifrado, la base de datos y las 26 tablas con sus restricciones e índices.
+2. `2_RestauranteDB_programacion.sql`: vistas, funciones (permisos y cifrado de cédulas), triggers, procedimientos almacenados, roles de MySQL, permisos y el usuario `restaurante_app`.
+3. `3_datos_iniciales.sql`: catálogos, menú de ejemplo, catálogo de permisos y un usuario de prueba por rol.
+
+Los scripts son de **instalación limpia**: se ejecutan una sola vez, en un servidor donde todavía no existen `RestauranteDB` ni `RestauranteDB_seguridad`. Para reinstalar, borre antes las dos bases. **Ojo:** si borra `RestauranteDB_seguridad`, se genera una llave nueva y las cédulas de respaldos anteriores ya no se pueden descifrar.
 
 ## 11. Configuración de respaldos
 
-- Escriba la carpeta en `.env`, por ejemplo `DB_BACKUP_PATH=C:\RespaldosRestaurante\`. Es una carpeta **del equipo donde corre SQL Server**. Si no existe, SQL Server la crea al generar el primer respaldo.
-- La cuenta del servicio de SQL Server (por ejemplo `NT Service\MSSQL$MSSQLSERVER01`) debe tener permiso de escritura en esa carpeta.
-- Desde **Control → Respaldos** se generan respaldos `.bak` con `CHECKSUM`, que se verifican con `RESTORE VERIFYONLY` y quedan registrados en `RESPALDO_BD`.
-- El botón **Restaurar base de datos** pide la contraseña del administrador y una confirmación. Antes de restaurar guarda automáticamente un respaldo del estado actual. Solo restaura SQL Server: MongoDB no cambia.
+- Escriba la carpeta en `.env`, por ejemplo `DB_BACKUP_PATH=C:\RespaldosRestaurante\`, y la carpeta de las herramientas en `MYSQL_BIN_PATH`. El usuario con el que corre PHP debe poder escribir en esa carpeta.
+- Desde **Control → Respaldos** se genera un archivo `.sql` con `mysqldump` (`--single-transaction`, así que no detiene el restaurante; incluye datos, vistas, procedimientos, funciones y triggers). Se guarda su tamaño y su huella SHA-256 en `RESPALDO_BD`.
+- **Verificar** comprueba que el archivo existe, que terminó completo y que su huella SHA-256 no cambió.
+- El botón **Restaurar base de datos** pide la contraseña del administrador y una confirmación. Antes de restaurar guarda automáticamente un respaldo del estado actual y después ejecuta el archivo con `mysql`. La cola de cocina, la bitácora y los tiempos vuelven también al estado del respaldo.
+- La llave de cifrado (`RestauranteDB_seguridad`) no entra en los respaldos: respáldela por separado y guárdela en un lugar distinto.
 
 ## 12. Configuración de usuarios y roles
 
@@ -132,18 +133,18 @@ Si un rol tiene un único permiso de operación (`mesero.usar`, `cocina.usar` o 
 Cómo se aplican los permisos:
 
 - **En Laravel:** cada ruta declara su permiso con el middleware `can:` (ver `routes/web.php`). Si alguien entra por la URL sin permiso recibe 403. El menú y los botones se muestran según esos mismos permisos (`App\Support\Acceso`).
-- **En SQL Server:** las tablas `PERMISO` y `ROL_PERMISO`, la función `fn_tiene_permiso` y la vista `vw_permisos_empleado`. Los procedimientos `sp_registrar_pedido`, `sp_cobrar_cuenta` y `sp_anular_pedido` rechazan a empleados sin el permiso necesario, aunque la llamada no venga de la aplicación.
+- **En MySQL:** las tablas `PERMISO` y `ROL_PERMISO`, la función `fn_tiene_permiso` y la vista `vw_permisos_empleado`. Los procedimientos `sp_registrar_pedido`, `sp_cobrar_cuenta` y `sp_anular_pedido` rechazan a empleados sin el permiso necesario, aunque la llamada no venga de la aplicación.
 
 ## 14. Estructura general del proyecto
 
 ```
 app/
-  Console/Commands/      comandos: contraseña, índices de MongoDB, kit de pruebas de SQL Server
+  Console/Commands/      comandos: contraseña y kit de pruebas de MySQL
   Http/Controllers/      un controlador por módulo (panel, salón, cocina, caja)
-  Http/Middleware/       sesión única, identificación del usuario en SQL Server, rol de SQL Server por módulo
-  Models/                modelos Eloquent (SQL Server) y *NoSql (MongoDB)
-  Support/               Sp (llamadas a procedimientos), SesionUnica, Acceso (permisos por ruta)
-database/sql/            los tres scripts de SQL Server
+  Http/Middleware/       sesión única, identificación del usuario en MySQL, rol de MySQL por módulo
+  Models/                modelos Eloquent
+  Support/               Sp (llamadas a procedimientos), ColaCocina, RespaldoMysql, SesionUnica, Acceso
+database/sql/            los tres scripts de MySQL
 docs/                    documento del proyecto e inventario de iconos y licencias
 public/                  CSS y JS del sistema, plantilla MaterialM, imágenes
 resources/views/         vistas Blade (layouts de la plantilla, panel, salón, cocina, caja)
@@ -155,7 +156,7 @@ tests/                   pruebas automáticas
 
 - **Panel administrativo:** dashboard; catálogos de categorías, estaciones, productos con foto, insumos, recetas, mesas, clientes y métodos de pago; empleados; roles y permisos; pedidos; facturas; pagos; turnos de caja; reporte de ventas; auditoría de pedidos; alertas de stock; respaldos y restauración.
 - **Salón (mesero):** mapa de mesas, toma de pedidos y rondas adicionales, entrega.
-- **Cocina:** cola de comandas en tiempo real con cambio de estado.
+- **Cocina:** cola de comandas en tiempo real con cambio de estado. Se arma con las líneas pendientes de `DETALLE_PEDIDO` (cada ronda que agrega el mesero lleva su número y su hora de envío) y los tiempos de espera se guardan en `TIEMPO_COCINA`.
 - **Caja:** cobro con varios métodos de pago, descuento, ticket, facturas emitidas y cierre de turno.
 - **Seguridad:**
   - Una sola sesión activa por cuenta, y bloqueo de pestañas duplicadas en el mismo navegador.
@@ -182,39 +183,40 @@ En las pruebas de carga de esta auditoría, esa configuración casi triplicó la
 
 ## 17. Procedimiento para ejecutar pruebas
 
-Pruebas automáticas, que no necesitan SQL Server ni MongoDB porque usan una base SQLite temporal:
+Pruebas automáticas, que no necesitan MySQL porque usan una base SQLite temporal:
 
 ```bash
 php artisan test
 ```
 
-Pruebas reales sobre SQL Server: concurrencia, niveles de aislamiento, estrés, respaldos, restauración y fallos. Trabajan sobre una base aparte (`RestauranteDB_Pruebas`), que el kit borra y vuelve a crear con los tres scripts. Nunca modifican `RestauranteDB`:
+Pruebas reales sobre MySQL: concurrencia (procesos en paralelo contra la misma mesa, el mismo pedido y el mismo insumo), niveles de aislamiento, estrés, respaldos, restauración y fallos. Trabajan sobre una copia aparte (`RestauranteDB_Pruebas`), que el kit borra y vuelve a crear desde la base principal. Nunca modifican `RestauranteDB`:
 
 ```bash
-php artisan restaurante:pruebas-sqlserver
-php artisan restaurante:pruebas-sqlserver --solo=concurrencia,aislamiento
-php artisan restaurante:pruebas-sqlserver --usuarios=5,10,25 --segundos=10
+php artisan restaurante:pruebas-mysql
+php artisan restaurante:pruebas-mysql --solo=concurrencia,aislamiento
+php artisan restaurante:pruebas-mysql --usuarios=5,10,25 --segundos=10
 ```
 
-El informe queda en `storage/app/pruebas/informe-sqlserver-<fecha>.md` (y `.json`). La ejecución completa tarda entre 10 y 20 minutos según el equipo.
+El informe queda en `storage/app/pruebas/informe_mysql_<fecha>.md`.
 
 ## 18. Consideraciones de seguridad
 
 - Use `APP_DEBUG=false` y HTTPS en producción.
 - Cambie las contraseñas de los usuarios de prueba antes de usar el sistema con datos reales.
-- La cuenta de conexión de SQL Server debe tener solo los permisos necesarios. Active `DB_IMPERSONAR_ROLES=true` si quiere que SQL Server aplique los permisos de cada rol en cada petición.
-- Guarde los respaldos fuera de la carpeta `public` (la aplicación lo exige) y copie los `.bak` a otro equipo o a la nube con regularidad.
+- Conecte la aplicación con `restaurante_app` y no con `root`. Active `DB_IMPERSONAR_ROLES=true` si quiere que MySQL aplique los permisos de cada rol en cada petición.
+- Guarde los respaldos fuera de la carpeta `public` (la aplicación lo exige) y copie los `.sql` a otro equipo o a la nube con regularidad.
 - Las fotos que suban los usuarios deben ser propias o tener licencia (ver `docs/ICONOS_Y_LICENCIAS.md`).
 
 ## 19. Solución de problemas comunes
 
 | Problema | Solución |
 |---|---|
-| `could not find driver` | Instale las extensiones `pdo_sqlsrv` y `sqlsrv` para su versión de PHP y el ODBC Driver for SQL Server |
-| `Login failed for user` | Revise `DB_USERNAME` y `DB_PASSWORD`, o déjelos vacíos para autenticación de Windows |
-| Error al generar respaldo: `Operating system error 5` | La cuenta del servicio de SQL Server no tiene permiso de escritura en `DB_BACKUP_PATH` |
+| `could not find driver` | Active la extensión `pdo_mysql` en `php.ini` |
+| `Access denied for user` | Revise `DB_USERNAME` y `DB_PASSWORD` |
+| `Authentication plugin 'caching_sha2_password' cannot be loaded` | Está usando el cliente de MariaDB de XAMPP: use el `mysql.exe` de MySQL Server o MySQL Workbench |
+| `The environment file is invalid` | En `.env`, escriba las rutas de Windows entre comillas simples (`'C:\Program Files\...'`), no dobles |
+| Error al generar respaldo: `No se encontró mysqldump.exe` | Revise `MYSQL_BIN_PATH` |
 | `Tu rol no tiene permisos asignados` | Ejecute `3_datos_iniciales.sql` o asigne permisos al rol desde Roles y permisos |
 | `Esta cuenta ya tiene una sesión abierta` | Cierre la otra sesión con «Salir», pida a un administrador que la cierre desde Empleados, o espere `SESION_UNICA_MINUTOS` |
-| La cocina muestra «MongoDB no está disponible» | Inicie el servicio de MongoDB. Mientras tanto la cola se ve desde SQL Server en modo de solo lectura |
 | `Too Many Attempts` al iniciar sesión | Hubo demasiados intentos desde la misma dirección. Espere un minuto |
 | Los iconos o gráficos no aparecen | El equipo no tiene Internet: los iconos y Chart.js se cargan desde CDN. Vea la recomendación en `docs/ICONOS_Y_LICENCIAS.md` |

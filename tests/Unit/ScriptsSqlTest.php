@@ -5,6 +5,10 @@ namespace Tests\Unit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+/**
+ * Revisión estática de los scripts de MySQL (database/sql). La ejecución real se prueba con
+ * php artisan restaurante:pruebas-mysql.
+ */
 class ScriptsSqlTest extends TestCase
 {
     public static function scripts(): array
@@ -16,53 +20,84 @@ class ScriptsSqlTest extends TestCase
         ];
     }
 
-    private function lineas(string $archivo): array
+    private function texto(string $archivo): string
     {
         $texto = file_get_contents(dirname(__DIR__, 2) . '/database/sql/' . $archivo);
-        $sinCadenas = preg_replace("/N?'(?:[^']|'')*'/", "''", $texto);
 
-        return array_map('rtrim', explode("\n", str_replace("\r\n", "\n", $sinCadenas)));
+        return str_replace("\r\n", "\n", $texto);
+    }
+
+    /** Código sin comentarios ni cadenas, para buscar palabras clave. */
+    private function codigo(string $archivo): string
+    {
+        $sinComentarios = preg_replace('/^\s*--.*$/m', '', $this->texto($archivo));
+
+        return preg_replace("/'(?:[^'\\\\]|''|\\\\.)*'/", "''", $sinComentarios);
     }
 
     #[DataProvider('scripts')]
-    public function test_los_scripts_crean_los_objetos_sin_validar_si_existen(string $archivo): void
+    public function test_no_quedan_restos_de_t_sql(string $archivo): void
     {
-        $texto = implode("
-", $this->lineas($archivo));
+        $codigo = $this->codigo($archivo);
 
-        $this->assertDoesNotMatchRegularExpression('/(OBJECT_ID|DB_ID|DATABASE_PRINCIPAL_ID|IS_ROLEMEMBER|COL_LENGTH)\s*\(/i', preg_replace('/^CREATE (PROCEDURE|FUNCTION|TRIGGER|VIEW).*?^GO$/ms', '', $texto));
-        $this->assertSame(
-            $archivo === '2_RestauranteDB_programacion.sql' ? ['sp_restaurar_restaurante'] : [],
-            preg_match_all('/CREATE OR ALTER PROCEDURE dbo\.(\w+)/', $texto, $m) ? $m[1] : []
-        );
+        $this->assertDoesNotMatchRegularExpression('/^\s*GO\s*$/mi', $codigo, "{$archivo}: separador GO de SQL Server");
+        $this->assertDoesNotMatchRegularExpression('/\b(dbo\.|NVARCHAR|GETDATE\s*\(|SCOPE_IDENTITY|IDENTITY\s*\(|THROW\b|OPENJSON|SESSION_CONTEXT|NOCOUNT|TRY_CAST|BEGIN TRY)/i', $codigo, "{$archivo}: sintaxis de SQL Server");
     }
 
-    #[DataProvider('scripts')]
-    public function test_se_conservan_los_punto_y_coma_obligatorios(string $archivo): void
+    public function test_los_bloques_delimiter_estan_cerrados(): void
     {
-        $codigo = array_values(array_filter($this->lineas($archivo), fn ($l) => trim($l) !== ''));
+        $codigo = $this->codigo('2_RestauranteDB_programacion.sql');
 
-        foreach ($codigo as $i => $linea) {
-            $limpia = trim($linea);
+        $this->assertSame(substr_count($codigo, 'DELIMITER $$'), substr_count($codigo, 'DELIMITER ;'));
+        $this->assertMatchesRegularExpression('/DELIMITER ;\s*$/', preg_replace('/^(CREATE ROLE|GRANT|CREATE USER|SET DEFAULT ROLE).*$/m', '', $codigo));
+    }
 
-            if (preg_match('/^(BEGIN TRAN|COMMIT|ROLLBACK)/i', $limpia) || preg_match('/\b(BEGIN|COMMIT|ROLLBACK) TRANSACTION$/i', $limpia)) {
-                $this->assertStringEndsWith(';', $limpia, "{$archivo}: falta ; en «{$limpia}»");
+    /** Todo procedimiento que abre una transacción debe revertirla si algo falla. */
+    public function test_las_transacciones_se_revierten_ante_errores(): void
+    {
+        preg_match_all('/CREATE PROCEDURE (\w+)\((.*?)^END\$\$/ms', $this->codigo('2_RestauranteDB_programacion.sql'), $procedimientos, PREG_SET_ORDER);
+
+        $this->assertNotEmpty($procedimientos);
+
+        foreach ($procedimientos as [, $nombre, $cuerpo]) {
+            if (! str_contains($cuerpo, 'START TRANSACTION')) {
+                continue;
             }
 
-            $sangria = fn (string $l) => strlen($l) - strlen(ltrim($l));
-
-            if ($i > 0 && preg_match('/^THROW\b/i', $limpia) && $sangria($codigo[$i - 1]) >= $sangria($linea)) {
-                $this->assertStringEndsWith(';', trim($codigo[$i - 1]), "{$archivo}: la instrucción antes de «{$limpia}» debe terminar en ;");
-            }
+            $this->assertMatchesRegularExpression('/DECLARE EXIT HANDLER FOR SQLEXCEPTION\s+BEGIN\s+ROLLBACK;\s+RESIGNAL;/', $cuerpo, "{$nombre}: falta el manejador que revierte la transacción");
+            $this->assertStringContainsString('COMMIT;', $cuerpo, "{$nombre}: abre una transacción y no la confirma");
         }
+    }
 
-        $this->assertNotEmpty($codigo);
+    public function test_existen_los_procedimientos_que_usa_la_aplicacion(): void
+    {
+        $codigo = $this->codigo('2_RestauranteDB_programacion.sql');
+
+        foreach ([
+            'sp_registrar_pedido', 'sp_agregar_items_pedido', 'sp_cobrar_cuenta', 'sp_anular_pedido', 'sp_anular_factura',
+            'sp_reporte_ventas', 'sp_sesion_abrir', 'sp_sesion_validar', 'sp_sesion_cerrar', 'sp_respaldo_registrar',
+            'sp_respaldo_marcar_verificacion', 'sp_empleado_insertar', 'sp_empleado_actualizar', 'sp_receta_reemplazar',
+            'sp_producto_eliminar', 'sp_rol_insertar', 'sp_rol_actualizar', 'sp_turno_caja_insertar',
+        ] as $procedimiento) {
+            $this->assertMatchesRegularExpression('/^CREATE PROCEDURE ' . $procedimiento . '\(/m', $codigo, "Falta {$procedimiento}");
+        }
+    }
+
+    /** MySQL cobra los errores de negocio con SIGNAL; la aplicación muestra MESSAGE_TEXT (máx. 128 caracteres). */
+    public function test_los_mensajes_de_signal_caben_en_message_text(): void
+    {
+        preg_match_all("/MESSAGE_TEXT = '((?:[^']|'')*)'/", $this->texto('2_RestauranteDB_programacion.sql'), $mensajes);
+
+        $this->assertNotEmpty($mensajes[1]);
+
+        foreach ($mensajes[1] as $mensaje) {
+            $this->assertLessThanOrEqual(128, mb_strlen(str_replace("''", "'", $mensaje)), "Mensaje demasiado largo: {$mensaje}");
+        }
     }
 
     public function test_las_llaves_foraneas_tienen_nombre_y_no_se_repiten(): void
     {
-        $texto = implode("
-", $this->lineas('1_RestauranteDB_estructura.sql'));
+        $texto = $this->codigo('1_RestauranteDB_estructura.sql');
 
         preg_match_all('/CONSTRAINT (\w+)\s+FOREIGN KEY/', $texto, $nombradas);
         $this->assertSame(substr_count($texto, 'FOREIGN KEY'), count($nombradas[1]));
@@ -73,12 +108,22 @@ class ScriptsSqlTest extends TestCase
         $this->assertSame([], $repetidos);
     }
 
-    public function test_se_conservan_los_indices_que_usa_la_aplicacion(): void
+    /** Los índices únicos filtrados de SQL Server se reemplazan por columnas generadas únicas. */
+    public function test_se_conservan_las_reglas_de_unicidad_que_usa_la_aplicacion(): void
     {
-        $texto = implode("
-", $this->lineas('1_RestauranteDB_estructura.sql'));
+        $texto = $this->codigo('1_RestauranteDB_estructura.sql');
 
-        $this->assertMatchesRegularExpression('/CREATE UNIQUE INDEX UQ_TURNO_CAJA_Abierto ON TURNO_CAJA \(id_empleado\)\s+WHERE fecha_cierre IS NULL;/', $texto);
-        $this->assertStringContainsString('CREATE UNIQUE INDEX UQ_PEDIDO_MesaAbierta ON PEDIDO (id_mesa)', $texto);
+        $this->assertMatchesRegularExpression('/turno_abierto INT GENERATED ALWAYS AS \(\s*CASE WHEN fecha_cierre IS NULL THEN id_empleado END\s*\) STORED/', $texto);
+        $this->assertStringContainsString('CONSTRAINT UQ_TURNO_CAJA_Abierto UNIQUE (turno_abierto)', $texto);
+        $this->assertMatchesRegularExpression('/mesa_activa INT GENERATED ALWAYS AS \(\s*CASE WHEN estado IN \(.*?\) THEN id_mesa END\s*\) STORED/s', $texto);
+        $this->assertStringContainsString('CONSTRAINT UQ_PEDIDO_MesaAbierta UNIQUE (mesa_activa)', $texto);
+    }
+
+    public function test_la_llave_de_cifrado_no_vive_en_la_base_que_se_respalda(): void
+    {
+        $texto = $this->codigo('1_RestauranteDB_estructura.sql');
+
+        $this->assertStringContainsString('CREATE TABLE RestauranteDB_seguridad.LLAVE_CIFRADO', $texto);
+        $this->assertDoesNotMatchRegularExpression('/CREATE TABLE LLAVE_CIFRADO/', $texto);
     }
 }

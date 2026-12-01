@@ -1,9 +1,3 @@
-@if ($sinMongo ?? false)
-    <div class="kds-aviso-mongo" role="alert">
-        <i class="ti ti-alert-triangle"></i>
-        MongoDB no está disponible. La cola se muestra desde SQL Server en modo de solo lectura; los cambios de estado se habilitan cuando vuelva la conexión.
-    </div>
-@endif
 @forelse($comandas as $comanda)
     @php
         $esAbierto = $comanda->estado === 'ABIERTO';
@@ -11,18 +5,18 @@
         $claseBadge = $esAbierto ? 'badge-abierto' : 'badge-preparacion';
 
         // Todas las rondas que cocina aún no terminó (no solo la última)
-        $lineas = $comanda->lineasPendientes();
+        $lineas = $comanda->lineas;
         $rondas = $lineas->map(fn ($d) => (int) ($d['ronda'] ?? 1))->unique()->sort()->values();
         $variasRondas = $rondas->count() > 1;
         $etiquetaRonda = $variasRondas
             ? 'Rondas ' . $rondas->first() . '–' . $rondas->last()
             : (($rondas->first() ?? 1) > 1 ? 'Ronda ' . $rondas->first() : null);
-        $horaEnvio = $comanda->ronda_at ?? $comanda->created_at;
+        $horaEnvio = $comanda->ronda_at;
         $minutos = (int) $horaEnvio->diffInMinutes(now());
         $claseTiempo = $minutos >= 20 ? 'kds-hora--critica' : ($minutos >= 10 ? 'kds-hora--atencion' : '');
     @endphp
 
-    <div class="kds-card {{ $claseCard }}" data-comanda="{{ $comanda->_id }}" data-estado="{{ $comanda->estado }}">
+    <div class="kds-card {{ $claseCard }}" data-comanda="{{ $comanda->id }}" data-estado="{{ $comanda->estado }}">
 
         <div class="kds-card-header">
             <div class="kds-header-fila">
@@ -35,8 +29,8 @@
                 </div>
 
                 <div class="kds-pedido">
-                    <span class="kds-etiqueta">Pedido SQL</span>
-                    <span class="kds-pedido-num">#{{ $comanda->id_pedido_sql }}</span>
+                    <span class="kds-etiqueta">Pedido</span>
+                    <span class="kds-pedido-num">#{{ $comanda->id_pedido }}</span>
                 </div>
             </div>
 
@@ -82,16 +76,14 @@
         </div>
 
         <div class="kds-card-footer">
-            @if ($sinMongo ?? false)
-                <p class="kds-solo-lectura"><i class="ti ti-lock"></i> Solo lectura mientras MongoDB no responde</p>
-            @elseif ($comanda->estado === 'ABIERTO')
-                <button type="button" data-cambiar-estado="EN_PREPARACION" data-id="{{ $comanda->_id }}"
+            @if ($comanda->estado === 'ABIERTO')
+                <button type="button" data-cambiar-estado="EN_PREPARACION" data-id="{{ $comanda->id }}"
                     class="kds-btn kds-btn-iniciar">
                     <i class="ti ti-flame"></i>
                     Iniciar preparación
                 </button>
             @elseif($comanda->estado === 'EN_PREPARACION')
-                <button type="button" data-cambiar-estado="LISTO" data-id="{{ $comanda->_id }}"
+                <button type="button" data-cambiar-estado="LISTO" data-id="{{ $comanda->id }}"
                     class="kds-btn kds-btn-listo">
                     <i class="ti ti-check"></i>
                     Marcar como listo

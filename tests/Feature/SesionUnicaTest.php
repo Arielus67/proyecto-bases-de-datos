@@ -35,7 +35,7 @@ class SesionUnicaTest extends TestCase
 
     private function sesiones(): \Illuminate\Database\Query\Builder
     {
-        return DB::connection('sqlsrv')->table('SESION_ACTIVA');
+        return DB::connection('mysql')->table('SESION_ACTIVA');
     }
 
     private function entrar(string $correo = 'mesero@prueba.test')
@@ -179,7 +179,7 @@ class SesionUnicaTest extends TestCase
         $programacion = file_get_contents($archivoProgramacion);
 
         $this->assertStringContainsString('CREATE TABLE SESION_ACTIVA', $estructura);
-        $this->assertMatchesRegularExpression('/id_empleado\s+INT UNIQUE NOT NULL/', $estructura);
+        $this->assertStringContainsString('CONSTRAINT UQ_SESION_ACTIVA_Empleado UNIQUE (id_empleado)', $estructura);
 
         foreach (['sp_sesion_abrir', 'sp_sesion_validar', 'sp_sesion_cerrar'] as $procedimiento) {
             $this->assertStringContainsString('CREATE PROCEDURE ' . $procedimiento, $programacion);

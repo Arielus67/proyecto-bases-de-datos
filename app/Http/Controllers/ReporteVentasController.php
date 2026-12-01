@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Sp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reporte de ventas: delega en el procedimiento sp_reporte_ventas (la lógica de agrupación vive en SQL Server).
+ * Reporte de ventas: delega en el procedimiento sp_reporte_ventas (la lógica de agrupación vive en MySQL).
  */
 class ReporteVentasController extends Controller
 {
@@ -44,11 +45,12 @@ class ReporteVentasController extends Controller
         $error = null;
 
         try {
-            // Fin inclusivo: hasta el último instante que guarda DATETIME en ese día (23:59:59.997)
-            $filas = DB::connection('sqlsrv')->select(
-                'EXEC sp_reporte_ventas @fecha_inicio = ?, @fecha_fin = ?, @agrupar_por = ?',
-                [$inicio . ' 00:00:00', $fin . ' 23:59:59.997', $agrupar]
-            );
+            // Fin inclusivo: DATETIME de MySQL guarda segundos enteros, así que el día termina en 23:59:59
+            $filas = Sp::consultar('sp_reporte_ventas', [
+                'fecha_inicio' => $inicio . ' 00:00:00',
+                'fecha_fin'    => $fin . ' 23:59:59',
+                'agrupar_por'  => $agrupar,
+            ]);
         } catch (\Throwable $e) {
             report($e);
             $error = $this->mensajeSql($e);

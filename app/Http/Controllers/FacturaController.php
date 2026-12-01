@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BitacoraEventoNoSql;
+use App\Models\BitacoraEvento;
 use App\Models\Factura;
 use App\Support\Sp;
 use Illuminate\Http\Request;
@@ -44,16 +44,16 @@ class FacturaController extends Controller
             'motivo_anulacion' => ['required', 'string', 'max:255'],
         ]);
 
-        // En SQL Server la anulación la hace sp_anular_factura: valida el permiso, bloquea la
-        // factura (UPDLOCK, HOLDLOCK) y la marca ANULADA en una transacción. Si otra persona
-        // la anuló un instante antes, el procedimiento responde con su THROW.
+        // En MySQL la anulación la hace sp_anular_factura: valida el permiso, bloquea la
+        // factura (SELECT ... FOR UPDATE) y la marca ANULADA en una transacción. Si otra persona
+        // la anuló un instante antes, el procedimiento responde con su SIGNAL.
         if (Sp::disponibles()) {
             try {
                 Sp::salida('sp_anular_factura', [
                     'id_factura'  => (int) $factura->id_factura,
                     'id_empleado' => (int) auth()->id(),
                     'motivo'      => $datos['motivo_anulacion'],
-                ], 'numero_factura', 'VARCHAR(50)');
+                ], 'numero_factura');
             } catch (\Throwable $e) {
                 return back()->with('error', $this->mensajeSql($e));
             }
@@ -64,7 +64,7 @@ class FacturaController extends Controller
         }
 
         // Pruebas automáticas (SQLite, sin procedimientos): misma regla con un UPDATE condicionado
-        $anulada = DB::connection('sqlsrv')->transaction(function () use ($factura, $datos) {
+        $anulada = DB::transaction(function () use ($factura, $datos) {
             $cobrada = Factura::where('id_factura', $factura->id_factura)
                 ->where('estado', 'COBRADA')
                 ->lockForUpdate()
@@ -78,7 +78,7 @@ class FacturaController extends Controller
                 'estado'           => 'ANULADA',
                 'motivo_anulacion' => $datos['motivo_anulacion'],
                 'anulada_por'      => auth()->id(),
-                'fecha_anulacion'  => DB::raw('GETDATE()'),
+                'fecha_anulacion'  => now(),
             ]);
 
             return true;
@@ -93,17 +93,9 @@ class FacturaController extends Controller
         return redirect()->route('admin.facturas.show', $factura->id_factura)->with('success', 'Factura anulada correctamente.');
     }
 
-    // ---------- Evento en MongoDB: si Mongo falla, la anulación en SQL Server ya quedó firme ----------
+    // ---------- Evento en la bitácora ----------
     private function registrarAnulacionEnBitacora(Factura $factura, string $motivo): void
     {
-        try {
-            BitacoraEventoNoSql::create([
-                'evento'     => 'FACTURA_ANULADA',
-                'detalles'   => 'Factura ' . $factura->numero_factura . ' anulada. Motivo: ' . $motivo,
-                'created_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Factura anulada en SQL, pero falló la bitácora en MongoDB', ['error' => $e->getMessage()]);
-        }
+        BitacoraEvento::registrar('FACTURA_ANULADA', 'Factura ' . $factura->numero_factura . ' anulada. Motivo: ' . $motivo);
     }
 }

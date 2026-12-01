@@ -73,7 +73,7 @@ class ProductoController extends Controller
         $producto = Producto::findOrFail($id);
 
         try {
-            $desactivado = (bool) Sp::salida('sp_producto_eliminar', ['id_producto' => $producto->id_producto], 'desactivado', 'BIT');
+            $desactivado = (bool) Sp::salida('sp_producto_eliminar', ['id_producto' => $producto->id_producto], 'desactivado');
         } catch (\Throwable $e) {
             return back()->with('error', $this->mensajeSql($e));
         }

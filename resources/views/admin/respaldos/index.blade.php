@@ -22,26 +22,21 @@
 
 @section('contenido')
     <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6 mb-6 text-sm">
-        <p class="text-gray-500">Carpeta de respaldos en el servidor SQL Server</p>
+        <p class="text-gray-500">Carpeta de respaldos</p>
         <p class="font-medium">{{ $ruta ?: 'Sin configurar (DB_BACKUP_PATH)' }}</p>
         <p class="text-gray-500 mt-1">
             @if (filled($rutaEnv))
-                Tomada de DB_BACKUP_PATH en el archivo .env. Si no existe, SQL Server la crea al generar el primer respaldo.
-            @elseif ($rutaSqlServer)
-                DB_BACKUP_PATH está vacío en .env, así que se usa la carpeta de respaldos configurada en SQL Server.
+                Tomada de DB_BACKUP_PATH en el archivo .env. Si no existe, la aplicación la crea al generar el primer respaldo.
             @else
-                Escribe DB_BACKUP_PATH en el archivo .env con una carpeta del equipo donde corre SQL Server.
-            @endif
-            @if ($rutaSqlServer && $rutaSqlServer !== $ruta)
-                Carpeta predeterminada de SQL Server: <span class="font-medium">{{ $rutaSqlServer }}</span>.
+                Escribe DB_BACKUP_PATH en el archivo .env con una carpeta del equipo donde corre la aplicación.
             @endif
         </p>
-        <p class="text-gray-500 mt-2">Cada respaldo se guarda como un archivo .bak nuevo con fecha y hora en el nombre, se genera con CHECKSUM y se verifica con RESTORE VERIFYONLY. Los archivos no se publican en la aplicación.</p>
+        <p class="text-gray-500 mt-2">Cada respaldo es un archivo .sql nuevo con fecha y hora en el nombre, generado con mysqldump (estructura, datos, vistas, procedimientos y triggers). Se guarda su huella SHA-256 para verificar después que no cambió. Los archivos no se publican en la aplicación.</p>
     </div>
 
     @if ($items === null)
         <div class="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            No se pudo leer el historial. Ejecuta el script database/sql/1_RestauranteDB_estructura.sql en SQL Server para crear la tabla RESPALDO_BD.
+            No se pudo leer el historial. Ejecuta el script database/sql/1_RestauranteDB_estructura.sql en MySQL para crear la tabla RESPALDO_BD.
         </div>
     @else
         <x-admin.table :headers="['#', 'Archivo', 'Fecha', 'Solicitado por', 'Verificado', 'Resultado', 'Acciones']">

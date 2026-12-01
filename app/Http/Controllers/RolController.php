@@ -125,7 +125,7 @@ class RolController extends Controller
             return;
         }
 
-        DB::connection('sqlsrv')->transaction(function () use ($id, $nombre, $permisos) {
+        DB::transaction(function () use ($id, $nombre, $permisos) {
             $rol = $id === null ? new Rol : Rol::findOrFail($id);
             $rol->nombre_rol = trim($nombre);
             $rol->save();

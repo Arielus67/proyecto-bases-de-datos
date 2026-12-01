@@ -33,7 +33,7 @@ class PermisosTest extends TestCase
 
     private function bd()
     {
-        return DB::connection('sqlsrv');
+        return DB::connection('mysql');
     }
 
     private function crearRol(string $nombre, array $claves): int

@@ -31,7 +31,7 @@ class RespaldosTest extends TestCase
 
     private function crearRespaldo(string $archivo, bool $verificado = true): int
     {
-        return DB::connection('sqlsrv')->table('RESPALDO_BD')->insertGetId([
+        return DB::connection('mysql')->table('RESPALDO_BD')->insertGetId([
             'nombre_archivo' => $archivo,
             'ruta_completa' => 'C:\\RespaldosRestaurante\\' . $archivo,
             'fecha_hora' => now()->toDateTimeString(),
@@ -121,15 +121,15 @@ class RespaldosTest extends TestCase
             ->assertSessionHas('error', 'Ese respaldo no existe o no está verificado.');
     }
 
-    public function test_fuera_de_sql_server_no_toca_la_base(): void
+    public function test_fuera_de_mysql_no_toca_la_base(): void
     {
         $id = $this->crearRespaldo('RestauranteDB_bueno.bak');
 
         $this->from(route('admin.respaldos.restaurar'))
             ->post(route('admin.respaldos.restaurar.ejecutar'), ['id_respaldo' => $id, 'contrasena' => 'secreto123', 'confirmo' => '1'])
-            ->assertSessionHas('error', 'La restauración solo está disponible con SQL Server.');
+            ->assertSessionHas('error', 'La restauración solo está disponible con MySQL.');
 
-        $this->assertSame(1, DB::connection('sqlsrv')->table('RESPALDO_BD')->count());
+        $this->assertSame(1, DB::connection('mysql')->table('RESPALDO_BD')->count());
     }
 
     public function test_un_mesero_no_puede_restaurar(): void
@@ -141,20 +141,40 @@ class RespaldosTest extends TestCase
         $this->post(route('admin.respaldos.restaurar.ejecutar'), ['id_respaldo' => $id, 'contrasena' => 'secreto123', 'confirmo' => '1'])->assertForbidden();
     }
 
-    public function test_los_scripts_sql_crean_la_carpeta_y_restauran_desde_master(): void
+    public function test_verificar_detecta_un_archivo_que_no_existe(): void
     {
-        $archivo = base_path('database/sql/2_RestauranteDB_programacion.sql');
+        $id = $this->crearRespaldo('RestauranteDB_inexistente.sql');
 
-        if (! is_file($archivo)) {
-            $this->markTestSkipped('Los scripts SQL no están junto al proyecto.');
-        }
+        $this->from(route('admin.respaldos.index'))
+            ->post(route('admin.respaldos.verificar', $id))
+            ->assertSessionHas('error', fn ($mensaje) => str_contains($mensaje, 'no existe'));
 
-        $sql = file_get_contents($archivo);
+        $this->assertSame(0, (int) DB::connection('mysql')->table('RESPALDO_BD')->where('id_respaldo', $id)->value('verificado'));
+    }
 
-        $this->assertStringContainsString('master.dbo.xp_create_subdir', $sql);
-        $this->assertMatchesRegularExpression('/USE master;?\s+GO\s+CREATE OR ALTER PROCEDURE dbo\.sp_restaurar_restaurante/', $sql);
-        $this->assertStringContainsString('WITH REPLACE, CHECKSUM, RECOVERY', $sql);
-        $this->assertMatchesRegularExpression('/USE RestauranteDB;?\s+GO\s+PRINT/', $sql);
-        $this->assertStringContainsString('DB_BACKUP_PATH=', file_get_contents(base_path('.env.example')));
+    public function test_verificar_acepta_un_dump_completo_y_rechaza_uno_alterado(): void
+    {
+        $ruta = tempnam(sys_get_temp_dir(), 'dump_') . '.sql';
+        file_put_contents($ruta, "-- MySQL dump\nCREATE TABLE X (id INT);\n-- Dump completed on 2026-01-01 10:00:00\n");
+        $hash = hash_file('sha256', $ruta);
+
+        $this->assertNull(\App\Support\RespaldoMysql::verificar($ruta, $hash));
+
+        file_put_contents($ruta, "-- MySQL dump\nDROP TABLE X;\n-- Dump completed on 2026-01-01 10:00:00\n");
+        $this->assertStringContainsString('SHA-256', (string) \App\Support\RespaldoMysql::verificar($ruta, $hash));
+
+        file_put_contents($ruta, "-- MySQL dump\nCREATE TABLE X (id INT);\n");
+        $this->assertStringContainsString('incompleto', (string) \App\Support\RespaldoMysql::verificar($ruta));
+
+        @unlink($ruta);
+    }
+
+    public function test_la_configuracion_documenta_la_carpeta_y_las_herramientas_de_mysql(): void
+    {
+        $ejemplo = file_get_contents(base_path('.env.example'));
+
+        $this->assertStringContainsString('DB_BACKUP_PATH=', $ejemplo);
+        $this->assertStringContainsString('MYSQL_BIN_PATH=', $ejemplo);
+        $this->assertStringContainsString('DB_CONNECTION=mysql', $ejemplo);
     }
 }

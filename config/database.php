@@ -16,7 +16,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => env('DB_CONNECTION', 'mysql'),
 
     /*
     |--------------------------------------------------------------------------
@@ -52,11 +52,13 @@ return [
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => env('DB_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_0900_as_ci'),
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Zona horaria de la sesión de MySQL: NOW() y CURRENT_TIMESTAMP en hora de Costa Rica
+            'timezone' => env('DB_TIMEZONE', '-06:00'),
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
@@ -96,35 +98,6 @@ return [
             'search_path' => 'public',
             'sslmode' => 'prefer',
         ],
-
-'sqlsrv' => [
-    'driver' => 'sqlsrv',
-    'url' => env('DB_URL'),
-    'host' => env('DB_HOST', '127.0.0.1'),
-    'port' => env('DB_PORT', '1433'),
-    'database' => env('DB_DATABASE', 'RestauranteDB'),
-    'username' => env('DB_USERNAME', ''),
-    'password' => env('DB_PASSWORD', ''),
-    'charset' => 'utf8',
-    'prefix' => '',
-    'prefix_indexes' => true,
-    'options' => [
-        'TrustServerCertificate' => true,
-    ],
-],
-
-'mongodb' => [
-    'driver' => 'mongodb',
-    'host' => env('DB_MONGO_HOST', '127.0.0.1'),
-    'port' => env('DB_MONGO_PORT', 27017),
-    'database' => env('DB_MONGO_DATABASE', 'restaurante_mongo'),
-    'username' => env('DB_MONGO_USERNAME', ''),
-    'password' => env('DB_MONGO_PASSWORD', ''),
-    'options' => [
-        'serverSelectionTimeoutMS' => (int) env('DB_MONGO_TIMEOUT_MS', 2000),
-        'connectTimeoutMS' => (int) env('DB_MONGO_TIMEOUT_MS', 2000),
-    ],
-],
 
     ],
 

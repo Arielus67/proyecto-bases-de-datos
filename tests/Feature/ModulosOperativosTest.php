@@ -27,7 +27,7 @@ class ModulosOperativosTest extends TestCase
         $this->cajero = $this->crearEmpleado('Cajero', 'cajero@prueba.test');
         $this->otroCajero = $this->crearEmpleado('Cajero', 'cajero2@prueba.test');
 
-        DB::connection('sqlsrv')->table('EMPLEADO')->where('id_empleado', $this->otroCajero)->update(['nombre' => 'Lucía', 'apellido' => 'Vargas']);
+        DB::connection('mysql')->table('EMPLEADO')->where('id_empleado', $this->otroCajero)->update(['nombre' => 'Lucía', 'apellido' => 'Vargas']);
     }
 
     protected function tearDown(): void
@@ -39,7 +39,7 @@ class ModulosOperativosTest extends TestCase
 
     private function bd()
     {
-        return DB::connection('sqlsrv');
+        return DB::connection('mysql');
     }
 
     private function crearPedidoListo(int $mesa = 1, string $estado = 'LISTO'): int
@@ -440,7 +440,7 @@ class ModulosOperativosTest extends TestCase
             ->assertSessionHasErrors('cantidades');
 
         if (! \App\Support\Sp::disponibles()) {
-            return; // guardar la receta usa procedimientos almacenados: solo se comprueba con SQL Server
+            return; // guardar la receta usa procedimientos almacenados: solo se comprueba con MySQL
         }
 
         $this->from(route('admin.recetas.create'))

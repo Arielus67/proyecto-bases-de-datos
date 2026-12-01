@@ -16,7 +16,7 @@
                 <h2 class="kds-titulo">Kitchen Display System (KDS)</h2>
                 <p class="kds-subtitulo">
                     <span class="kds-en-vivo" id="kds-en-vivo"></span>
-                    Comandas en tiempo real desde MongoDB · se actualiza cada 5 s (última: <span id="kds-hora-act" class="num">{{ now()->format('H:i:s') }}</span>)
+                    Comandas en tiempo real · se actualiza cada 5 s (última: <span id="kds-hora-act" class="num">{{ now()->format('H:i:s') }}</span>)
                 </p>
             </div>
         </div>

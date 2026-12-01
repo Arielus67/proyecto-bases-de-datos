@@ -22,23 +22,20 @@ trait EsquemaSqlite
         ];
 
         config([
-            'database.default' => 'sqlsrv',
-            'database.connections.sqlsrv' => $conexion,
+            'database.default' => 'mysql',
+            'database.connections.mysql' => $conexion,
         ]);
 
-        DB::purge('sqlsrv');
-
-        $pdo = DB::connection('sqlsrv')->getPdo();
-        $pdo->sqliteCreateFunction('GETDATE', fn () => now()->format('Y-m-d H:i:s'), 0);
+        DB::purge('mysql');
 
         foreach ($this->sentenciasEsquema() as $sql) {
-            DB::connection('sqlsrv')->statement($sql);
+            DB::connection('mysql')->statement($sql);
         }
     }
 
     protected function eliminarBaseDeDatos(): void
     {
-        DB::purge('sqlsrv');
+        DB::purge('mysql');
 
         if (isset($this->archivoBd) && is_file($this->archivoBd)) {
             @unlink($this->archivoBd);
@@ -65,22 +62,24 @@ trait EsquemaSqlite
             'CREATE TABLE INSUMO (id_insumo INTEGER PRIMARY KEY AUTOINCREMENT, nombre_insumo TEXT NOT NULL, unidad_medida TEXT NOT NULL, stock_actual REAL NOT NULL, stock_minimo REAL NOT NULL, costo_unitario REAL NOT NULL)',
             'CREATE TABLE RECETA (id_producto INTEGER NOT NULL, id_insumo INTEGER NOT NULL, cantidad REAL NOT NULL, PRIMARY KEY (id_producto, id_insumo))',
             'CREATE TABLE PEDIDO (id_pedido INTEGER PRIMARY KEY AUTOINCREMENT, token_idempotencia TEXT NOT NULL UNIQUE, id_mesa INTEGER NOT NULL, id_empleado INTEGER NOT NULL, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, estado TEXT NOT NULL DEFAULT \'ABIERTO\', subtotal REAL NOT NULL DEFAULT 0, observaciones TEXT, anulado_por INTEGER, motivo_anulacion TEXT)',
-            'CREATE TABLE DETALLE_PEDIDO (id_pedido INTEGER NOT NULL, num_linea INTEGER NOT NULL, id_producto INTEGER NOT NULL, cantidad INTEGER NOT NULL, precio_unitario REAL NOT NULL, estado_cocina TEXT NOT NULL DEFAULT \'PENDIENTE\', notas TEXT, fecha_actualizacion TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (id_pedido, num_linea))',
+            'CREATE TABLE DETALLE_PEDIDO (id_pedido INTEGER NOT NULL, num_linea INTEGER NOT NULL, id_producto INTEGER NOT NULL, cantidad INTEGER NOT NULL, precio_unitario REAL NOT NULL, estado_cocina TEXT NOT NULL DEFAULT \'PENDIENTE\', notas TEXT, ronda INTEGER NOT NULL DEFAULT 1, fecha_envio TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, fecha_actualizacion TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (id_pedido, num_linea))',
             'CREATE TABLE TURNO_CAJA (id_turno INTEGER PRIMARY KEY AUTOINCREMENT, id_empleado INTEGER NOT NULL, fecha_apertura TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, fecha_cierre TEXT, monto_inicial REAL NOT NULL, monto_final REAL)',
             'CREATE TABLE FACTURA (id_factura INTEGER PRIMARY KEY AUTOINCREMENT, numero_factura TEXT NOT NULL UNIQUE, id_pedido INTEGER NOT NULL UNIQUE, id_cliente INTEGER, id_empleado INTEGER NOT NULL, id_turno INTEGER NOT NULL, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, subtotal REAL NOT NULL, descuento REAL NOT NULL DEFAULT 0, impuesto_ventas REAL NOT NULL, servicio REAL NOT NULL, total REAL NOT NULL, vuelto REAL NOT NULL DEFAULT 0, estado TEXT NOT NULL DEFAULT \'COBRADA\', anulada_por INTEGER, motivo_anulacion TEXT, fecha_anulacion TEXT)',
             'CREATE TABLE METODO_PAGO (id_metodo_pago INTEGER PRIMARY KEY AUTOINCREMENT, nombre_metodo TEXT NOT NULL)',
             'CREATE TABLE PAGO (id_pago INTEGER PRIMARY KEY AUTOINCREMENT, id_factura INTEGER NOT NULL, id_metodo_pago INTEGER NOT NULL, monto REAL NOT NULL, referencia TEXT, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
-            'CREATE TABLE AUDITORIA_PEDIDO (id_auditoria INTEGER PRIMARY KEY AUTOINCREMENT, id_pedido INTEGER NOT NULL, accion TEXT NOT NULL, usuario_bd TEXT NOT NULL DEFAULT \'sa\', id_empleado INTEGER, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, estado_anterior TEXT, estado_nuevo TEXT, subtotal_anterior REAL, subtotal_nuevo REAL)',
+            'CREATE TABLE AUDITORIA_PEDIDO (id_auditoria INTEGER PRIMARY KEY AUTOINCREMENT, id_pedido INTEGER NOT NULL, accion TEXT NOT NULL, usuario_bd TEXT NOT NULL DEFAULT \'root@localhost\', id_empleado INTEGER, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, estado_anterior TEXT, estado_nuevo TEXT, subtotal_anterior REAL, subtotal_nuevo REAL)',
             'CREATE TABLE ALERTA_STOCK (id_alerta INTEGER PRIMARY KEY AUTOINCREMENT, id_insumo INTEGER NOT NULL, stock_actual REAL NOT NULL, stock_minimo REAL NOT NULL, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, atendida INTEGER NOT NULL DEFAULT 0)',
             'CREATE TABLE SESION_ACTIVA (id_sesion INTEGER PRIMARY KEY AUTOINCREMENT, id_empleado INTEGER NOT NULL UNIQUE, token TEXT NOT NULL, direccion_ip TEXT, navegador TEXT, fecha_inicio TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, ultima_actividad TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
-            'CREATE TABLE RESPALDO_BD (id_respaldo INTEGER PRIMARY KEY AUTOINCREMENT, nombre_archivo TEXT NOT NULL, ruta_completa TEXT NOT NULL, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, id_empleado INTEGER, verificado INTEGER NOT NULL DEFAULT 0, resultado TEXT)',
+            'CREATE TABLE RESPALDO_BD (id_respaldo INTEGER PRIMARY KEY AUTOINCREMENT, nombre_archivo TEXT NOT NULL, ruta_completa TEXT NOT NULL, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, id_empleado INTEGER, tamano_bytes INTEGER, hash_sha256 TEXT, verificado INTEGER NOT NULL DEFAULT 0, resultado TEXT)',
+            'CREATE TABLE TIEMPO_COCINA (id_tiempo INTEGER PRIMARY KEY AUTOINCREMENT, id_pedido INTEGER NOT NULL, ronda INTEGER NOT NULL DEFAULT 1, etapa TEXT NOT NULL, minutos_espera INTEGER NOT NULL, id_empleado INTEGER, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
+            'CREATE TABLE BITACORA_EVENTO (id_evento INTEGER PRIMARY KEY AUTOINCREMENT, evento TEXT NOT NULL, detalles TEXT NOT NULL, id_empleado INTEGER, fecha_hora TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)',
             "CREATE VIEW vw_factura_ticket AS SELECT f.numero_factura, f.fecha_hora, m.numero_mesa, emp.nombre || ' ' || emp.apellido AS cajero, f.subtotal, f.descuento, f.impuesto_ventas, f.servicio, f.total, f.vuelto, f.estado FROM FACTURA f INNER JOIN PEDIDO p ON f.id_pedido = p.id_pedido INNER JOIN MESA m ON p.id_mesa = m.id_mesa INNER JOIN EMPLEADO emp ON f.id_empleado = emp.id_empleado",
         ];
     }
 
     protected function sembrarDatosBase(): void
     {
-        $bd = DB::connection('sqlsrv');
+        $bd = DB::connection('mysql');
 
         $bd->table('ROL')->insert([
             ['nombre_rol' => 'Administrador'],
@@ -117,7 +116,7 @@ trait EsquemaSqlite
 
     protected function sembrarPermisos(): void
     {
-        $bd = DB::connection('sqlsrv');
+        $bd = DB::connection('mysql');
         $bd->table('PERMISO')->insert($this->catalogoPermisos());
 
         $porDefecto = ['Mesero' => ['mesero.usar'], 'Cocinero' => ['cocina.usar'], 'Cajero' => ['caja.usar']];
@@ -131,7 +130,7 @@ trait EsquemaSqlite
 
     protected function crearEmpleado(string $rol, string $correo, string $clave = 'secreto123', bool $activo = true): int
     {
-        $bd = DB::connection('sqlsrv');
+        $bd = DB::connection('mysql');
         $idRol = $bd->table('ROL')->where('nombre_rol', $rol)->value('id_rol');
 
         $id = $bd->table('EMPLEADO')->insertGetId([

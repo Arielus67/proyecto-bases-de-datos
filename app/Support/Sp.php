@@ -2,45 +2,57 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use PDO;
 use PDOException;
 
 /**
- * Llamadas a los procedimientos almacenados de SQL Server, con parámetros por nombre.
+ * Llamadas a los procedimientos almacenados de MySQL, con parámetros por nombre.
  *
  *   Sp::ejecutar('sp_categoria_actualizar', ['id_categoria' => 3, 'nombre_categoria' => 'Bebidas']);
  *   $id    = Sp::insertar('sp_categoria_insertar', ['nombre_categoria' => 'Bebidas'], 'id_categoria');
  *   $filas = Sp::consultar('sp_categoria_consultar', ['id_categoria' => 3]);
  *
- * Los errores que lanza el procedimiento (THROW) llegan como excepción con el
- * mensaje escrito en SQL; el controlador lo muestra tal cual al usuario.
+ * MySQL solo admite parámetros posicionales en CALL: el orden se lee una vez de
+ * information_schema.PARAMETERS. Los parámetros del procedimiento llevan el prefijo p_
+ * (p_id_categoria); aquí se escriben sin él. Los que no se envían llegan como NULL, que
+ * cada procedimiento interpreta como su valor por defecto.
+ *
+ * Los errores de negocio (SIGNAL ... MYSQL_ERRNO = 50xxx) llegan como QueryException con
+ * el mensaje escrito en SQL; el controlador lo muestra tal cual al usuario.
+ *
+ * Importante: cada procedimiento abre y confirma su propia transacción. No los llame
+ * dentro de DB::transaction(): START TRANSACTION confirmaría la transacción exterior.
  */
 final class Sp
 {
+    /** @var array<string, list<array{nombre: string, modo: string}>> */
+    private static array $firmas = [];
+
     /** Procedimiento sin resultado: actualizar, eliminar. */
     public static function ejecutar(string $procedimiento, array $parametros = []): void
     {
-        DB::connection('sqlsrv')->statement(self::sentencia($procedimiento, $parametros), self::valores($parametros));
+        self::correr($procedimiento, $parametros);
     }
 
     /** Procedimiento que devuelve filas: consultar. */
     public static function consultar(string $procedimiento, array $parametros = []): array
     {
-        return DB::connection('sqlsrv')->select(self::sentencia($procedimiento, $parametros), self::valores($parametros));
+        return self::correr($procedimiento, $parametros);
     }
 
-    /** Procedimiento con un parámetro OUTPUT; devuelve el valor que dejó en él. */
-    public static function salida(string $procedimiento, array $parametros, string $parametroSalida, string $tipoSql = 'INT'): mixed
+    /** Procedimiento con un parámetro OUT; devuelve el valor que dejó en él. */
+    public static function salida(string $procedimiento, array $parametros, string $parametroSalida): mixed
     {
-        $sql = "SET NOCOUNT ON; DECLARE @salida {$tipoSql}; "
-            . self::sentencia($procedimiento, $parametros, $parametroSalida)
-            . ' SELECT @salida AS salida;';
+        $bd = self::conexion();
+        $bd->statement('SET @salida = NULL');
 
-        $fila = DB::connection('sqlsrv')->selectOne($sql, self::valores($parametros));
+        self::correr($procedimiento, $parametros, $parametroSalida);
 
-        return $fila->salida ?? null;
+        return $bd->selectOne('SELECT @salida AS salida')->salida ?? null;
     }
 
     /** Atajo para los insertar: devuelve el id generado. */
@@ -49,68 +61,106 @@ final class Sp
         return (int) self::salida($procedimiento, $parametros, $parametroId);
     }
 
-    public static function lote(string $sql, array $parametros = [], string $conexion = 'sqlsrv'): ?object
+    /** ¿La conexión es MySQL? (las pruebas automáticas corren sobre SQLite, que no tiene procedimientos). */
+    public static function disponibles(): bool
     {
-        $bd = DB::connection($conexion);
-        $valores = self::valores($parametros);
-        $fila = null;
+        return self::conexion()->getDriverName() === 'mysql';
+    }
+
+    private static function conexion(): Connection
+    {
+        return DB::connection();
+    }
+
+    /**
+     * Ejecuta CALL proc(?, ?, @salida) y devuelve las filas del primer resultado.
+     * Recorre todos los resultados que deja el CALL para liberar la conexión.
+     */
+    private static function correr(string $procedimiento, array $parametros, ?string $parametroSalida = null): array
+    {
+        $bd = self::conexion();
+        [$sql, $valores] = self::sentencia($bd, $procedimiento, $parametros, $parametroSalida);
+        $filas = null;
+
+        $inicio = microtime(true);
 
         try {
             $sentencia = $bd->getPdo()->prepare($sql);
             $sentencia->execute($valores);
 
             do {
-                if ($sentencia->columnCount() > 0) {
-                    $actual = $sentencia->fetch(PDO::FETCH_OBJ);
-
-                    if ($actual !== false) {
-                        $fila = $actual;
-                    }
+                if ($filas === null && $sentencia->columnCount() > 0) {
+                    $filas = $sentencia->fetchAll(PDO::FETCH_OBJ);
                 }
-            } while (self::siguienteResultado($sentencia));
+            } while ($sentencia->nextRowset());
 
             $sentencia->closeCursor();
         } catch (PDOException $e) {
             throw new QueryException($bd->getName(), $sql, $valores, $e);
         }
 
-        return $fila;
+        $bd->logQuery($sql, $valores, round((microtime(true) - $inicio) * 1000, 2));
+
+        return $filas ?? [];
     }
 
-    private static function siguienteResultado(\PDOStatement $sentencia): bool
+    /** @return array{0: string, 1: list<mixed>} */
+    private static function sentencia(Connection $bd, string $procedimiento, array $parametros, ?string $parametroSalida): array
     {
-        try {
-            return $sentencia->nextRowset();
-        } catch (PDOException $e) {
-            if (str_contains($e->getMessage(), 'IMSSP') && str_contains($e->getMessage(), 'no more results')) {
-                return false;
+        $firma = self::firma($bd, $procedimiento);
+        $conocidos = array_column($firma, 'nombre');
+
+        foreach (array_keys($parametros) as $nombre) {
+            if (! in_array($nombre, $conocidos, true)) {
+                throw new InvalidArgumentException("El procedimiento {$procedimiento} no tiene el parámetro p_{$nombre}.");
             }
-
-            throw $e;
-        }
-    }
-
-    /** ¿La conexión es SQL Server? (las pruebas automáticas corren sobre SQLite, que no tiene procedimientos). */
-    public static function disponibles(): bool
-    {
-        return DB::connection('sqlsrv')->getDriverName() === 'sqlsrv';
-    }
-
-    // ---------- EXEC dbo.sp_x @a = ?, @b = ?, @id = @salida OUTPUT; ----------
-    private static function sentencia(string $procedimiento, array $parametros, ?string $parametroSalida = null): string
-    {
-        $partes = array_map(fn ($nombre) => "@{$nombre} = ?", array_keys($parametros));
-
-        if ($parametroSalida !== null) {
-            $partes[] = "@{$parametroSalida} = @salida OUTPUT";
         }
 
-        return "EXEC dbo.{$procedimiento} " . implode(', ', $partes) . ';';
+        $marcas = [];
+        $valores = [];
+
+        foreach ($firma as $indice => $parametro) {
+            if ($parametro['modo'] === 'IN') {
+                $marcas[] = '?';
+                $valor = $parametros[$parametro['nombre']] ?? null;
+                $valores[] = is_bool($valor) ? (int) $valor : $valor;
+            } else {
+                $marcas[] = $parametro['nombre'] === $parametroSalida ? '@salida' : "@sp_descartado_{$indice}";
+            }
+        }
+
+        return ["CALL {$procedimiento}(" . implode(', ', $marcas) . ')', $valores];
     }
 
-    // ---------- Los booleanos de PHP viajan como 0/1 (columnas BIT) ----------
-    private static function valores(array $parametros): array
+    /** @return list<array{nombre: string, modo: string}> */
+    private static function firma(Connection $bd, string $procedimiento): array
     {
-        return array_values(array_map(fn ($valor) => is_bool($valor) ? (int) $valor : $valor, $parametros));
+        if (! preg_match('/^[A-Za-z0-9_]+$/', $procedimiento)) {
+            throw new InvalidArgumentException("Nombre de procedimiento no válido: {$procedimiento}");
+        }
+
+        if (isset(self::$firmas[$procedimiento])) {
+            return self::$firmas[$procedimiento];
+        }
+
+        $filas = $bd->select(
+            'SELECT PARAMETER_NAME AS nombre, PARAMETER_MODE AS modo
+             FROM information_schema.PARAMETERS
+             WHERE SPECIFIC_SCHEMA = DATABASE() AND SPECIFIC_NAME = ? AND ROUTINE_TYPE = \'PROCEDURE\' AND ORDINAL_POSITION > 0
+             ORDER BY ORDINAL_POSITION',
+            [$procedimiento]
+        );
+
+        if ($filas === [] && $bd->selectOne(
+            'SELECT 1 AS existe FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE() AND ROUTINE_NAME = ? AND ROUTINE_TYPE = \'PROCEDURE\'',
+            [$procedimiento]
+        ) === null) {
+            throw new InvalidArgumentException("El procedimiento {$procedimiento} no existe en la base de datos.");
+        }
+
+        return self::$firmas[$procedimiento] = array_map(fn ($fila) => [
+            'nombre' => preg_replace('/^p_/', '', $fila->nombre),
+            'modo' => strtoupper($fila->modo),
+        ], $filas);
     }
 }

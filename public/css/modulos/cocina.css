@@ -385,29 +385,4 @@
     }
 }
 
-.kds-aviso-mongo {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    border: 1px solid var(--aviso-200);
-    border-left: 4px solid var(--aviso-600);
-    border-radius: var(--radio-md, 10px);
-    background: var(--aviso-50);
-    color: var(--aviso-700);
-    font-size: 0.9rem;
-    font-weight: 500;
-}
 
-.kds-solo-lectura {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 0;
-    padding: 10px;
-    color: var(--texto-tenue, #8a8a8a);
-    font-size: 0.85rem;
-    font-weight: 600;
-}

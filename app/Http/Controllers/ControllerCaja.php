@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BitacoraEventoNoSql;
-use App\Models\ComandaNoSql;
+use App\Models\BitacoraEvento;
+use App\Support\Sp;
 use App\Models\MetodoPago;
 use App\Support\TurnoAutomatico;
 use Carbon\Carbon;
@@ -18,7 +18,7 @@ class ControllerCaja extends Controller
 
     public function index(Request $request)
     {
-        $sql = DB::connection('sqlsrv');
+        $sql = DB::connection();
         $empleado = $request->user();
 
         $pedidos = $sql->table('PEDIDO as p')
@@ -99,7 +99,7 @@ class ControllerCaja extends Controller
     {
         $empleado = $request->user();
 
-        $facturas = DB::connection('sqlsrv')->table('FACTURA as f')
+        $facturas = DB::connection()->table('FACTURA as f')
             ->join('PEDIDO as p', 'p.id_pedido', '=', 'f.id_pedido')
             ->join('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
             ->when(! $empleado->can('caja.supervisar'), fn ($q) => $q->where('f.id_empleado', $empleado->id_empleado))
@@ -120,7 +120,7 @@ class ControllerCaja extends Controller
             return true;
         }
 
-        return DB::connection('sqlsrv')->table('TURNO_CAJA')
+        return DB::connection()->table('TURNO_CAJA')
             ->where('id_turno', $idTurno)
             ->where('id_empleado', $empleado->id_empleado)
             ->exists();
@@ -144,7 +144,7 @@ class ControllerCaja extends Controller
 
         $idPedido = (int) $id;
 
-        $estado = DB::connection('sqlsrv')->table('PEDIDO')->where('id_pedido', $idPedido)->value('estado');
+        $estado = DB::connection()->table('PEDIDO')->where('id_pedido', $idPedido)->value('estado');
 
         if (! in_array($estado, self::ESTADOS_COBRABLES, true)) {
             return response()->json([
@@ -160,32 +160,16 @@ class ControllerCaja extends Controller
         ])->values();
 
         try {
-            $resultado = DB::connection('sqlsrv')->select(
-                'SET NOCOUNT ON;
-                 DECLARE @numero VARCHAR(50);
+            $numeroFactura = Sp::salida('sp_cobrar_cuenta', [
+                'id_pedido'  => $idPedido,
+                'id_cliente' => $datos['id_cliente'] ?? null,
+                'id_cajero'  => (int) $datos['id_cajero'],
+                'descuento'  => $datos['descuento'] ?? 0,
+                'json_pagos' => $pagos->toJson(),
+            ], 'numero_factura_out');
 
-                 EXEC sp_cobrar_cuenta
-                    @id_pedido = ?,
-                    @id_cliente = ?,
-                    @id_cajero = ?,
-                    @descuento = ?,
-                    @json_pagos = ?,
-                    @numero_factura_out = @numero OUTPUT;
-
-                 SELECT @numero AS numero_factura;',
-                [
-                    $idPedido,
-                    $datos['id_cliente'] ?? null,
-                    $datos['id_cajero'],
-                    $datos['descuento'] ?? 0,
-                    $pagos->toJson(),
-                ]
-            );
-
-            $numeroFactura = $resultado[0]->numero_factura ?? null;
-
-            if (!$numeroFactura) {
-                throw new \Exception('No se pudo obtener el número de factura.');
+            if (! $numeroFactura) {
+                throw new \RuntimeException('No se pudo obtener el número de factura.');
             }
         } catch (\Throwable $e) {
             Log::error('Error al cobrar pedido', ['pedido' => $idPedido, 'error' => $e->getMessage()]);
@@ -193,26 +177,7 @@ class ControllerCaja extends Controller
             return response()->json(['success' => false, 'error' => $this->mensajeSql($e)], 422);
         }
 
-        // El cobro en SQL ya se confirmó. Si MongoDB falla, no se revierte la factura.
-        try {
-            $comanda = ComandaNoSql::delPedido($idPedido);
-
-            if ($comanda) {
-                $comanda->estado = 'FACTURADO';
-                $tiempos = $comanda->tiempos_cocina ?? [];
-                $tiempos['facturado_at'] = now();
-                $comanda->tiempos_cocina = $tiempos;
-                $comanda->save();
-            }
-
-            BitacoraEventoNoSql::create([
-                'evento'     => 'PEDIDO_FACTURADO',
-                'detalles'   => 'Pedido #' . $idPedido . ' cobrado. Factura ' . $numeroFactura,
-                'created_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Cobro OK en SQL, pero falló MongoDB', ['pedido' => $idPedido, 'error' => $e->getMessage()]);
-        }
+        BitacoraEvento::registrar('PEDIDO_FACTURADO', 'Pedido #' . $idPedido . ' cobrado. Factura ' . $numeroFactura);
 
         return response()->json([
             'success'        => true,
@@ -223,7 +188,7 @@ class ControllerCaja extends Controller
 
     public function ticket(Request $request, string $numero)
     {
-        $sql = DB::connection('sqlsrv');
+        $sql = DB::connection();
 
         $factura = $sql->table('vw_factura_ticket')->where('numero_factura', $numero)->first();
         abort_if(!$factura, 404);
@@ -299,7 +264,7 @@ class ControllerCaja extends Controller
         $montoFinal = round((float) $request->input('monto_final'), 2);
 
         try {
-            $sql = DB::connection('sqlsrv');
+            $sql = DB::connection();
 
             $cerrado = $sql->transaction(function () use ($sql, $idTurno, $montoFinal) {
                 $abierto = $sql->table('TURNO_CAJA')
@@ -315,7 +280,7 @@ class ControllerCaja extends Controller
                 $sql->table('TURNO_CAJA')
                     ->where('id_turno', $idTurno)
                     ->update([
-                        'fecha_cierre' => DB::raw('GETDATE()'),
+                        'fecha_cierre' => now()->toDateTimeString(),
                         'monto_final'  => $montoFinal,
                     ]);
 
@@ -333,17 +298,9 @@ class ControllerCaja extends Controller
 
         $diferencia = round($montoFinal - $datos['esperado'], 2);
 
-        try {
-            BitacoraEventoNoSql::create([
-                'evento'     => 'TURNO_CERRADO',
-                'detalles'   => 'Turno #' . $idTurno . ' de ' . $datos['cajero'] .
+        BitacoraEvento::registrar('TURNO_CERRADO', 'Turno #' . $idTurno . ' de ' . $datos['cajero'] .
                     ' cerrado. Esperado: ' . $datos['esperado'] .
-                    ', contado: ' . $montoFinal . ', diferencia: ' . $diferencia,
-                'created_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Turno cerrado, pero falló la bitácora en MongoDB', ['error' => $e->getMessage()]);
-        }
+                    ', contado: ' . $montoFinal . ', diferencia: ' . $diferencia);
 
         return response()->json([
             'success'    => true,
@@ -356,7 +313,7 @@ class ControllerCaja extends Controller
     /** Totales de un turno: ventas, cobros por método y efectivo esperado en caja. */
     private function datosTurno(int $idTurno): ?array
     {
-        $sql = DB::connection('sqlsrv');
+        $sql = DB::connection();
 
         $turno = $sql->table('TURNO_CAJA as t')
             ->join('EMPLEADO as e', 'e.id_empleado', '=', 't.id_empleado')

@@ -25,37 +25,48 @@ class DeteccionDuplicadosTest extends TestCase
         };
     }
 
-    private function errorSql(string $mensaje): QueryException
+    /** Excepción como la que arma Laravel con un error de pdo_mysql. */
+    private function errorSql(string $sqlstate, int $codigo, string $texto, string $etiqueta = '<<Unknown error>>'): QueryException
     {
-        return new QueryException('sqlsrv', 'EXEC sp_registrar_pedido', [], new PDOException($mensaje));
+        $pdo = new PDOException("SQLSTATE[{$sqlstate}]: {$etiqueta}: {$codigo} {$texto}");
+        $pdo->errorInfo = [$sqlstate, $codigo, $texto];
+
+        return new QueryException('mysql', 'CALL sp_registrar_pedido(?, ?)', [], $pdo);
     }
 
     public static function mensajesDuplicados(): array
     {
         return [
-            'indice unico filtrado 2601' => ["SQLSTATE[23000]: [Microsoft][ODBC Driver 18 for SQL Server][SQL Server]Cannot insert duplicate key row in object 'dbo.PEDIDO' with unique index 'UQ_PEDIDO_MesaAbierta'. The duplicate key value is (1)."],
-            'restriccion unique 2627' => ["SQLSTATE[23000]: [Microsoft][ODBC Driver 18 for SQL Server][SQL Server]Violation of UNIQUE KEY constraint 'UQ__PEDIDO__1A2B'. Cannot insert duplicate key in object 'dbo.PEDIDO'. The duplicate key value is (token-1)."],
+            'indice unico de mesa abierta' => ['23000', 1062, "Duplicate entry '1' for key 'pedido.UQ_PEDIDO_MesaAbierta'"],
+            'token repetido' => ['23000', 1062, "Duplicate entry 'token-1' for key 'pedido.UQ_PEDIDO_Token'"],
         ];
     }
 
     #[DataProvider('mensajesDuplicados')]
-    public function test_reconoce_los_dos_errores_de_duplicado_de_sql_server(string $mensaje): void
+    public function test_reconoce_los_errores_de_duplicado_de_mysql(string $sqlstate, int $codigo, string $texto): void
     {
-        $this->assertTrue($this->controlador()->probar($this->errorSql($mensaje)));
+        $this->assertTrue($this->controlador()->probar($this->errorSql($sqlstate, $codigo, $texto, 'Integrity constraint violation')));
     }
 
     public function test_no_confunde_otros_errores_con_duplicados(): void
     {
         $controlador = $this->controlador();
 
-        $this->assertFalse($controlador->probar($this->errorSql('SQLSTATE[42000]: [SQL Server]Stock insuficiente de insumos para completar el pedido.')));
-        $this->assertFalse($controlador->probar(new \RuntimeException('duplicate key')));
+        $this->assertFalse($controlador->probar($this->errorSql('45000', 50002, 'Stock insuficiente de Arroz para completar el pedido.')));
+        $this->assertFalse($controlador->probar(new \RuntimeException('Duplicate entry')));
     }
 
-    public function test_extrae_solo_el_mensaje_de_sql_server(): void
+    public function test_extrae_solo_el_mensaje_del_signal(): void
     {
-        $error = new PDOException('SQLSTATE[42000]: [Microsoft][ODBC Driver 18 for SQL Server][SQL Server]Ese cajero ya tiene un turno abierto. (Connection: sqlsrv, SQL: EXEC sp_abrir_turno)');
+        $error = $this->errorSql('45000', 50103, 'Ese cajero ya tiene un turno abierto.');
 
         $this->assertSame('Ese cajero ya tiene un turno abierto.', $this->controlador()->mensaje($error));
+    }
+
+    public function test_extrae_el_mensaje_aunque_solo_llegue_el_texto(): void
+    {
+        $error = new PDOException('SQLSTATE[45000]: <<Unknown error>>: 50101 La mesa no existe. (Connection: mysql, SQL: CALL sp_mesa_eliminar(999))');
+
+        $this->assertSame('La mesa no existe.', $this->controlador()->mensaje($error));
     }
 }

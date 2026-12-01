@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Clientes para facturación. Escrituras por sp_cliente_insertar / actualizar / eliminar.
  *
- * La cédula se guarda cifrada (AES-256, llave simétrica de SQL Server). La aplicación nunca la
+ * La cédula se guarda cifrada (AES-256-CBC con fn_cifrar_cedula; la llave vive en el esquema RestauranteDB_seguridad). La aplicación nunca la
  * cifra ni la descifra: la lee ya descifrada de la vista vw_cliente, que solo funciona para quien
  * tiene permiso sobre el certificado (el administrador). Que no se repita lo garantiza la base con
  * la huella cedula_hash, y el mensaje del procedimiento llega tal cual al formulario.
@@ -66,7 +66,7 @@ class ClienteController extends Controller
 
     private function clientes()
     {
-        return DB::connection('sqlsrv')->table('vw_cliente');
+        return DB::connection()->table('vw_cliente');
     }
 
     private function validar(Request $request, $id = null): array

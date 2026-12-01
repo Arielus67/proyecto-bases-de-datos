@@ -4,12 +4,12 @@
 
 @section('contenido')
     <div class="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        <p class="font-semibold">Esta acción reemplaza todos los datos actuales de SQL Server por los del respaldo elegido.</p>
+        <p class="font-semibold">Esta acción reemplaza todos los datos actuales de la base de datos por los del respaldo elegido.</p>
         <ul class="mt-2 list-disc pl-5 space-y-1">
             <li>Antes de restaurar se genera automáticamente un respaldo del estado actual, para poder volver atrás.</li>
             <li>Todos los usuarios conectados quedan fuera y deben volver a iniciar sesión.</li>
             <li>Los pedidos, facturas y cambios hechos después de la fecha del respaldo se pierden.</li>
-            <li>Solo se restaura SQL Server; las comandas y la bitácora de MongoDB no cambian.</li>
+            <li>La cocina, la bitácora y los tiempos de cocina también vuelven al estado del respaldo.</li>
         </ul>
     </div>
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\RespaldoBd;
 use App\Support\SesionUnica;
+use App\Support\RespaldoMysql;
 use App\Support\Sp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +30,6 @@ class RespaldoController extends Controller
             'items' => $items,
             'ruta' => $this->carpetaRespaldos(),
             'rutaEnv' => config('restaurante.respaldos.ruta'),
-            'rutaSqlServer' => $this->carpetaSqlServer(),
         ]);
     }
 
@@ -52,12 +52,18 @@ class RespaldoController extends Controller
     {
         $respaldo = RespaldoBd::findOrFail($id);
 
-        try {
-            Sp::lote('EXEC sp_verificar_respaldo @id_respaldo = ?', [$respaldo->id_respaldo]);
-        } catch (\Throwable $e) {
-            Log::error('Falló la verificación del respaldo', ['respaldo' => $respaldo->id_respaldo, 'error' => $e->getMessage()]);
+        $fallo = RespaldoMysql::verificar($respaldo->ruta_completa, $respaldo->hash_sha256);
 
-            return back()->with('error', 'El respaldo no pasó la verificación: ' . $this->mensajeSql($e));
+        try {
+            $this->marcarVerificacion($respaldo, $fallo);
+        } catch (\Throwable $e) {
+            Log::warning('No se pudo guardar el resultado de la verificación', ['respaldo' => $respaldo->id_respaldo, 'error' => $e->getMessage()]);
+        }
+
+        if ($fallo !== null) {
+            Log::error('Falló la verificación del respaldo', ['respaldo' => $respaldo->id_respaldo, 'error' => $fallo]);
+
+            return back()->with('error', 'El respaldo no pasó la verificación: ' . $fallo . '.');
         }
 
         return back()->with('success', 'El respaldo ' . $respaldo->nombre_archivo . ' está íntegro.');
@@ -103,7 +109,7 @@ class RespaldoController extends Controller
         }
 
         if (! Sp::disponibles()) {
-            return back()->with('error', 'La restauración solo está disponible con SQL Server.');
+            return back()->with('error', 'La restauración solo está disponible con MySQL.');
         }
 
         $candado = Cache::store('file')->lock('restaurando-base-de-datos', 900);
@@ -116,7 +122,7 @@ class RespaldoController extends Controller
 
         try {
             $previo = $this->generarRespaldo((int) $administrador->id_empleado, 'Respaldo automático antes de restaurar ' . $respaldo->nombre_archivo . '.');
-            $historial = DB::connection('sqlsrv')->table('RESPALDO_BD')->get()->map(fn ($fila) => (array) $fila)->all();
+            $historial = DB::connection()->table('RESPALDO_BD')->get()->map(fn ($fila) => (array) $fila)->all();
 
             $this->ejecutarRestauracion($respaldo->ruta_completa);
 
@@ -127,7 +133,7 @@ class RespaldoController extends Controller
             return back()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             Log::error('Falló la restauración de la base de datos', ['respaldo' => $respaldo->nombre_archivo, 'error' => $e->getMessage()]);
-            DB::purge('sqlsrv');
+            DB::purge();
 
             return back()->with('error', 'No se pudo restaurar la base de datos: ' . $this->mensajeSql($e));
         } finally {
@@ -157,63 +163,73 @@ class RespaldoController extends Controller
         $ruta = $this->carpetaRespaldos();
 
         if (blank($ruta)) {
-            throw new \RuntimeException('No hay carpeta de respaldos: escribe DB_BACKUP_PATH en el archivo .env o configura la carpeta de respaldos de SQL Server.');
+            throw new \RuntimeException('No hay carpeta de respaldos: escribe DB_BACKUP_PATH en el archivo .env.');
         }
 
         if ($this->rutaPublica($ruta)) {
             throw new \RuntimeException('La carpeta de respaldos no puede estar dentro de la carpeta pública del proyecto.');
         }
 
-        $resultado = Sp::lote(
-            'SET NOCOUNT ON;
-             DECLARE @id INT, @archivo NVARCHAR(460);
-             EXEC sp_respaldar_bd @ruta = ?, @id_empleado = ?, @id_respaldo = @id OUTPUT, @archivo = @archivo OUTPUT;
-             SELECT @id AS id_respaldo, @archivo AS archivo;',
-            [$ruta, $idEmpleado]
-        );
-
-        $archivo = $resultado->archivo ?? null;
-
-        if (! $archivo) {
-            throw new \RuntimeException('SQL Server no confirmó el archivo del respaldo.');
+        if (! Sp::disponibles()) {
+            throw new \RuntimeException('Los respaldos solo están disponibles con MySQL.');
         }
 
-        if ($nota !== null && isset($resultado->id_respaldo)) {
-            DB::connection('sqlsrv')->table('RESPALDO_BD')
-                ->where('id_respaldo', $resultado->id_respaldo)
-                ->update(['resultado' => mb_substr($nota, 0, 500)]);
+        // mysqldump genera el archivo; sp_respaldo_registrar deja constancia en el historial
+        $archivo = RespaldoMysql::generar($ruta);
+
+        Sp::insertar('sp_respaldo_registrar', [
+            'nombre_archivo' => $archivo['nombre'],
+            'ruta_completa'  => $archivo['ruta'],
+            'id_empleado'    => $idEmpleado,
+            'tamano_bytes'   => $archivo['tamano'],
+            'hash_sha256'    => $archivo['hash'],
+            'verificado'     => true,
+            'resultado'      => $nota ?? 'Respaldo completo generado con mysqldump y verificado.',
+        ], 'id_respaldo');
+
+        return $archivo['ruta'];
+    }
+
+    private function marcarVerificacion(RespaldoBd $respaldo, ?string $fallo): void
+    {
+        $resultado = $fallo === null
+            ? 'Verificado el ' . now()->format('d/m/Y H:i') . ': archivo íntegro.'
+            : 'Falló la verificación del ' . now()->format('d/m/Y H:i') . ': ' . $fallo . '.';
+
+        if (Sp::disponibles()) {
+            Sp::ejecutar('sp_respaldo_marcar_verificacion', [
+                'id_respaldo' => $respaldo->id_respaldo,
+                'verificado'  => $fallo === null,
+                'resultado'   => $resultado,
+            ]);
+
+            return;
         }
 
-        return $archivo;
+        $respaldo->forceFill(['verificado' => $fallo === null ? 1 : 0, 'resultado' => $resultado])->save();
     }
 
     private function ejecutarRestauracion(string $archivo): void
     {
-        $base = (string) config('database.connections.sqlsrv.database');
+        $fallo = RespaldoMysql::verificar($archivo);
 
-        config(['database.connections.sqlsrv_master' => array_merge(
-            config('database.connections.sqlsrv'),
-            ['database' => 'master']
-        )]);
+        if ($fallo !== null) {
+            throw new \RuntimeException('El respaldo no se puede restaurar: ' . $fallo . '.');
+        }
 
-        DB::disconnect('sqlsrv');
-        DB::purge('sqlsrv_master');
+        // La conexión de la aplicación se cierra para no retener bloqueos mientras mysql reemplaza las tablas
+        DB::disconnect();
 
         try {
-            Sp::lote(
-                'EXEC master.dbo.sp_restaurar_restaurante @base = ?, @archivo = ?',
-                [$base, $archivo],
-                'sqlsrv_master'
-            );
+            RespaldoMysql::restaurar($archivo);
         } finally {
-            DB::disconnect('sqlsrv_master');
-            DB::purge('sqlsrv');
+            DB::purge();
         }
     }
 
     private function recuperarHistorial(array $historial, string $archivoRestaurado, string $responsable): void
     {
-        $tabla = DB::connection('sqlsrv')->table('RESPALDO_BD');
+        $tabla = DB::connection()->table('RESPALDO_BD');
         $existentes = $tabla->pluck('nombre_archivo')->map(fn ($nombre) => (string) $nombre)->all();
 
         foreach ($historial as $fila) {
@@ -222,47 +238,41 @@ class RespaldoController extends Controller
             }
 
             unset($fila['id_respaldo']);
-            DB::connection('sqlsrv')->table('RESPALDO_BD')->insert($fila);
+            DB::connection()->table('RESPALDO_BD')->insert($fila);
         }
 
-        DB::connection('sqlsrv')->table('RESPALDO_BD')
+        DB::connection()->table('RESPALDO_BD')
             ->where('nombre_archivo', $archivoRestaurado)
             ->update(['resultado' => mb_substr('Restaurado el ' . now()->format('d/m/Y H:i') . ' por ' . $responsable . '.', 0, 500)]);
     }
 
     private function objetosFaltantes(): array
     {
-        $objetos = [
-            'SESION_ACTIVA' => 'U',
-            'sp_sesion_abrir' => 'P',
-            'sp_sesion_validar' => 'P',
-            'sp_sesion_cerrar' => 'P',
-            'sp_respaldar_bd' => 'P',
-        ];
+        $tablas = ['SESION_ACTIVA', 'TIEMPO_COCINA', 'BITACORA_EVENTO'];
+        $procedimientos = ['sp_sesion_abrir', 'sp_sesion_validar', 'sp_sesion_cerrar', 'sp_respaldo_registrar'];
 
-        $faltantes = [];
+        $existentes = collect(DB::select(
+            'SELECT TABLE_NAME AS nombre FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
+             UNION ALL
+             SELECT ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = DATABASE()'
+        ))->map(fn ($fila) => strtolower($fila->nombre))->all();
 
-        foreach ($objetos as $nombre => $tipo) {
-            $fila = DB::connection('sqlsrv')->selectOne('SELECT OBJECT_ID(?, ?) AS id', ['dbo.' . $nombre, $tipo]);
-
-            if (! $fila || $fila->id === null) {
-                $faltantes[] = $nombre;
-            }
-        }
-
-        return $faltantes;
+        return array_values(array_filter(
+            [...$tablas, ...$procedimientos],
+            fn ($nombre) => ! in_array(strtolower($nombre), $existentes, true)
+        ));
     }
 
     private function reiniciarSesiones(Request $request): void
     {
         $administrador = $request->user();
-        $vigente = DB::connection('sqlsrv')->table('EMPLEADO')
+        $vigente = DB::connection()->table('EMPLEADO')
             ->where('id_empleado', $administrador->id_empleado)
             ->where('activo', 1)
             ->exists();
 
         try {
-            DB::connection('sqlsrv')->table('SESION_ACTIVA')->delete();
+            DB::connection()->table('SESION_ACTIVA')->delete();
         } catch (\Throwable $e) {
             Log::warning('No se pudo limpiar SESION_ACTIVA después de restaurar', ['error' => $e->getMessage()]);
         }
@@ -288,22 +298,7 @@ class RespaldoController extends Controller
     {
         $ruta = config('restaurante.respaldos.ruta');
 
-        return filled($ruta) ? (string) $ruta : $this->carpetaSqlServer();
-    }
-
-    private function carpetaSqlServer(): ?string
-    {
-        if (! Sp::disponibles()) {
-            return null;
-        }
-
-        try {
-            $fila = DB::connection('sqlsrv')->selectOne("SELECT CAST(SERVERPROPERTY('InstanceDefaultBackupPath') AS NVARCHAR(260)) AS ruta");
-        } catch (\Throwable $e) {
-            return null;
-        }
-
-        return filled($fila->ruta ?? null) ? (string) $fila->ruta : null;
+        return filled($ruta) ? (string) $ruta : null;
     }
 
     private function rutaPublica(string $ruta): bool

@@ -14,8 +14,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Empleados y su subclase (MESERO, COCINERO o CAJERO según el rol).
- * EMPLEADO se escribe con sp_empleado_insertar / actualizar / eliminar; la subclase
- * se guarda en la misma transacción, así nunca queda un empleado "a medias".
+ * EMPLEADO y su subclase se escriben con sp_empleado_insertar / actualizar en una sola
+ * transacción dentro del procedimiento, así nunca queda un empleado "a medias".
  * La contraseña se guarda como hash bcrypt; el texto plano no se almacena nunca.
  */
 class EmpleadoController extends Controller
@@ -55,17 +55,25 @@ class EmpleadoController extends Controller
         [$datos, $tipo, $extra] = $this->validar($request);
 
         return $this->intentar(function () use ($request, $datos, $tipo, $extra) {
-            DB::transaction(function () use ($request, $datos, $tipo, $extra) {
-                $id = Sp::insertar('sp_empleado_insertar', [
-                    'nombre'          => $datos['nombre'],
-                    'apellido'        => $datos['apellido'],
-                    'correo'          => $datos['correo'],
-                    'contrasena_hash' => Hash::make($datos['contrasena']),
-                    'id_rol'          => $datos['id_rol'],
-                    'activo'          => $request->boolean('activo'),
-                ], 'id_empleado');
+            $campos = [
+                'nombre'          => $datos['nombre'],
+                'apellido'        => $datos['apellido'],
+                'correo'          => $datos['correo'],
+                'contrasena_hash' => Hash::make($datos['contrasena']),
+                'id_rol'          => $datos['id_rol'],
+                'activo'          => $request->boolean('activo'),
+            ];
 
-                $this->guardarSubclase($id, $tipo, $extra);
+            if (Sp::disponibles()) {
+                // El procedimiento crea el empleado y su subclase en una sola transacción
+                Sp::insertar('sp_empleado_insertar', $campos + $this->parametrosPuesto($tipo, $extra), 'id_empleado');
+
+                return;
+            }
+
+            DB::transaction(function () use ($campos, $tipo, $extra) {
+                $id = DB::table('EMPLEADO')->insertGetId($campos + ['fecha_ingreso' => now()->toDateTimeString()], 'id_empleado');
+                $this->guardarSubclaseSinProcedimientos($id, $tipo, $extra);
             });
         }, 'Empleado creado correctamente.', 'admin.empleados.index');
     }
@@ -83,18 +91,24 @@ class EmpleadoController extends Controller
         [$datos, $tipo, $extra] = $this->validar($request, $id);
 
         return $this->intentar(function () use ($request, $empleado, $datos, $tipo, $extra) {
-            DB::transaction(function () use ($request, $empleado, $datos, $tipo, $extra) {
-                Sp::ejecutar('sp_empleado_actualizar', [
-                    'id_empleado'     => $empleado->id_empleado,
-                    'nombre'          => $datos['nombre'],
-                    'apellido'        => $datos['apellido'],
-                    'correo'          => $datos['correo'],
-                    'contrasena_hash' => empty($datos['contrasena']) ? null : Hash::make($datos['contrasena']),
-                    'id_rol'          => $datos['id_rol'],
-                    'activo'          => $request->boolean('activo'),
-                ]);
+            $campos = [
+                'nombre'          => $datos['nombre'],
+                'apellido'        => $datos['apellido'],
+                'correo'          => $datos['correo'],
+                'contrasena_hash' => empty($datos['contrasena']) ? null : Hash::make($datos['contrasena']),
+                'id_rol'          => $datos['id_rol'],
+                'activo'          => $request->boolean('activo'),
+            ];
 
-                $this->guardarSubclase($empleado->id_empleado, $tipo, $extra);
+            if (Sp::disponibles()) {
+                Sp::ejecutar('sp_empleado_actualizar', ['id_empleado' => $empleado->id_empleado] + $campos + $this->parametrosPuesto($tipo, $extra));
+
+                return;
+            }
+
+            DB::transaction(function () use ($empleado, $campos, $tipo, $extra) {
+                DB::table('EMPLEADO')->where('id_empleado', $empleado->id_empleado)->update(array_filter($campos, fn ($valor) => $valor !== null));
+                $this->guardarSubclaseSinProcedimientos($empleado->id_empleado, $tipo, $extra);
             });
         }, 'Empleado actualizado correctamente.', 'admin.empleados.index');
     }
@@ -153,15 +167,26 @@ class EmpleadoController extends Controller
         return [$datos, $tipo, $extra];
     }
 
-    private function guardarSubclase(int $idEmpleado, ?string $tipo, array $extra): void
+    /** Parámetros p_puesto, p_zona_asignada... de sp_empleado_insertar / sp_empleado_actualizar. */
+    private function parametrosPuesto(?string $tipo, array $extra): array
     {
-        if (Sp::disponibles()) {
-            $this->guardarSubclaseConProcedimientos($idEmpleado, $tipo, $extra);
+        return [
+            'puesto'        => match ($tipo) {
+                Rol::MESERO   => 'MESERO',
+                Rol::COCINERO => 'COCINERO',
+                Rol::CAJERO   => 'CAJERO',
+                default       => null,
+            },
+            'zona_asignada' => $extra['zona_asignada'] ?? null,
+            'id_estacion'   => isset($extra['id_estacion']) ? (int) $extra['id_estacion'] : null,
+            'especialidad'  => $extra['especialidad'] ?? null,
+            'codigo_caja'   => $extra['codigo_caja'] ?? null,
+        ];
+    }
 
-            return;
-        }
-
-        // Pruebas automáticas (SQLite, sin procedimientos)
+    /** Pruebas automáticas (SQLite, sin procedimientos). */
+    private function guardarSubclaseSinProcedimientos(int $idEmpleado, ?string $tipo, array $extra): void
+    {
         foreach (['MESERO', 'COCINERO', 'CAJERO'] as $tabla) {
             DB::table($tabla)->where('id_empleado', $idEmpleado)->delete();
         }
@@ -172,37 +197,5 @@ class EmpleadoController extends Controller
             Rol::CAJERO   => DB::table('CAJERO')->insert(['id_empleado' => $idEmpleado, 'codigo_caja' => $extra['codigo_caja']]),
             default       => null,
         };
-    }
-
-    /**
-     * Subclase con sp_mesero_* / sp_cocinero_* / sp_cajero_*: si el puesto no cambió se actualiza;
-     * si cambió, primero se quita la subclase anterior (la especialización es disjunta y los
-     * procedimientos de insertar lo verifican) y después se crea la nueva.
-     */
-    private function guardarSubclaseConProcedimientos(int $idEmpleado, ?string $tipo, array $extra): void
-    {
-        $tablas = [Rol::MESERO => 'MESERO', Rol::COCINERO => 'COCINERO', Rol::CAJERO => 'CAJERO'];
-        $nuevaTabla = $tablas[$tipo] ?? null;
-
-        foreach ($tablas as $tabla) {
-            if ($tabla !== $nuevaTabla && DB::connection('sqlsrv')->table($tabla)->where('id_empleado', $idEmpleado)->exists()) {
-                Sp::ejecutar('sp_' . strtolower($tabla) . '_eliminar', ['id_empleado' => $idEmpleado]);
-            }
-        }
-
-        if ($nuevaTabla === null) {
-            return;
-        }
-
-        $existe = DB::connection('sqlsrv')->table($nuevaTabla)->where('id_empleado', $idEmpleado)->exists();
-        $procedimiento = 'sp_' . strtolower($nuevaTabla) . ($existe ? '_actualizar' : '_insertar');
-
-        $parametros = match ($nuevaTabla) {
-            'MESERO'   => ['zona_asignada' => $extra['zona_asignada']],
-            'COCINERO' => ['id_estacion' => (int) $extra['id_estacion'], 'especialidad' => $extra['especialidad']],
-            'CAJERO'   => ['codigo_caja' => $extra['codigo_caja']],
-        };
-
-        Sp::ejecutar($procedimiento, ['id_empleado' => $idEmpleado] + $parametros);
     }
 }

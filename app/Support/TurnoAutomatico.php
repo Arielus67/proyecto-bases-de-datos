@@ -2,10 +2,9 @@
 
 namespace App\Support;
 
-use App\Models\BitacoraEventoNoSql;
+use App\Models\BitacoraEvento;
 use App\Models\Empleado;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Abre el turno de caja del cajero al iniciar sesión, sin depender del administrador.
@@ -13,7 +12,7 @@ use Illuminate\Support\Facades\Log;
  * - Solo aplica a empleados registrados en CAJERO.
  * - Si ya tiene un turno abierto, lo reutiliza (no abre otro).
  * - El monto inicial es el fondo de caja configurado (CAJA_MONTO_INICIAL, 0 por defecto).
- * - Que no existan dos turnos abiertos lo sigue garantizando SQL Server
+ * - Que no existan dos turnos abiertos lo sigue garantizando MySQL
  *   (índice UQ_TURNO_CAJA_Abierto); si dos inicios de sesión compiten, el segundo reutiliza el turno.
  */
 final class TurnoAutomatico
@@ -21,7 +20,7 @@ final class TurnoAutomatico
     /** Devuelve el id del turno abierto del cajero (creándolo si hacía falta) o null si no es cajero. */
     public static function abrirSiFalta(Empleado $empleado): ?int
     {
-        $sql = DB::connection('sqlsrv');
+        $sql = DB::connection();
 
         if (! $sql->table('CAJERO')->where('id_empleado', $empleado->id_empleado)->exists()) {
             return null;
@@ -48,23 +47,15 @@ final class TurnoAutomatico
             throw $e;
         }
 
-        try {
-            BitacoraEventoNoSql::create([
-                'evento'     => 'TURNO_ABIERTO',
-                'detalles'   => 'Turno #' . $idTurno . ' abierto automáticamente al iniciar sesión ' .
-                    $empleado->nombre . ' ' . $empleado->apellido . ' (fondo ' . number_format($monto, 2) . ')',
-                'created_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Turno abierto, pero falló la bitácora en MongoDB', ['turno' => $idTurno, 'error' => $e->getMessage()]);
-        }
+        BitacoraEvento::registrar('TURNO_ABIERTO', 'Turno #' . $idTurno . ' abierto automáticamente al iniciar sesión ' .
+                    $empleado->nombre . ' ' . $empleado->apellido . ' (fondo ' . number_format($monto, 2) . ')');
 
         return $idTurno;
     }
 
     private static function turnoAbierto(Empleado $empleado): ?int
     {
-        $id = DB::connection('sqlsrv')->table('TURNO_CAJA')
+        $id = DB::connection()->table('TURNO_CAJA')
             ->where('id_empleado', $empleado->id_empleado)
             ->whereNull('fecha_cierre')
             ->value('id_turno');

@@ -112,7 +112,7 @@ class SeguridadRolesTest extends TestCase
     {
         $this->iniciarSesionComo($this->ids['Mesero']);
 
-        DB::connection('sqlsrv')->table('EMPLEADO')->where('id_empleado', $this->ids['Mesero'])->update(['activo' => 0]);
+        DB::connection('mysql')->table('EMPLEADO')->where('id_empleado', $this->ids['Mesero'])->update(['activo' => 0]);
         $this->actingAs(Empleado::find($this->ids['Mesero']));
 
         $this->get('/mesero')->assertRedirect(route('login'));
@@ -163,7 +163,7 @@ class SeguridadRolesTest extends TestCase
 
         $this->post('/admin/turnos', ['id_empleado' => $this->ids['Cajero'], 'monto_inicial' => 5000])->assertForbidden();
 
-        $this->assertSame(0, DB::connection('sqlsrv')->table('TURNO_CAJA')->count());
+        $this->assertSame(0, DB::connection('mysql')->table('TURNO_CAJA')->count());
     }
 
     public function test_administrador_accede_a_los_modulos_operativos(): void

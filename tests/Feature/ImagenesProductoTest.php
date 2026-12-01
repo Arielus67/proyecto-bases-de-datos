@@ -45,7 +45,7 @@ class ImagenesProductoTest extends TestCase
 
     private function producto(string $nombre): object
     {
-        return DB::connection('sqlsrv')->table('PRODUCTO')->where('nombre_producto', $nombre)->first();
+        return DB::connection('mysql')->table('PRODUCTO')->where('nombre_producto', $nombre)->first();
     }
 
     private function datosProducto(object $producto, array $extra = []): array
@@ -63,7 +63,7 @@ class ImagenesProductoTest extends TestCase
     private function requiereSqlServer(): void
     {
         if (! Sp::disponibles()) {
-            $this->markTestSkipped('Guardar productos usa procedimientos almacenados: requiere SQL Server.');
+            $this->markTestSkipped('Guardar productos usa procedimientos almacenados: requiere MySQL.');
         }
     }
 

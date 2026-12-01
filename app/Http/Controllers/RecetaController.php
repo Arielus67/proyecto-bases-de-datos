@@ -105,16 +105,16 @@ class RecetaController extends Controller
         $insumos = array_values($insumos);
         $cantidades = array_values($cantidades);
 
-        DB::transaction(function () use ($idProducto, $insumos, $cantidades) {
-            Sp::ejecutar('sp_receta_eliminar', ['id_producto' => $idProducto]);
+        $lineas = array_map(
+            fn ($idInsumo, $cantidad) => ['id_insumo' => (int) $idInsumo, 'cantidad' => (float) $cantidad],
+            $insumos,
+            $cantidades
+        );
 
-            foreach ($insumos as $i => $idInsumo) {
-                Sp::ejecutar('sp_receta_insertar', [
-                    'id_producto' => $idProducto,
-                    'id_insumo'   => (int) $idInsumo,
-                    'cantidad'    => $cantidades[$i],
-                ]);
-            }
-        });
+        // sp_receta_reemplazar borra e inserta dentro de su propia transacción
+        Sp::ejecutar('sp_receta_reemplazar', [
+            'id_producto' => $idProducto,
+            'json_lineas' => json_encode($lineas),
+        ]);
     }
 }

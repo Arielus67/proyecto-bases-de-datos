@@ -1,9 +1,84 @@
-USE RestauranteDB;
-GO
+-- =========================================================================
+-- La Cuchara de Luisón - RestauranteDB
+-- Script 2 de 3: PROGRAMACIÓN (vistas, funciones, triggers, procedimientos y roles)
+--
+--   mysql -u root -p < 2_RestauranteDB_programacion.sql
+--
+-- Convenciones:
+--   * Los parámetros de los procedimientos llevan el prefijo p_ (p_id_mesa, p_nombre...).
+--     La aplicación los llama por nombre (App\Support\Sp) y los que omite llegan como NULL:
+--     NULL equivale al valor por defecto que tenía el parámetro en SQL Server.
+--   * Los errores de negocio se lanzan con SIGNAL SQLSTATE '45000' y un MYSQL_ERRNO
+--     de 50000 en adelante; la aplicación muestra MESSAGE_TEXT tal cual al usuario.
+--   * Cada procedimiento que escribe abre y confirma su propia transacción. Por eso la
+--     aplicación nunca los llama dentro de otra transacción (START TRANSACTION confirmaría
+--     la exterior).
+-- =========================================================================
 
-SET QUOTED_IDENTIFIER ON;
-SET ANSI_NULLS ON;
-GO
+USE RestauranteDB;
+
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_as_ci;
+
+DELIMITER $$
+
+
+-- =========================================
+-- FUNCION fn_tiene_permiso
+-- =========================================
+
+CREATE FUNCTION fn_tiene_permiso(p_id_empleado INT, p_clave VARCHAR(60))
+RETURNS TINYINT
+READS SQL DATA
+BEGIN
+    RETURN EXISTS (
+        SELECT 1
+        FROM EMPLEADO e
+        INNER JOIN ROL_PERMISO rp ON rp.id_rol = e.id_rol
+        INNER JOIN PERMISO p ON p.id_permiso = rp.id_permiso
+        WHERE e.id_empleado = p_id_empleado AND e.activo = 1 AND p.clave = p_clave
+    );
+END$$
+
+
+-- =========================================
+-- FUNCIONES DE CIFRADO DE LA CÉDULA (AES-256-CBC)
+-- El resultado guarda el vector de inicialización (16 bytes al azar) seguido del texto
+-- cifrado. El modo de cifrado de la sesión se cambia solo durante la llamada.
+-- =========================================
+
+CREATE FUNCTION fn_cifrar_cedula(p_cedula VARCHAR(20))
+RETURNS VARBINARY(256)
+NOT DETERMINISTIC
+READS SQL DATA
+SQL SECURITY DEFINER
+BEGIN
+    DECLARE v_modo VARCHAR(30) DEFAULT @@SESSION.block_encryption_mode;
+    DECLARE v_iv BINARY(16) DEFAULT RANDOM_BYTES(16);
+    DECLARE v_cifrado VARBINARY(256);
+
+    SET SESSION block_encryption_mode = 'aes-256-cbc';
+    SET v_cifrado = CONCAT(v_iv, AES_ENCRYPT(p_cedula, (SELECT llave FROM RestauranteDB_seguridad.LLAVE_CIFRADO WHERE id_llave = 1), v_iv));
+    SET SESSION block_encryption_mode = v_modo;
+
+    RETURN v_cifrado;
+END$$
+
+
+CREATE FUNCTION fn_descifrar_cedula(p_cifrado VARBINARY(256))
+RETURNS VARCHAR(20)
+NOT DETERMINISTIC
+READS SQL DATA
+SQL SECURITY DEFINER
+BEGIN
+    DECLARE v_modo VARCHAR(30) DEFAULT @@SESSION.block_encryption_mode;
+    DECLARE v_texto VARCHAR(20);
+
+    SET SESSION block_encryption_mode = 'aes-256-cbc';
+    SET v_texto = CAST(AES_DECRYPT(SUBSTRING(p_cifrado, 17), (SELECT llave FROM RestauranteDB_seguridad.LLAVE_CIFRADO WHERE id_llave = 1), LEFT(p_cifrado, 16)) AS CHAR(20));
+    SET SESSION block_encryption_mode = v_modo;
+
+    RETURN v_texto;
+END$$
 
 
 -- =========================================
@@ -19,11 +94,10 @@ SELECT
     p.foto,
     c.nombre_categoria,
     e.nombre_estacion
-FROM dbo.PRODUCTO p
-INNER JOIN dbo.CATEGORIA c ON p.id_categoria = c.id_categoria
-INNER JOIN dbo.ESTACION e ON p.id_estacion = e.id_estacion
-WHERE p.activo = 1
-GO
+FROM PRODUCTO p
+INNER JOIN CATEGORIA c ON p.id_categoria = c.id_categoria
+INNER JOIN ESTACION e ON p.id_estacion = e.id_estacion
+WHERE p.activo = 1$$
 
 
 -- =========================================
@@ -40,32 +114,40 @@ SELECT
     p.id_pedido,
     p.fecha_hora AS fecha_pedido,
     p.subtotal
-FROM dbo.MESA m
-LEFT JOIN dbo.PEDIDO p ON m.id_mesa = p.id_mesa AND p.estado IN ('ABIERTO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO')
-GO
+FROM MESA m
+LEFT JOIN PEDIDO p ON m.id_mesa = p.id_mesa AND p.estado IN ('ABIERTO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO')$$
 
 
 -- =========================================
 -- VISTA vw_cola_cocina
+-- Líneas que cocina todavía debe preparar, con su ronda y la hora en que se enviaron.
+-- La pantalla de cocina se arma con esta vista (antes, con las comandas de MongoDB).
 -- =========================================
 
 CREATE VIEW vw_cola_cocina AS
 SELECT
     dp.id_pedido,
+    ped.estado AS estado_pedido,
+    ped.fecha_hora AS fecha_pedido,
+    ped.id_mesa,
     m.numero_mesa,
+    dp.num_linea,
+    dp.id_producto,
     p.nombre_producto,
     dp.cantidad,
     dp.estado_cocina,
     dp.notas,
+    dp.ronda,
     e.nombre_estacion,
+    dp.fecha_envio,
     dp.fecha_actualizacion
-FROM dbo.DETALLE_PEDIDO dp
-INNER JOIN dbo.PRODUCTO p ON dp.id_producto = p.id_producto
-INNER JOIN dbo.ESTACION e ON p.id_estacion = e.id_estacion
-INNER JOIN dbo.PEDIDO ped ON dp.id_pedido = ped.id_pedido
-INNER JOIN dbo.MESA m ON ped.id_mesa = m.id_mesa
+FROM DETALLE_PEDIDO dp
+INNER JOIN PRODUCTO p ON dp.id_producto = p.id_producto
+INNER JOIN ESTACION e ON p.id_estacion = e.id_estacion
+INNER JOIN PEDIDO ped ON dp.id_pedido = ped.id_pedido
+INNER JOIN MESA m ON ped.id_mesa = m.id_mesa
 WHERE dp.estado_cocina IN ('PENDIENTE', 'PREPARANDO')
-GO
+  AND ped.estado IN ('ABIERTO', 'EN_PREPARACION')$$
 
 
 -- =========================================
@@ -77,7 +159,7 @@ SELECT
     f.numero_factura,
     f.fecha_hora,
     m.numero_mesa,
-    emp.nombre + ' ' + emp.apellido AS cajero,
+    CONCAT(emp.nombre, ' ', emp.apellido) AS cajero,
     f.subtotal,
     f.descuento,
     f.impuesto_ventas,
@@ -85,321 +167,27 @@ SELECT
     f.total,
     f.vuelto,
     f.estado
-FROM dbo.FACTURA f
-INNER JOIN dbo.PEDIDO p ON f.id_pedido = p.id_pedido
-INNER JOIN dbo.MESA m ON p.id_mesa = m.id_mesa
-INNER JOIN dbo.EMPLEADO emp ON f.id_empleado = emp.id_empleado
-GO
-
-
--- =========================================
--- TRIGGER trg_producto_baja_logica
--- =========================================
-
-CREATE TRIGGER trg_producto_baja_logica
-ON PRODUCTO
-INSTEAD OF DELETE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    BEGIN TRY
-        IF EXISTS (
-            SELECT 1
-            FROM dbo.DETALLE_PEDIDO dp
-            INNER JOIN deleted d ON d.id_producto = dp.id_producto
-            WHERE dp.estado_cocina IN ('PENDIENTE', 'PREPARANDO')
-        )
-            THROW 50016, 'No se puede dar de baja un producto que cocina todavía está preparando.', 1
-
-        DELETE p
-        FROM dbo.PRODUCTO p
-        INNER JOIN deleted d ON d.id_producto = p.id_producto
-        WHERE NOT EXISTS (SELECT 1 FROM dbo.DETALLE_PEDIDO dp WHERE dp.id_producto = p.id_producto)
-
-        UPDATE p
-        SET p.activo = 0
-        FROM dbo.PRODUCTO p
-        INNER JOIN deleted d ON d.id_producto = p.id_producto
-        WHERE EXISTS (SELECT 1 FROM dbo.DETALLE_PEDIDO dp WHERE dp.id_producto = p.id_producto)
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_factura_no_eliminar
--- =========================================
-
-CREATE TRIGGER trg_factura_no_eliminar
-ON FACTURA
-INSTEAD OF DELETE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    BEGIN TRY
-        IF EXISTS (SELECT 1 FROM deleted)
-            THROW 50010, 'Las facturas no se eliminan. Anule la factura en su lugar.', 1
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_pedido_auditoria
--- =========================================
-
-CREATE TRIGGER trg_pedido_auditoria
-ON PEDIDO
-AFTER INSERT, UPDATE, DELETE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    BEGIN TRY
-        DECLARE @actor INT = TRY_CAST(SESSION_CONTEXT(N'id_empleado') AS INT)
-        DECLARE @usuario VARCHAR(100) = COALESCE(CAST(SESSION_CONTEXT(N'usuario_app') AS VARCHAR(100)), SUSER_SNAME())
-
-        INSERT INTO dbo.AUDITORIA_PEDIDO (id_pedido, accion, usuario_bd, id_empleado, estado_nuevo, subtotal_nuevo)
-        SELECT i.id_pedido, 'INSERT', @usuario, COALESCE(@actor, i.id_empleado), i.estado, i.subtotal
-        FROM inserted i
-        WHERE NOT EXISTS (SELECT 1 FROM deleted d WHERE d.id_pedido = i.id_pedido)
-
-        INSERT INTO dbo.AUDITORIA_PEDIDO (id_pedido, accion, usuario_bd, id_empleado, estado_anterior, estado_nuevo, subtotal_anterior, subtotal_nuevo)
-        SELECT i.id_pedido, 'UPDATE', @usuario, COALESCE(@actor, i.id_empleado), d.estado, i.estado, d.subtotal, i.subtotal
-        FROM inserted i
-        INNER JOIN deleted d ON i.id_pedido = d.id_pedido
-
-        INSERT INTO dbo.AUDITORIA_PEDIDO (id_pedido, accion, usuario_bd, id_empleado, estado_anterior, subtotal_anterior)
-        SELECT d.id_pedido, 'DELETE', @usuario, COALESCE(@actor, d.id_empleado), d.estado, d.subtotal
-        FROM deleted d
-        WHERE NOT EXISTS (SELECT 1 FROM inserted i WHERE i.id_pedido = d.id_pedido)
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_pedido_estado_final
--- =========================================
-
-CREATE TRIGGER trg_pedido_estado_final
-ON PEDIDO
-AFTER UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    IF NOT UPDATE(estado)
-        RETURN;
-
-    BEGIN TRY
-        IF EXISTS (
-            SELECT 1
-            FROM inserted i
-            INNER JOIN deleted d ON d.id_pedido = i.id_pedido
-            WHERE d.estado = 'ANULADO' AND i.estado <> d.estado
-        )
-            THROW 50013, 'Un pedido anulado no puede cambiar de estado.', 1
-
-        IF EXISTS (
-            SELECT 1
-            FROM inserted i
-            INNER JOIN deleted d ON d.id_pedido = i.id_pedido
-            WHERE d.estado = 'FACTURADO'
-              AND i.estado <> 'FACTURADO'
-              AND (i.estado <> 'LISTO'
-                   OR EXISTS (SELECT 1 FROM dbo.FACTURA f WHERE f.id_pedido = i.id_pedido AND f.estado = 'COBRADA'))
-        )
-            THROW 50013, 'Un pedido facturado solo puede reabrirse si su factura fue anulada.', 1
-
-        IF EXISTS (
-            SELECT 1
-            FROM inserted i
-            INNER JOIN deleted d ON d.id_pedido = i.id_pedido
-            WHERE i.estado = 'FACTURADO'
-              AND d.estado <> 'FACTURADO'
-              AND NOT EXISTS (SELECT 1 FROM dbo.FACTURA f WHERE f.id_pedido = i.id_pedido AND f.estado = 'COBRADA')
-        )
-            THROW 50014, 'No se puede marcar un pedido como facturado sin una factura cobrada.', 1
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_insumo_stock
--- =========================================
-
-CREATE TRIGGER trg_insumo_stock
-ON INSUMO
-AFTER INSERT, UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    IF NOT (UPDATE(stock_actual) OR UPDATE(stock_minimo))
-        RETURN;
-
-    BEGIN TRY
-        INSERT INTO dbo.ALERTA_STOCK (id_insumo, stock_actual, stock_minimo)
-        SELECT i.id_insumo, i.stock_actual, i.stock_minimo
-        FROM inserted i
-        WHERE i.stock_actual <= i.stock_minimo
-          AND NOT EXISTS (SELECT 1 FROM dbo.ALERTA_STOCK a WHERE a.id_insumo = i.id_insumo AND a.atendida = 0)
-
-        UPDATE a
-        SET a.atendida = 1
-        FROM dbo.ALERTA_STOCK a
-        INNER JOIN inserted i ON i.id_insumo = a.id_insumo
-        WHERE a.atendida = 0
-          AND i.stock_actual > i.stock_minimo
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_factura_inmutable
--- =========================================
-
-CREATE TRIGGER trg_factura_inmutable
-ON FACTURA
-AFTER UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    BEGIN TRY
-        IF EXISTS (
-            SELECT 1
-            FROM inserted i
-            INNER JOIN deleted d ON d.id_factura = i.id_factura
-            WHERE i.numero_factura <> d.numero_factura
-               OR i.id_pedido <> d.id_pedido
-               OR ISNULL(i.id_cliente, 0) <> ISNULL(d.id_cliente, 0)
-               OR i.id_empleado <> d.id_empleado
-               OR i.id_turno <> d.id_turno
-               OR i.subtotal <> d.subtotal
-               OR i.descuento <> d.descuento
-               OR i.impuesto_ventas <> d.impuesto_ventas
-               OR i.servicio <> d.servicio
-               OR i.total <> d.total
-               OR i.vuelto <> d.vuelto
-               OR (d.estado = 'ANULADA' AND i.estado <> 'ANULADA')
-        )
-            THROW 50011, 'Los datos de una factura emitida no se pueden modificar. Solo se permite anularla.', 1
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_pago_inmutable
--- =========================================
-
-CREATE TRIGGER trg_pago_inmutable
-ON PAGO
-AFTER UPDATE, DELETE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    BEGIN TRY
-        IF EXISTS (SELECT 1 FROM deleted)
-            THROW 50012, 'Los pagos registrados no se pueden modificar ni eliminar.', 1
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- TRIGGER trg_turno_caja_cerrado
--- =========================================
-
-CREATE TRIGGER trg_turno_caja_cerrado
-ON TURNO_CAJA
-AFTER UPDATE, DELETE
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    BEGIN TRY
-        IF EXISTS (SELECT 1 FROM deleted d WHERE d.fecha_cierre IS NOT NULL)
-            THROW 50015, 'El turno ya está cerrado y no puede modificarse ni eliminarse.', 1
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
-
-
--- =========================================
--- FUNCION fn_tiene_permiso
--- =========================================
-
-CREATE FUNCTION fn_tiene_permiso (@id_empleado INT, @clave VARCHAR(60))
-RETURNS BIT
-AS
-BEGIN
-    RETURN CASE WHEN EXISTS (
-        SELECT 1
-        FROM dbo.EMPLEADO e
-        INNER JOIN dbo.ROL_PERMISO rp ON rp.id_rol = e.id_rol
-        INNER JOIN dbo.PERMISO p ON p.id_permiso = rp.id_permiso
-        WHERE e.id_empleado = @id_empleado AND e.activo = 1 AND p.clave = @clave
-    ) THEN 1 ELSE 0 END
-END
-GO
+FROM FACTURA f
+INNER JOIN PEDIDO p ON f.id_pedido = p.id_pedido
+INNER JOIN MESA m ON p.id_mesa = m.id_mesa
+INNER JOIN EMPLEADO emp ON f.id_empleado = emp.id_empleado$$
 
 
 -- =========================================
 -- VISTA vw_cliente
--- Devuelve la cédula descifrada. DECRYPTBYKEYAUTOCERT abre la llave con el
--- certificado: quien no tenga permiso sobre el certificado recibe NULL.
+-- Devuelve la cédula descifrada. Solo el rol administrador tiene permiso sobre esta vista.
 -- =========================================
 
 CREATE VIEW vw_cliente AS
 SELECT
     c.id_cliente,
-    CONVERT(VARCHAR(20), DECRYPTBYKEYAUTOCERT(CERT_ID('cert_datos_personales'), NULL, c.cedula)) AS cedula,
+    fn_descifrar_cedula(c.cedula) AS cedula,
     c.nombre,
     c.apellido,
     c.telefono,
     c.correo
-FROM dbo.CLIENTE c
-GO
+FROM CLIENTE c$$
+
 
 -- =========================================
 -- VISTA vw_permisos_empleado
@@ -407,3227 +195,3531 @@ GO
 
 CREATE VIEW vw_permisos_empleado AS
 SELECT e.id_empleado, p.clave
-FROM dbo.EMPLEADO e
-INNER JOIN dbo.ROL_PERMISO rp ON rp.id_rol = e.id_rol
-INNER JOIN dbo.PERMISO p ON p.id_permiso = rp.id_permiso
-WHERE e.activo = 1
-GO
+FROM EMPLEADO e
+INNER JOIN ROL_PERMISO rp ON rp.id_rol = e.id_rol
+INNER JOIN PERMISO p ON p.id_permiso = rp.id_permiso
+WHERE e.activo = 1$$
+
+
+-- =========================================
+-- TRIGGER trg_producto_no_eliminar_vendido
+-- Un producto que ya aparece en pedidos no se borra (se perdería el historial).
+-- sp_producto_eliminar lo desactiva en su lugar.
+-- =========================================
+
+CREATE TRIGGER trg_producto_no_eliminar_vendido
+BEFORE DELETE ON PRODUCTO
+FOR EACH ROW
+BEGIN
+    IF EXISTS (SELECT 1 FROM DETALLE_PEDIDO dp WHERE dp.id_producto = OLD.id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50016,
+            MESSAGE_TEXT = 'El producto ya aparece en pedidos: desactívelo en lugar de eliminarlo.';
+    END IF;
+END$$
+
+
+-- =========================================
+-- TRIGGER trg_factura_no_eliminar
+-- =========================================
+
+CREATE TRIGGER trg_factura_no_eliminar
+BEFORE DELETE ON FACTURA
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50010,
+        MESSAGE_TEXT = 'Las facturas no se eliminan. Anule la factura en su lugar.';
+END$$
+
+
+-- =========================================
+-- TRIGGERS trg_pedido_auditoria_*
+-- El empleado real llega en las variables de sesión @app_id_empleado y @app_usuario
+-- (App\Http\Middleware\IdentificarUsuarioSql); si no están, se usa el de la conexión.
+-- =========================================
+
+CREATE TRIGGER trg_pedido_auditoria_insert
+AFTER INSERT ON PEDIDO
+FOR EACH ROW
+BEGIN
+    INSERT INTO AUDITORIA_PEDIDO (id_pedido, accion, usuario_bd, id_empleado, estado_nuevo, subtotal_nuevo)
+    VALUES (NEW.id_pedido, 'INSERT', LEFT(COALESCE(@app_usuario, USER()), 100), COALESCE(@app_id_empleado, NEW.id_empleado), NEW.estado, NEW.subtotal);
+END$$
+
+
+CREATE TRIGGER trg_pedido_auditoria_update
+AFTER UPDATE ON PEDIDO
+FOR EACH ROW
+BEGIN
+    INSERT INTO AUDITORIA_PEDIDO (id_pedido, accion, usuario_bd, id_empleado, estado_anterior, estado_nuevo, subtotal_anterior, subtotal_nuevo)
+    VALUES (NEW.id_pedido, 'UPDATE', LEFT(COALESCE(@app_usuario, USER()), 100), COALESCE(@app_id_empleado, NEW.id_empleado), OLD.estado, NEW.estado, OLD.subtotal, NEW.subtotal);
+END$$
+
+
+CREATE TRIGGER trg_pedido_auditoria_delete
+AFTER DELETE ON PEDIDO
+FOR EACH ROW
+BEGIN
+    INSERT INTO AUDITORIA_PEDIDO (id_pedido, accion, usuario_bd, id_empleado, estado_anterior, subtotal_anterior)
+    VALUES (OLD.id_pedido, 'DELETE', LEFT(COALESCE(@app_usuario, USER()), 100), COALESCE(@app_id_empleado, OLD.id_empleado), OLD.estado, OLD.subtotal);
+END$$
+
+
+-- =========================================
+-- TRIGGER trg_pedido_estado_final
+-- =========================================
+
+CREATE TRIGGER trg_pedido_estado_final
+BEFORE UPDATE ON PEDIDO
+FOR EACH ROW
+BEGIN
+    IF NOT (OLD.estado <=> NEW.estado) THEN
+        IF OLD.estado = 'ANULADO' THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50013,
+                MESSAGE_TEXT = 'Un pedido anulado no puede cambiar de estado.';
+        END IF;
+
+        IF OLD.estado = 'FACTURADO'
+           AND (NEW.estado <> 'LISTO'
+                OR EXISTS (SELECT 1 FROM FACTURA f WHERE f.id_pedido = NEW.id_pedido AND f.estado = 'COBRADA')) THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50013,
+                MESSAGE_TEXT = 'Un pedido facturado solo puede reabrirse si su factura fue anulada.';
+        END IF;
+
+        IF NEW.estado = 'FACTURADO'
+           AND NOT EXISTS (SELECT 1 FROM FACTURA f WHERE f.id_pedido = NEW.id_pedido AND f.estado = 'COBRADA') THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50014,
+                MESSAGE_TEXT = 'No se puede marcar un pedido como facturado sin una factura cobrada.';
+        END IF;
+    END IF;
+END$$
+
+
+-- =========================================
+-- TRIGGERS trg_insumo_stock_*
+-- Abren una alerta cuando el stock llega al mínimo y la cierran cuando se repone.
+-- =========================================
+
+CREATE TRIGGER trg_insumo_stock_insert
+AFTER INSERT ON INSUMO
+FOR EACH ROW
+BEGIN
+    IF NEW.stock_actual <= NEW.stock_minimo THEN
+        INSERT INTO ALERTA_STOCK (id_insumo, stock_actual, stock_minimo)
+        VALUES (NEW.id_insumo, NEW.stock_actual, NEW.stock_minimo);
+    END IF;
+END$$
+
+
+CREATE TRIGGER trg_insumo_stock_update
+AFTER UPDATE ON INSUMO
+FOR EACH ROW
+BEGIN
+    IF NOT (OLD.stock_actual <=> NEW.stock_actual) OR NOT (OLD.stock_minimo <=> NEW.stock_minimo) THEN
+        IF NEW.stock_actual <= NEW.stock_minimo THEN
+            IF NOT EXISTS (SELECT 1 FROM ALERTA_STOCK a WHERE a.id_insumo = NEW.id_insumo AND a.atendida = 0) THEN
+                INSERT INTO ALERTA_STOCK (id_insumo, stock_actual, stock_minimo)
+                VALUES (NEW.id_insumo, NEW.stock_actual, NEW.stock_minimo);
+            END IF;
+        ELSE
+            UPDATE ALERTA_STOCK
+            SET atendida = 1
+            WHERE id_insumo = NEW.id_insumo AND atendida = 0;
+        END IF;
+    END IF;
+END$$
+
+
+-- =========================================
+-- TRIGGER trg_factura_inmutable
+-- =========================================
+
+CREATE TRIGGER trg_factura_inmutable
+BEFORE UPDATE ON FACTURA
+FOR EACH ROW
+BEGIN
+    IF NOT (NEW.numero_factura <=> OLD.numero_factura)
+       OR NOT (NEW.id_pedido <=> OLD.id_pedido)
+       OR NOT (NEW.id_cliente <=> OLD.id_cliente)
+       OR NOT (NEW.id_empleado <=> OLD.id_empleado)
+       OR NOT (NEW.id_turno <=> OLD.id_turno)
+       OR NOT (NEW.subtotal <=> OLD.subtotal)
+       OR NOT (NEW.descuento <=> OLD.descuento)
+       OR NOT (NEW.impuesto_ventas <=> OLD.impuesto_ventas)
+       OR NOT (NEW.servicio <=> OLD.servicio)
+       OR NOT (NEW.total <=> OLD.total)
+       OR NOT (NEW.vuelto <=> OLD.vuelto)
+       OR (OLD.estado = 'ANULADA' AND NEW.estado <> 'ANULADA') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50011,
+            MESSAGE_TEXT = 'Los datos de una factura emitida no se pueden modificar. Solo se permite anularla.';
+    END IF;
+END$$
+
+
+-- =========================================
+-- TRIGGERS trg_pago_inmutable_*
+-- =========================================
+
+CREATE TRIGGER trg_pago_inmutable_update
+BEFORE UPDATE ON PAGO
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50012,
+        MESSAGE_TEXT = 'Los pagos registrados no se pueden modificar ni eliminar.';
+END$$
+
+
+CREATE TRIGGER trg_pago_inmutable_delete
+BEFORE DELETE ON PAGO
+FOR EACH ROW
+BEGIN
+    SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50012,
+        MESSAGE_TEXT = 'Los pagos registrados no se pueden modificar ni eliminar.';
+END$$
+
+
+-- =========================================
+-- TRIGGERS trg_turno_caja_cerrado_*
+-- =========================================
+
+CREATE TRIGGER trg_turno_caja_cerrado_update
+BEFORE UPDATE ON TURNO_CAJA
+FOR EACH ROW
+BEGIN
+    IF OLD.fecha_cierre IS NOT NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50015,
+            MESSAGE_TEXT = 'El turno ya está cerrado y no puede modificarse ni eliminarse.';
+    END IF;
+END$$
+
+
+CREATE TRIGGER trg_turno_caja_cerrado_delete
+BEFORE DELETE ON TURNO_CAJA
+FOR EACH ROW
+BEGIN
+    IF OLD.fecha_cierre IS NOT NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50015,
+            MESSAGE_TEXT = 'El turno ya está cerrado y no puede modificarse ni eliminarse.';
+    END IF;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_rol_reemplazar_permisos
+-- Uso interno de sp_rol_insertar / sp_rol_actualizar: corre dentro de la transacción
+-- que ellos abren, por eso no abre la suya.
 -- =========================================
 
-CREATE PROCEDURE sp_rol_reemplazar_permisos
-    @id_rol INT,
-    @permisos NVARCHAR(MAX)
-AS
+CREATE PROCEDURE sp_rol_reemplazar_permisos(
+    IN p_id_rol INT,
+    IN p_permisos LONGTEXT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_desconocido VARCHAR(60);
 
-    DECLARE @claves TABLE (clave VARCHAR(60) PRIMARY KEY)
-    DECLARE @desconocido VARCHAR(60), @mensaje NVARCHAR(200)
-    -- Se llama desde sp_rol_insertar / sp_rol_actualizar, que ya abrieron una transacción.
-    -- Solo abre (y confirma o revierte) la suya cuando se ejecuta solo.
-    DECLARE @transaccion_propia BIT = 0
+    IF COALESCE(JSON_VALID(p_permisos), 0) = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50104, MESSAGE_TEXT = 'La lista de permisos no tiene un formato válido.';
+    END IF;
 
-    BEGIN TRY
-        IF ISJSON(ISNULL(@permisos, N'')) = 0
-            THROW 50104, 'La lista de permisos no tiene un formato válido.', 1
+    IF JSON_TYPE(p_permisos) <> 'ARRAY' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50104, MESSAGE_TEXT = 'La lista de permisos no tiene un formato válido.';
+    END IF;
 
-        INSERT INTO @claves (clave)
-        SELECT DISTINCT LTRIM(RTRIM(value)) FROM OPENJSON(@permisos)
+    SET v_desconocido = (
+        SELECT TRIM(jt.clave)
+        FROM JSON_TABLE(p_permisos, '$[*]' COLUMNS (clave VARCHAR(60) COLLATE utf8mb4_0900_as_ci PATH '$' NULL ON ERROR)) jt
+        WHERE NOT EXISTS (SELECT 1 FROM PERMISO p WHERE p.clave = TRIM(jt.clave))
+        LIMIT 1
+    );
 
-        SELECT TOP (1) @desconocido = c.clave
-        FROM @claves c
-        WHERE NOT EXISTS (SELECT 1 FROM dbo.PERMISO p WHERE p.clave = c.clave)
+    IF v_desconocido IS NOT NULL THEN
+        SET @mensaje_error = CONCAT('El permiso ', v_desconocido, ' no existe.');
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50104, MESSAGE_TEXT = @mensaje_error;
+    END IF;
 
-        IF @desconocido IS NOT NULL
-        BEGIN
-            SET @mensaje = CONCAT(N'El permiso ', @desconocido, N' no existe.');
-            THROW 50104, @mensaje, 1
-        END
+    DELETE FROM ROL_PERMISO WHERE id_rol = p_id_rol;
 
-        IF @@TRANCOUNT = 0
-        BEGIN
-            BEGIN TRANSACTION;
-            SET @transaccion_propia = 1
-        END
+    INSERT INTO ROL_PERMISO (id_rol, id_permiso)
+    SELECT DISTINCT p_id_rol, p.id_permiso
+    FROM PERMISO p
+    INNER JOIN JSON_TABLE(p_permisos, '$[*]' COLUMNS (clave VARCHAR(60) COLLATE utf8mb4_0900_as_ci PATH '$' NULL ON ERROR)) jt
+        ON p.clave = TRIM(jt.clave);
 
-        DELETE FROM dbo.ROL_PERMISO WHERE id_rol = @id_rol
-
-        INSERT INTO dbo.ROL_PERMISO (id_rol, id_permiso)
-        SELECT @id_rol, p.id_permiso
-        FROM dbo.PERMISO p
-        INNER JOIN @claves c ON c.clave = p.clave
-
-        IF NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO e WHERE dbo.fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1)
-            THROW 50105, 'Debe quedar al menos un empleado activo con permiso para editar roles.', 1
-
-        IF @transaccion_propia = 1
-            COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @transaccion_propia = 1 AND @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO e WHERE fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50105, MESSAGE_TEXT = 'Debe quedar al menos un empleado activo con permiso para editar roles.';
+    END IF;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_rol_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_rol_insertar
-    @nombre_rol VARCHAR(50),
-    @permisos NVARCHAR(MAX) = N'[]',
-    @id_rol INT OUTPUT
-AS
+CREATE PROCEDURE sp_rol_insertar(
+    IN p_nombre_rol VARCHAR(50),
+    IN p_permisos LONGTEXT,
+    OUT p_id_rol INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un rol con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@nombre_rol)), '') IS NULL
-            THROW 50100, 'El nombre del rol es obligatorio.', 1
+    IF NULLIF(TRIM(p_nombre_rol), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre del rol es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.ROL (nombre_rol)
-        VALUES (LTRIM(RTRIM(@nombre_rol)))
+    INSERT INTO ROL (nombre_rol) VALUES (TRIM(p_nombre_rol));
 
-        SET @id_rol = SCOPE_IDENTITY()
+    SET p_id_rol = LAST_INSERT_ID();
 
-        EXEC dbo.sp_rol_reemplazar_permisos @id_rol = @id_rol, @permisos = @permisos
+    CALL sp_rol_reemplazar_permisos(p_id_rol, COALESCE(p_permisos, '[]'));
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un rol con ese nombre.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_rol_actualizar
+-- p_permisos NULL deja los permisos como estaban.
 -- =========================================
 
-CREATE PROCEDURE sp_rol_actualizar
-    @id_rol INT,
-    @nombre_rol VARCHAR(50),
-    @permisos NVARCHAR(MAX) = NULL
-AS
+CREATE PROCEDURE sp_rol_actualizar(
+    IN p_id_rol INT,
+    IN p_nombre_rol VARCHAR(50),
+    IN p_permisos LONGTEXT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un rol con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.ROL WHERE id_rol = @id_rol)
-            THROW 50101, 'El rol no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre_rol)), '') IS NULL
-            THROW 50100, 'El nombre del rol es obligatorio.', 1
+    IF NOT EXISTS (SELECT 1 FROM ROL WHERE id_rol = p_id_rol) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El rol no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre_rol), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre del rol es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.ROL
-        SET nombre_rol = LTRIM(RTRIM(@nombre_rol))
-        WHERE id_rol = @id_rol
+    UPDATE ROL SET nombre_rol = TRIM(p_nombre_rol) WHERE id_rol = p_id_rol;
 
-        IF @permisos IS NOT NULL
-            EXEC dbo.sp_rol_reemplazar_permisos @id_rol = @id_rol, @permisos = @permisos
+    IF p_permisos IS NOT NULL THEN
+        CALL sp_rol_reemplazar_permisos(p_id_rol, p_permisos);
+    END IF;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un rol con ese nombre.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_rol_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_rol_eliminar
-    @id_rol INT
-AS
+CREATE PROCEDURE sp_rol_eliminar(IN p_id_rol INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el rol: tiene empleados asociados.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.ROL WHERE id_rol = @id_rol)
-            THROW 50101, 'El rol no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM ROL WHERE id_rol = p_id_rol) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El rol no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.ROL WHERE id_rol = @id_rol
+    DELETE FROM ROL WHERE id_rol = p_id_rol;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el rol: tiene empleados asociados.', 1;
-        THROW
-    END CATCH
-END
-GO
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO e WHERE fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50105, MESSAGE_TEXT = 'Debe quedar al menos un empleado activo con permiso para editar roles.';
+    END IF;
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_rol_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_rol_consultar
-    @id_rol INT = NULL
-AS
+CREATE PROCEDURE sp_rol_consultar(IN p_id_rol INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_rol IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ROL WHERE id_rol = p_id_rol) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El rol no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_rol IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.ROL WHERE id_rol = @id_rol)
-            THROW 50101, 'El rol no existe.', 1
-
-        SELECT r.id_rol, r.nombre_rol, p.clave AS permiso
-        FROM dbo.ROL r
-        LEFT JOIN dbo.ROL_PERMISO rp ON rp.id_rol = r.id_rol
-        LEFT JOIN dbo.PERMISO p ON p.id_permiso = rp.id_permiso
-        WHERE @id_rol IS NULL OR r.id_rol = @id_rol
-        ORDER BY r.nombre_rol, p.clave
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT r.id_rol, r.nombre_rol, p.clave AS permiso
+    FROM ROL r
+    LEFT JOIN ROL_PERMISO rp ON rp.id_rol = r.id_rol
+    LEFT JOIN PERMISO p ON p.id_permiso = rp.id_permiso
+    WHERE p_id_rol IS NULL OR r.id_rol = p_id_rol
+    ORDER BY r.nombre_rol, p.clave;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_estacion_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_estacion_insertar
-    @nombre_estacion VARCHAR(50),
-    @id_estacion INT OUTPUT
-AS
+CREATE PROCEDURE sp_estacion_insertar(
+    IN p_nombre_estacion VARCHAR(50),
+    OUT p_id_estacion INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe una estación con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la estación no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@nombre_estacion)), '') IS NULL
-            THROW 50100, 'El nombre de la estación es obligatorio.', 1
+    IF NULLIF(TRIM(p_nombre_estacion), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre de la estación es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.ESTACION (nombre_estacion)
-        VALUES (LTRIM(RTRIM(@nombre_estacion)))
+    INSERT INTO ESTACION (nombre_estacion) VALUES (TRIM(p_nombre_estacion));
 
-        SET @id_estacion = SCOPE_IDENTITY()
+    SET p_id_estacion = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe una estación con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la estación no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_estacion_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_estacion_actualizar
-    @id_estacion INT,
-    @nombre_estacion VARCHAR(50)
-AS
+CREATE PROCEDURE sp_estacion_actualizar(
+    IN p_id_estacion INT,
+    IN p_nombre_estacion VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe una estación con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la estación no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50101, 'La estación no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre_estacion)), '') IS NULL
-            THROW 50100, 'El nombre de la estación es obligatorio.', 1
+    IF NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La estación no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre_estacion), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre de la estación es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.ESTACION
-        SET nombre_estacion = LTRIM(RTRIM(@nombre_estacion))
-        WHERE id_estacion = @id_estacion
+    UPDATE ESTACION SET nombre_estacion = TRIM(p_nombre_estacion) WHERE id_estacion = p_id_estacion;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe una estación con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la estación no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_estacion_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_estacion_eliminar
-    @id_estacion INT
-AS
+CREATE PROCEDURE sp_estacion_eliminar(IN p_id_estacion INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar la estación: tiene productos o cocineros asociados.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50101, 'La estación no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La estación no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.ESTACION WHERE id_estacion = @id_estacion
+    DELETE FROM ESTACION WHERE id_estacion = p_id_estacion;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar la estación: tiene productos o cocineros asociados.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_estacion_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_estacion_consultar
-    @id_estacion INT = NULL
-AS
+CREATE PROCEDURE sp_estacion_consultar(IN p_id_estacion INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_estacion IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La estación no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_estacion IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50101, 'La estación no existe.', 1
-
-        SELECT id_estacion, nombre_estacion
-        FROM dbo.ESTACION
-        WHERE @id_estacion IS NULL OR id_estacion = @id_estacion
-        ORDER BY nombre_estacion
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_estacion, nombre_estacion
+    FROM ESTACION
+    WHERE p_id_estacion IS NULL OR id_estacion = p_id_estacion
+    ORDER BY nombre_estacion;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_categoria_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_categoria_insertar
-    @nombre_categoria VARCHAR(50),
-    @descripcion VARCHAR(200) = NULL,
-    @id_categoria INT OUTPUT
-AS
+CREATE PROCEDURE sp_categoria_insertar(
+    IN p_nombre_categoria VARCHAR(50),
+    IN p_descripcion VARCHAR(200),
+    OUT p_id_categoria INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe una categoría con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la categoría no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@nombre_categoria)), '') IS NULL
-            THROW 50100, 'El nombre de la categoría es obligatorio.', 1
+    IF NULLIF(TRIM(p_nombre_categoria), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre de la categoría es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.CATEGORIA (nombre_categoria, descripcion)
-        VALUES (LTRIM(RTRIM(@nombre_categoria)), NULLIF(LTRIM(RTRIM(@descripcion)), ''))
+    INSERT INTO CATEGORIA (nombre_categoria, descripcion)
+    VALUES (TRIM(p_nombre_categoria), NULLIF(TRIM(p_descripcion), ''));
 
-        SET @id_categoria = SCOPE_IDENTITY()
+    SET p_id_categoria = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe una categoría con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la categoría no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_categoria_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_categoria_actualizar
-    @id_categoria INT,
-    @nombre_categoria VARCHAR(50),
-    @descripcion VARCHAR(200) = NULL
-AS
+CREATE PROCEDURE sp_categoria_actualizar(
+    IN p_id_categoria INT,
+    IN p_nombre_categoria VARCHAR(50),
+    IN p_descripcion VARCHAR(200)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe una categoría con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la categoría no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.CATEGORIA WHERE id_categoria = @id_categoria)
-            THROW 50101, 'La categoría no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre_categoria)), '') IS NULL
-            THROW 50100, 'El nombre de la categoría es obligatorio.', 1
+    IF NOT EXISTS (SELECT 1 FROM CATEGORIA WHERE id_categoria = p_id_categoria) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La categoría no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre_categoria), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre de la categoría es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.CATEGORIA
-        SET nombre_categoria = LTRIM(RTRIM(@nombre_categoria)),
-            descripcion = NULLIF(LTRIM(RTRIM(@descripcion)), '')
-        WHERE id_categoria = @id_categoria
+    UPDATE CATEGORIA
+    SET nombre_categoria = TRIM(p_nombre_categoria),
+        descripcion = NULLIF(TRIM(p_descripcion), '')
+    WHERE id_categoria = p_id_categoria;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe una categoría con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la categoría no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_categoria_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_categoria_eliminar
-    @id_categoria INT
-AS
+CREATE PROCEDURE sp_categoria_eliminar(IN p_id_categoria INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar la categoría: tiene productos asociados.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.CATEGORIA WHERE id_categoria = @id_categoria)
-            THROW 50101, 'La categoría no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM CATEGORIA WHERE id_categoria = p_id_categoria) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La categoría no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.CATEGORIA WHERE id_categoria = @id_categoria
+    DELETE FROM CATEGORIA WHERE id_categoria = p_id_categoria;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar la categoría: tiene productos asociados.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_categoria_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_categoria_consultar
-    @id_categoria INT = NULL
-AS
+CREATE PROCEDURE sp_categoria_consultar(IN p_id_categoria INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_categoria IS NOT NULL AND NOT EXISTS (SELECT 1 FROM CATEGORIA WHERE id_categoria = p_id_categoria) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La categoría no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_categoria IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.CATEGORIA WHERE id_categoria = @id_categoria)
-            THROW 50101, 'La categoría no existe.', 1
-
-        SELECT id_categoria, nombre_categoria, descripcion
-        FROM dbo.CATEGORIA
-        WHERE @id_categoria IS NULL OR id_categoria = @id_categoria
-        ORDER BY nombre_categoria
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_categoria, nombre_categoria, descripcion
+    FROM CATEGORIA
+    WHERE p_id_categoria IS NULL OR id_categoria = p_id_categoria
+    ORDER BY nombre_categoria;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_metodo_pago_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_metodo_pago_insertar
-    @nombre_metodo VARCHAR(50),
-    @id_metodo_pago INT OUTPUT
-AS
+CREATE PROCEDURE sp_metodo_pago_insertar(
+    IN p_nombre_metodo VARCHAR(50),
+    OUT p_id_metodo_pago INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un método de pago con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del método de pago no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@nombre_metodo)), '') IS NULL
-            THROW 50100, 'El nombre del método de pago es obligatorio.', 1
+    IF NULLIF(TRIM(p_nombre_metodo), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre del método de pago es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.METODO_PAGO (nombre_metodo)
-        VALUES (LTRIM(RTRIM(@nombre_metodo)))
+    INSERT INTO METODO_PAGO (nombre_metodo) VALUES (TRIM(p_nombre_metodo));
 
-        SET @id_metodo_pago = SCOPE_IDENTITY()
+    SET p_id_metodo_pago = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un método de pago con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del método de pago no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_metodo_pago_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_metodo_pago_actualizar
-    @id_metodo_pago INT,
-    @nombre_metodo VARCHAR(50)
-AS
+CREATE PROCEDURE sp_metodo_pago_actualizar(
+    IN p_id_metodo_pago INT,
+    IN p_nombre_metodo VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un método de pago con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del método de pago no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.METODO_PAGO WHERE id_metodo_pago = @id_metodo_pago)
-            THROW 50101, 'El método de pago no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre_metodo)), '') IS NULL
-            THROW 50100, 'El nombre del método de pago es obligatorio.', 1
+    IF NOT EXISTS (SELECT 1 FROM METODO_PAGO WHERE id_metodo_pago = p_id_metodo_pago) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El método de pago no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre_metodo), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre del método de pago es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.METODO_PAGO
-        SET nombre_metodo = LTRIM(RTRIM(@nombre_metodo))
-        WHERE id_metodo_pago = @id_metodo_pago
+    UPDATE METODO_PAGO SET nombre_metodo = TRIM(p_nombre_metodo) WHERE id_metodo_pago = p_id_metodo_pago;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un método de pago con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del método de pago no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_metodo_pago_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_metodo_pago_eliminar
-    @id_metodo_pago INT
-AS
+CREATE PROCEDURE sp_metodo_pago_eliminar(IN p_id_metodo_pago INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el método de pago: tiene pagos asociados.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.METODO_PAGO WHERE id_metodo_pago = @id_metodo_pago)
-            THROW 50101, 'El método de pago no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM METODO_PAGO WHERE id_metodo_pago = p_id_metodo_pago) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El método de pago no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.METODO_PAGO WHERE id_metodo_pago = @id_metodo_pago
+    DELETE FROM METODO_PAGO WHERE id_metodo_pago = p_id_metodo_pago;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el método de pago: tiene pagos asociados.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_metodo_pago_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_metodo_pago_consultar
-    @id_metodo_pago INT = NULL
-AS
+CREATE PROCEDURE sp_metodo_pago_consultar(IN p_id_metodo_pago INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_metodo_pago IS NOT NULL AND NOT EXISTS (SELECT 1 FROM METODO_PAGO WHERE id_metodo_pago = p_id_metodo_pago) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El método de pago no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_metodo_pago IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.METODO_PAGO WHERE id_metodo_pago = @id_metodo_pago)
-            THROW 50101, 'El método de pago no existe.', 1
-
-        SELECT id_metodo_pago, nombre_metodo
-        FROM dbo.METODO_PAGO
-        WHERE @id_metodo_pago IS NULL OR id_metodo_pago = @id_metodo_pago
-        ORDER BY nombre_metodo
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_metodo_pago, nombre_metodo
+    FROM METODO_PAGO
+    WHERE p_id_metodo_pago IS NULL OR id_metodo_pago = p_id_metodo_pago
+    ORDER BY nombre_metodo;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesa_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_mesa_insertar
-    @numero_mesa INT,
-    @capacidad INT,
-    @zona VARCHAR(50),
-    @estado VARCHAR(20) = 'DISPONIBLE',
-    @id_mesa INT OUTPUT
-AS
+CREATE PROCEDURE sp_mesa_insertar(
+    IN p_numero_mesa INT,
+    IN p_capacidad INT,
+    IN p_zona VARCHAR(50),
+    IN p_estado VARCHAR(20),
+    OUT p_id_mesa INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_estado VARCHAR(20) DEFAULT COALESCE(NULLIF(TRIM(p_estado), ''), 'DISPONIBLE');
 
-    BEGIN TRY
-        IF @numero_mesa IS NULL OR @numero_mesa < 1
-            THROW 50100, 'El número de mesa debe ser mayor que cero.', 1
-        IF @capacidad IS NULL OR @capacidad < 1
-            THROW 50100, 'La capacidad debe ser mayor que cero.', 1
-        IF NULLIF(LTRIM(RTRIM(@zona)), '') IS NULL
-            THROW 50100, 'La zona de la mesa es obligatoria.', 1
-        IF @estado NOT IN ('DISPONIBLE', 'OCUPADA', 'RESERVADA', 'MANTENIMIENTO')
-            THROW 50100, 'Estado de mesa no válido.', 1
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe una mesa con ese número.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la mesa no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        BEGIN TRANSACTION;
+    IF p_numero_mesa IS NULL OR p_numero_mesa < 1 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El número de mesa debe ser mayor que cero.';
+    END IF;
+    IF p_capacidad IS NULL OR p_capacidad < 1 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La capacidad debe ser mayor que cero.';
+    END IF;
+    IF NULLIF(TRIM(p_zona), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La zona de la mesa es obligatoria.';
+    END IF;
+    IF v_estado NOT IN ('DISPONIBLE', 'OCUPADA', 'RESERVADA', 'MANTENIMIENTO') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Estado de mesa no válido.';
+    END IF;
 
-        INSERT INTO dbo.MESA (numero_mesa, capacidad, zona, estado)
-        VALUES (@numero_mesa, @capacidad, LTRIM(RTRIM(@zona)), LTRIM(RTRIM(@estado)))
+    START TRANSACTION;
 
-        SET @id_mesa = SCOPE_IDENTITY()
+    INSERT INTO MESA (numero_mesa, capacidad, zona, estado)
+    VALUES (p_numero_mesa, p_capacidad, TRIM(p_zona), v_estado);
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe una mesa con ese número.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la mesa no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    SET p_id_mesa = LAST_INSERT_ID();
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesa_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_mesa_actualizar
-    @id_mesa INT,
-    @numero_mesa INT,
-    @capacidad INT,
-    @zona VARCHAR(50),
-    @estado VARCHAR(20) = 'DISPONIBLE'
-AS
+CREATE PROCEDURE sp_mesa_actualizar(
+    IN p_id_mesa INT,
+    IN p_numero_mesa INT,
+    IN p_capacidad INT,
+    IN p_zona VARCHAR(50),
+    IN p_estado VARCHAR(20)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_estado VARCHAR(20) DEFAULT COALESCE(NULLIF(TRIM(p_estado), ''), 'DISPONIBLE');
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.MESA WHERE id_mesa = @id_mesa)
-            THROW 50101, 'La mesa no existe.', 1
-        IF @numero_mesa IS NULL OR @numero_mesa < 1
-            THROW 50100, 'El número de mesa debe ser mayor que cero.', 1
-        IF @capacidad IS NULL OR @capacidad < 1
-            THROW 50100, 'La capacidad debe ser mayor que cero.', 1
-        IF NULLIF(LTRIM(RTRIM(@zona)), '') IS NULL
-            THROW 50100, 'La zona de la mesa es obligatoria.', 1
-        IF @estado NOT IN ('DISPONIBLE', 'OCUPADA', 'RESERVADA', 'MANTENIMIENTO')
-            THROW 50100, 'Estado de mesa no válido.', 1
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe una mesa con ese número.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la mesa no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        BEGIN TRANSACTION;
+    IF NOT EXISTS (SELECT 1 FROM MESA WHERE id_mesa = p_id_mesa) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La mesa no existe.';
+    END IF;
+    IF p_numero_mesa IS NULL OR p_numero_mesa < 1 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El número de mesa debe ser mayor que cero.';
+    END IF;
+    IF p_capacidad IS NULL OR p_capacidad < 1 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La capacidad debe ser mayor que cero.';
+    END IF;
+    IF NULLIF(TRIM(p_zona), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La zona de la mesa es obligatoria.';
+    END IF;
+    IF v_estado NOT IN ('DISPONIBLE', 'OCUPADA', 'RESERVADA', 'MANTENIMIENTO') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Estado de mesa no válido.';
+    END IF;
 
-        UPDATE dbo.MESA
-        SET numero_mesa = @numero_mesa,
-            capacidad = @capacidad,
-            zona = LTRIM(RTRIM(@zona)),
-            estado = LTRIM(RTRIM(@estado))
-        WHERE id_mesa = @id_mesa
+    START TRANSACTION;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe una mesa con ese número.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la mesa no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    UPDATE MESA
+    SET numero_mesa = p_numero_mesa,
+        capacidad = p_capacidad,
+        zona = TRIM(p_zona),
+        estado = v_estado
+    WHERE id_mesa = p_id_mesa;
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesa_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_mesa_eliminar
-    @id_mesa INT
-AS
+CREATE PROCEDURE sp_mesa_eliminar(IN p_id_mesa INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar la mesa: tiene pedidos asociados. Puede ponerla en mantenimiento.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.MESA WHERE id_mesa = @id_mesa)
-            THROW 50101, 'La mesa no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM MESA WHERE id_mesa = p_id_mesa) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La mesa no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.MESA WHERE id_mesa = @id_mesa
+    DELETE FROM MESA WHERE id_mesa = p_id_mesa;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar la mesa: tiene pedidos asociados. Puede ponerla en mantenimiento.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesa_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_mesa_consultar
-    @id_mesa INT = NULL
-AS
+CREATE PROCEDURE sp_mesa_consultar(IN p_id_mesa INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_mesa IS NOT NULL AND NOT EXISTS (SELECT 1 FROM MESA WHERE id_mesa = p_id_mesa) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La mesa no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_mesa IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.MESA WHERE id_mesa = @id_mesa)
-            THROW 50101, 'La mesa no existe.', 1
-
-        SELECT id_mesa, numero_mesa, capacidad, zona, estado
-        FROM dbo.MESA
-        WHERE @id_mesa IS NULL OR id_mesa = @id_mesa
-        ORDER BY numero_mesa
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_mesa, numero_mesa, capacidad, zona, estado
+    FROM MESA
+    WHERE p_id_mesa IS NULL OR id_mesa = p_id_mesa
+    ORDER BY numero_mesa;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cliente_insertar
+-- La cédula se normaliza (sin guiones ni espacios) antes de cifrarla y de calcular su huella.
 -- =========================================
 
-CREATE PROCEDURE sp_cliente_insertar
-    @cedula VARCHAR(20),
-    @nombre VARCHAR(50),
-    @apellido VARCHAR(50),
-    @telefono VARCHAR(20) = NULL,
-    @correo VARCHAR(100) = NULL,
-    @id_cliente INT OUTPUT
-AS
+CREATE PROCEDURE sp_cliente_insertar(
+    IN p_cedula VARCHAR(20),
+    IN p_nombre VARCHAR(50),
+    IN p_apellido VARCHAR(50),
+    IN p_telefono VARCHAR(20),
+    IN p_correo VARCHAR(100),
+    OUT p_id_cliente INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_cedula VARCHAR(20) DEFAULT REPLACE(REPLACE(TRIM(p_cedula), '-', ''), ' ', '');
 
-    BEGIN TRY
-        -- La cédula se normaliza (sin guiones ni espacios) antes de cifrarla y de calcular su huella
-        SET @cedula = REPLACE(REPLACE(LTRIM(RTRIM(@cedula)), '-', ''), ' ', '')
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un cliente con esa cédula.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del cliente no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        IF NULLIF(@cedula, '') IS NULL
-            THROW 50100, 'La cédula del cliente es obligatoria.', 1
-        IF @cedula LIKE '%[^0-9A-Za-z]%'
-            THROW 50100, 'La cédula solo puede tener números y letras.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@apellido)), '') IS NULL
-            THROW 50100, 'Nombre y apellido del cliente son obligatorios.', 1
+    IF NULLIF(v_cedula, '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cédula del cliente es obligatoria.';
+    END IF;
+    IF v_cedula REGEXP '[^0-9A-Za-z]' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cédula solo puede tener números y letras.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre), '') IS NULL OR NULLIF(TRIM(p_apellido), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Nombre y apellido del cliente son obligatorios.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        -- Cifrado AES-256 con la llave simétrica protegida por certificado (ver 1_RestauranteDB_estructura.sql)
-        OPEN SYMMETRIC KEY llave_datos_personales DECRYPTION BY CERTIFICATE cert_datos_personales;
+    INSERT INTO CLIENTE (cedula, cedula_hash, nombre, apellido, telefono, correo)
+    VALUES (
+        fn_cifrar_cedula(v_cedula),
+        UNHEX(SHA2(UPPER(v_cedula), 256)),
+        TRIM(p_nombre),
+        TRIM(p_apellido),
+        NULLIF(TRIM(p_telefono), ''),
+        NULLIF(TRIM(p_correo), '')
+    );
 
-        INSERT INTO dbo.CLIENTE (cedula, cedula_hash, nombre, apellido, telefono, correo)
-        VALUES (
-            ENCRYPTBYKEY(KEY_GUID('llave_datos_personales'), @cedula),
-            HASHBYTES('SHA2_256', @cedula),
-            LTRIM(RTRIM(@nombre)),
-            LTRIM(RTRIM(@apellido)),
-            NULLIF(LTRIM(RTRIM(@telefono)), ''),
-            NULLIF(LTRIM(RTRIM(@correo)), '')
-        )
+    SET p_id_cliente = LAST_INSERT_ID();
 
-        SET @id_cliente = SCOPE_IDENTITY()
-
-        CLOSE SYMMETRIC KEY llave_datos_personales;
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF EXISTS (SELECT 1 FROM sys.openkeys WHERE key_name = 'llave_datos_personales')
-            CLOSE SYMMETRIC KEY llave_datos_personales;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un cliente con esa cédula.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del cliente no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cliente_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_cliente_actualizar
-    @id_cliente INT,
-    @cedula VARCHAR(20),
-    @nombre VARCHAR(50),
-    @apellido VARCHAR(50),
-    @telefono VARCHAR(20) = NULL,
-    @correo VARCHAR(100) = NULL
-AS
+CREATE PROCEDURE sp_cliente_actualizar(
+    IN p_id_cliente INT,
+    IN p_cedula VARCHAR(20),
+    IN p_nombre VARCHAR(50),
+    IN p_apellido VARCHAR(50),
+    IN p_telefono VARCHAR(20),
+    IN p_correo VARCHAR(100)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_cedula VARCHAR(20) DEFAULT REPLACE(REPLACE(TRIM(p_cedula), '-', ''), ' ', '');
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.CLIENTE WHERE id_cliente = @id_cliente)
-            THROW 50101, 'El cliente no existe.', 1
-        SET @cedula = REPLACE(REPLACE(LTRIM(RTRIM(@cedula)), '-', ''), ' ', '')
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un cliente con esa cédula.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del cliente no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        IF NULLIF(@cedula, '') IS NULL
-            THROW 50100, 'La cédula del cliente es obligatoria.', 1
-        IF @cedula LIKE '%[^0-9A-Za-z]%'
-            THROW 50100, 'La cédula solo puede tener números y letras.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@apellido)), '') IS NULL
-            THROW 50100, 'Nombre y apellido del cliente son obligatorios.', 1
+    IF NOT EXISTS (SELECT 1 FROM CLIENTE WHERE id_cliente = p_id_cliente) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cliente no existe.';
+    END IF;
+    IF NULLIF(v_cedula, '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cédula del cliente es obligatoria.';
+    END IF;
+    IF v_cedula REGEXP '[^0-9A-Za-z]' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cédula solo puede tener números y letras.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre), '') IS NULL OR NULLIF(TRIM(p_apellido), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Nombre y apellido del cliente son obligatorios.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        OPEN SYMMETRIC KEY llave_datos_personales DECRYPTION BY CERTIFICATE cert_datos_personales;
+    UPDATE CLIENTE
+    SET cedula = fn_cifrar_cedula(v_cedula),
+        cedula_hash = UNHEX(SHA2(UPPER(v_cedula), 256)),
+        nombre = TRIM(p_nombre),
+        apellido = TRIM(p_apellido),
+        telefono = NULLIF(TRIM(p_telefono), ''),
+        correo = NULLIF(TRIM(p_correo), '')
+    WHERE id_cliente = p_id_cliente;
 
-        UPDATE dbo.CLIENTE
-        SET cedula = ENCRYPTBYKEY(KEY_GUID('llave_datos_personales'), @cedula),
-            cedula_hash = HASHBYTES('SHA2_256', @cedula),
-            nombre = LTRIM(RTRIM(@nombre)),
-            apellido = LTRIM(RTRIM(@apellido)),
-            telefono = NULLIF(LTRIM(RTRIM(@telefono)), ''),
-            correo = NULLIF(LTRIM(RTRIM(@correo)), '')
-        WHERE id_cliente = @id_cliente
-
-        CLOSE SYMMETRIC KEY llave_datos_personales;
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF EXISTS (SELECT 1 FROM sys.openkeys WHERE key_name = 'llave_datos_personales')
-            CLOSE SYMMETRIC KEY llave_datos_personales;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un cliente con esa cédula.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del cliente no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cliente_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_cliente_eliminar
-    @id_cliente INT
-AS
+CREATE PROCEDURE sp_cliente_eliminar(IN p_id_cliente INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el cliente: tiene facturas asociadas.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.CLIENTE WHERE id_cliente = @id_cliente)
-            THROW 50101, 'El cliente no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM CLIENTE WHERE id_cliente = p_id_cliente) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cliente no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.CLIENTE WHERE id_cliente = @id_cliente
+    DELETE FROM CLIENTE WHERE id_cliente = p_id_cliente;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el cliente: tiene facturas asociadas.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cliente_consultar
+-- La cédula se devuelve descifrada (vw_cliente).
 -- =========================================
 
-CREATE PROCEDURE sp_cliente_consultar
-    @id_cliente INT = NULL
-AS
+CREATE PROCEDURE sp_cliente_consultar(IN p_id_cliente INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_cliente IS NOT NULL AND NOT EXISTS (SELECT 1 FROM CLIENTE WHERE id_cliente = p_id_cliente) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cliente no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_cliente IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.CLIENTE WHERE id_cliente = @id_cliente)
-            THROW 50101, 'El cliente no existe.', 1
-
-        -- La cédula se devuelve descifrada; solo quien tenga permiso sobre el certificado puede leerla
-        SELECT id_cliente, cedula, nombre, apellido, telefono, correo
-        FROM dbo.vw_cliente
-        WHERE @id_cliente IS NULL OR id_cliente = @id_cliente
-        ORDER BY apellido, nombre
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_cliente, cedula, nombre, apellido, telefono, correo
+    FROM vw_cliente
+    WHERE p_id_cliente IS NULL OR id_cliente = p_id_cliente
+    ORDER BY apellido, nombre;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_producto_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_producto_insertar
-    @nombre_producto VARCHAR(100),
-    @descripcion VARCHAR(255) = NULL,
-    @precio DECIMAL(10,2),
-    @id_categoria INT,
-    @id_estacion INT,
-    @activo BIT = 1,
-    @foto VARCHAR(255) = NULL,
-    @id_producto INT OUTPUT
-AS
+CREATE PROCEDURE sp_producto_insertar(
+    IN p_nombre_producto VARCHAR(100),
+    IN p_descripcion VARCHAR(255),
+    IN p_precio DECIMAL(10,2),
+    IN p_id_categoria INT,
+    IN p_id_estacion INT,
+    IN p_activo TINYINT,
+    IN p_foto VARCHAR(255),
+    OUT p_id_producto INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un producto con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del producto no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@nombre_producto)), '') IS NULL
-            THROW 50100, 'El nombre del producto es obligatorio.', 1
-        IF @precio IS NULL OR @precio < 0
-            THROW 50100, 'El precio no puede ser negativo.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.CATEGORIA WHERE id_categoria = @id_categoria)
-            THROW 50100, 'La categoría indicada no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50100, 'La estación indicada no existe.', 1
+    IF NULLIF(TRIM(p_nombre_producto), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
+    END IF;
+    IF p_precio IS NULL OR p_precio < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El precio no puede ser negativo.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM CATEGORIA WHERE id_categoria = p_id_categoria) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La categoría indicada no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La estación indicada no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.PRODUCTO (nombre_producto, descripcion, precio, id_categoria, id_estacion, activo, foto)
-        VALUES (LTRIM(RTRIM(@nombre_producto)), NULLIF(LTRIM(RTRIM(@descripcion)), ''), @precio, @id_categoria, @id_estacion, @activo, NULLIF(LTRIM(RTRIM(@foto)), ''))
+    INSERT INTO PRODUCTO (nombre_producto, descripcion, precio, id_categoria, id_estacion, activo, foto)
+    VALUES (TRIM(p_nombre_producto), NULLIF(TRIM(p_descripcion), ''), p_precio, p_id_categoria, p_id_estacion,
+            COALESCE(p_activo, 1), NULLIF(TRIM(p_foto), ''));
 
-        SET @id_producto = SCOPE_IDENTITY()
+    SET p_id_producto = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un producto con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del producto no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_producto_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_producto_actualizar
-    @id_producto INT,
-    @nombre_producto VARCHAR(100),
-    @descripcion VARCHAR(255) = NULL,
-    @precio DECIMAL(10,2),
-    @id_categoria INT,
-    @id_estacion INT,
-    @activo BIT = 1,
-    @foto VARCHAR(255) = NULL
-AS
+CREATE PROCEDURE sp_producto_actualizar(
+    IN p_id_producto INT,
+    IN p_nombre_producto VARCHAR(100),
+    IN p_descripcion VARCHAR(255),
+    IN p_precio DECIMAL(10,2),
+    IN p_id_categoria INT,
+    IN p_id_estacion INT,
+    IN p_activo TINYINT,
+    IN p_foto VARCHAR(255)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un producto con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del producto no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50101, 'El producto no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre_producto)), '') IS NULL
-            THROW 50100, 'El nombre del producto es obligatorio.', 1
-        IF @precio IS NULL OR @precio < 0
-            THROW 50100, 'El precio no puede ser negativo.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.CATEGORIA WHERE id_categoria = @id_categoria)
-            THROW 50100, 'La categoría indicada no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50100, 'La estación indicada no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El producto no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre_producto), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El nombre del producto es obligatorio.';
+    END IF;
+    IF p_precio IS NULL OR p_precio < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El precio no puede ser negativo.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM CATEGORIA WHERE id_categoria = p_id_categoria) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La categoría indicada no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La estación indicada no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.PRODUCTO
-        SET nombre_producto = LTRIM(RTRIM(@nombre_producto)),
-            descripcion = NULLIF(LTRIM(RTRIM(@descripcion)), ''),
-            precio = @precio,
-            id_categoria = @id_categoria,
-            id_estacion = @id_estacion,
-            activo = @activo,
-            foto = NULLIF(LTRIM(RTRIM(@foto)), '')
-        WHERE id_producto = @id_producto
+    UPDATE PRODUCTO
+    SET nombre_producto = TRIM(p_nombre_producto),
+        descripcion = NULLIF(TRIM(p_descripcion), ''),
+        precio = p_precio,
+        id_categoria = p_id_categoria,
+        id_estacion = p_id_estacion,
+        activo = COALESCE(p_activo, 1),
+        foto = NULLIF(TRIM(p_foto), '')
+    WHERE id_producto = p_id_producto;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un producto con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del producto no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_producto_eliminar
+-- Baja lógica: si el producto ya aparece en pedidos se desactiva (p_desactivado = 1);
+-- si nunca se vendió se borra de verdad (p_desactivado = 0).
 -- =========================================
 
-CREATE PROCEDURE sp_producto_eliminar
-    @id_producto INT,
-    @desactivado BIT OUTPUT
-AS
+CREATE PROCEDURE sp_producto_eliminar(
+    IN p_id_producto INT,
+    OUT p_desactivado TINYINT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el producto: tiene registros relacionados.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50101, 'El producto no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El producto no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.PRODUCTO WHERE id_producto = @id_producto
+    IF EXISTS (SELECT 1 FROM DETALLE_PEDIDO WHERE id_producto = p_id_producto AND estado_cocina IN ('PENDIENTE', 'PREPARANDO') FOR UPDATE) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50016, MESSAGE_TEXT = 'No se puede dar de baja un producto que cocina todavía está preparando.';
+    END IF;
 
-        SET @desactivado = CASE WHEN EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto) THEN 1 ELSE 0 END
+    IF EXISTS (SELECT 1 FROM DETALLE_PEDIDO WHERE id_producto = p_id_producto) THEN
+        UPDATE PRODUCTO SET activo = 0 WHERE id_producto = p_id_producto;
+        SET p_desactivado = 1;
+    ELSE
+        DELETE FROM PRODUCTO WHERE id_producto = p_id_producto;
+        SET p_desactivado = 0;
+    END IF;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el producto: tiene registros relacionados.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_producto_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_producto_consultar
-    @id_producto INT = NULL
-AS
+CREATE PROCEDURE sp_producto_consultar(IN p_id_producto INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_producto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El producto no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_producto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50101, 'El producto no existe.', 1
-
-        SELECT id_producto, nombre_producto, descripcion, precio, id_categoria, id_estacion, activo, foto
-        FROM dbo.PRODUCTO
-        WHERE @id_producto IS NULL OR id_producto = @id_producto
-        ORDER BY nombre_producto
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_producto, nombre_producto, descripcion, precio, id_categoria, id_estacion, activo, foto
+    FROM PRODUCTO
+    WHERE p_id_producto IS NULL OR id_producto = p_id_producto
+    ORDER BY nombre_producto;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_insumo_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_insumo_insertar
-    @nombre_insumo VARCHAR(100),
-    @unidad_medida VARCHAR(20),
-    @stock_actual DECIMAL(10,2),
-    @stock_minimo DECIMAL(10,2),
-    @costo_unitario DECIMAL(10,2),
-    @id_insumo INT OUTPUT
-AS
+CREATE PROCEDURE sp_insumo_insertar(
+    IN p_nombre_insumo VARCHAR(100),
+    IN p_unidad_medida VARCHAR(20),
+    IN p_stock_actual DECIMAL(10,2),
+    IN p_stock_minimo DECIMAL(10,2),
+    IN p_costo_unitario DECIMAL(10,2),
+    OUT p_id_insumo INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un insumo con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del insumo no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@nombre_insumo)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@unidad_medida)), '') IS NULL
-            THROW 50100, 'Nombre y unidad de medida del insumo son obligatorios.', 1
-        IF @stock_actual IS NULL OR @stock_actual < 0 OR @stock_minimo IS NULL OR @stock_minimo < 0 OR @costo_unitario IS NULL OR @costo_unitario < 0
-            THROW 50100, 'Stock y costo no pueden ser negativos.', 1
+    IF NULLIF(TRIM(p_nombre_insumo), '') IS NULL OR NULLIF(TRIM(p_unidad_medida), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Nombre y unidad de medida del insumo son obligatorios.';
+    END IF;
+    IF p_stock_actual IS NULL OR p_stock_actual < 0 OR p_stock_minimo IS NULL OR p_stock_minimo < 0
+       OR p_costo_unitario IS NULL OR p_costo_unitario < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Stock y costo no pueden ser negativos.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.INSUMO (nombre_insumo, unidad_medida, stock_actual, stock_minimo, costo_unitario)
-        VALUES (LTRIM(RTRIM(@nombre_insumo)), LTRIM(RTRIM(@unidad_medida)), @stock_actual, @stock_minimo, @costo_unitario)
+    INSERT INTO INSUMO (nombre_insumo, unidad_medida, stock_actual, stock_minimo, costo_unitario)
+    VALUES (TRIM(p_nombre_insumo), TRIM(p_unidad_medida), p_stock_actual, p_stock_minimo, p_costo_unitario);
 
-        SET @id_insumo = SCOPE_IDENTITY()
+    SET p_id_insumo = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un insumo con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del insumo no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_insumo_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_insumo_actualizar
-    @id_insumo INT,
-    @nombre_insumo VARCHAR(100),
-    @unidad_medida VARCHAR(20),
-    @stock_actual DECIMAL(10,2),
-    @stock_minimo DECIMAL(10,2),
-    @costo_unitario DECIMAL(10,2)
-AS
+CREATE PROCEDURE sp_insumo_actualizar(
+    IN p_id_insumo INT,
+    IN p_nombre_insumo VARCHAR(100),
+    IN p_unidad_medida VARCHAR(20),
+    IN p_stock_actual DECIMAL(10,2),
+    IN p_stock_minimo DECIMAL(10,2),
+    IN p_costo_unitario DECIMAL(10,2)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un insumo con ese nombre.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del insumo no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.INSUMO WHERE id_insumo = @id_insumo)
-            THROW 50101, 'El insumo no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre_insumo)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@unidad_medida)), '') IS NULL
-            THROW 50100, 'Nombre y unidad de medida del insumo son obligatorios.', 1
-        IF @stock_actual IS NULL OR @stock_actual < 0 OR @stock_minimo IS NULL OR @stock_minimo < 0 OR @costo_unitario IS NULL OR @costo_unitario < 0
-            THROW 50100, 'Stock y costo no pueden ser negativos.', 1
+    IF NOT EXISTS (SELECT 1 FROM INSUMO WHERE id_insumo = p_id_insumo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El insumo no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre_insumo), '') IS NULL OR NULLIF(TRIM(p_unidad_medida), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Nombre y unidad de medida del insumo son obligatorios.';
+    END IF;
+    IF p_stock_actual IS NULL OR p_stock_actual < 0 OR p_stock_minimo IS NULL OR p_stock_minimo < 0
+       OR p_costo_unitario IS NULL OR p_costo_unitario < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Stock y costo no pueden ser negativos.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.INSUMO
-        SET nombre_insumo = LTRIM(RTRIM(@nombre_insumo)),
-            unidad_medida = LTRIM(RTRIM(@unidad_medida)),
-            stock_actual = @stock_actual,
-            stock_minimo = @stock_minimo,
-            costo_unitario = @costo_unitario
-        WHERE id_insumo = @id_insumo
+    UPDATE INSUMO
+    SET nombre_insumo = TRIM(p_nombre_insumo),
+        unidad_medida = TRIM(p_unidad_medida),
+        stock_actual = p_stock_actual,
+        stock_minimo = p_stock_minimo,
+        costo_unitario = p_costo_unitario
+    WHERE id_insumo = p_id_insumo;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un insumo con ese nombre.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del insumo no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_insumo_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_insumo_eliminar
-    @id_insumo INT
-AS
+CREATE PROCEDURE sp_insumo_eliminar(IN p_id_insumo INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el insumo: se usa en recetas o tiene alertas de stock.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.INSUMO WHERE id_insumo = @id_insumo)
-            THROW 50101, 'El insumo no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM INSUMO WHERE id_insumo = p_id_insumo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El insumo no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.INSUMO WHERE id_insumo = @id_insumo
+    DELETE FROM INSUMO WHERE id_insumo = p_id_insumo;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el insumo: se usa en recetas o tiene alertas de stock.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_insumo_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_insumo_consultar
-    @id_insumo INT = NULL
-AS
+CREATE PROCEDURE sp_insumo_consultar(IN p_id_insumo INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_insumo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM INSUMO WHERE id_insumo = p_id_insumo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El insumo no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_insumo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.INSUMO WHERE id_insumo = @id_insumo)
-            THROW 50101, 'El insumo no existe.', 1
-
-        SELECT id_insumo, nombre_insumo, unidad_medida, stock_actual, stock_minimo, costo_unitario
-        FROM dbo.INSUMO
-        WHERE @id_insumo IS NULL OR id_insumo = @id_insumo
-        ORDER BY nombre_insumo
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_insumo, nombre_insumo, unidad_medida, stock_actual, stock_minimo, costo_unitario
+    FROM INSUMO
+    WHERE p_id_insumo IS NULL OR id_insumo = p_id_insumo
+    ORDER BY nombre_insumo;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_receta_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_receta_insertar
-    @id_producto INT,
-    @id_insumo INT,
-    @cantidad DECIMAL(10,2)
-AS
+CREATE PROCEDURE sp_receta_insertar(
+    IN p_id_producto INT,
+    IN p_id_insumo INT,
+    IN p_cantidad DECIMAL(10,2)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ese insumo ya está en la receta del producto.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la receta no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF @cantidad IS NULL OR @cantidad <= 0
-            THROW 50100, 'La cantidad de la receta debe ser mayor que cero.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50100, 'El producto indicado no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.INSUMO WHERE id_insumo = @id_insumo)
-            THROW 50100, 'El insumo indicado no existe.', 1
+    IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cantidad de la receta debe ser mayor que cero.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El producto indicado no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM INSUMO WHERE id_insumo = p_id_insumo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El insumo indicado no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.RECETA (id_producto, id_insumo, cantidad)
-        VALUES (@id_producto, @id_insumo, @cantidad)
+    INSERT INTO RECETA (id_producto, id_insumo, cantidad) VALUES (p_id_producto, p_id_insumo, p_cantidad);
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ese insumo ya está en la receta del producto.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la receta no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_receta_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_receta_actualizar
-    @id_producto INT,
-    @id_insumo INT,
-    @cantidad DECIMAL(10,2)
-AS
+CREATE PROCEDURE sp_receta_actualizar(
+    IN p_id_producto INT,
+    IN p_id_insumo INT,
+    IN p_cantidad DECIMAL(10,2)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la receta no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.RECETA WHERE id_producto = @id_producto AND id_insumo = @id_insumo)
-            THROW 50101, 'La línea de receta no existe.', 1
-        IF @cantidad IS NULL OR @cantidad <= 0
-            THROW 50100, 'La cantidad de la receta debe ser mayor que cero.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50100, 'El producto indicado no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.INSUMO WHERE id_insumo = @id_insumo)
-            THROW 50100, 'El insumo indicado no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM RECETA WHERE id_producto = p_id_producto AND id_insumo = p_id_insumo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La línea de receta no existe.';
+    END IF;
+    IF p_cantidad IS NULL OR p_cantidad <= 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cantidad de la receta debe ser mayor que cero.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.RECETA
-        SET cantidad = @cantidad
-        WHERE id_producto = @id_producto AND id_insumo = @id_insumo
+    UPDATE RECETA SET cantidad = p_cantidad WHERE id_producto = p_id_producto AND id_insumo = p_id_insumo;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ese insumo ya está en la receta del producto.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos de la receta no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_receta_eliminar
+-- p_id_insumo NULL borra la receta completa del producto.
 -- =========================================
 
-CREATE PROCEDURE sp_receta_eliminar
-    @id_producto INT,
-    @id_insumo INT = NULL
-AS
+CREATE PROCEDURE sp_receta_eliminar(
+    IN p_id_producto INT,
+    IN p_id_insumo INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF @id_insumo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.RECETA WHERE id_producto = @id_producto AND id_insumo = @id_insumo)
-            THROW 50101, 'La línea de receta indicada no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50101, 'El producto indicado no existe.', 1
+    IF p_id_insumo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM RECETA WHERE id_producto = p_id_producto AND id_insumo = p_id_insumo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'La línea de receta indicada no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El producto indicado no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.RECETA
-        WHERE id_producto = @id_producto AND (@id_insumo IS NULL OR id_insumo = @id_insumo)
+    DELETE FROM RECETA
+    WHERE id_producto = p_id_producto AND (p_id_insumo IS NULL OR id_insumo = p_id_insumo);
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar la receta.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
+
+
+-- =========================================
+-- PROCEDIMIENTO sp_receta_reemplazar
+-- Reemplaza la receta completa de un producto en una sola transacción.
+-- p_json_lineas: [{"id_insumo": 1, "cantidad": 0.25}, ...]
+-- =========================================
+
+CREATE PROCEDURE sp_receta_reemplazar(
+    IN p_id_producto INT,
+    IN p_json_lineas LONGTEXT
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Hay insumos repetidos en la receta.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos de la receta no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El producto indicado no existe.';
+    END IF;
+    IF COALESCE(JSON_VALID(p_json_lineas), 0) = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50041, MESSAGE_TEXT = 'Las líneas de la receta no tienen un formato válido.';
+    END IF;
+    IF JSON_TYPE(p_json_lineas) <> 'ARRAY' OR JSON_LENGTH(p_json_lineas) = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50042, MESSAGE_TEXT = 'La receta debe tener al menos un insumo.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM JSON_TABLE(p_json_lineas, '$[*]' COLUMNS (
+            id_insumo INT PATH '$.id_insumo' NULL ON ERROR,
+            cantidad DECIMAL(10,2) PATH '$.cantidad' NULL ON ERROR)) jt
+        WHERE jt.cantidad IS NULL OR jt.cantidad <= 0
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La cantidad de la receta debe ser mayor que cero.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM JSON_TABLE(p_json_lineas, '$[*]' COLUMNS (id_insumo INT PATH '$.id_insumo' NULL ON ERROR)) jt
+        WHERE NOT EXISTS (SELECT 1 FROM INSUMO i WHERE i.id_insumo = jt.id_insumo)
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El insumo indicado no existe.';
+    END IF;
+
+    START TRANSACTION;
+
+    DELETE FROM RECETA WHERE id_producto = p_id_producto;
+
+    INSERT INTO RECETA (id_producto, id_insumo, cantidad)
+    SELECT p_id_producto, jt.id_insumo, jt.cantidad
+    FROM JSON_TABLE(p_json_lineas, '$[*]' COLUMNS (
+        id_insumo INT PATH '$.id_insumo' NULL ON ERROR,
+        cantidad DECIMAL(10,2) PATH '$.cantidad' NULL ON ERROR)) jt;
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_receta_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_receta_consultar
-    @id_producto INT = NULL
-AS
+CREATE PROCEDURE sp_receta_consultar(IN p_id_producto INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_producto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM PRODUCTO WHERE id_producto = p_id_producto) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El producto indicado no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_producto IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.PRODUCTO WHERE id_producto = @id_producto)
-            THROW 50101, 'El producto indicado no existe.', 1
+    SELECT r.id_producto, p.nombre_producto, r.id_insumo, i.nombre_insumo, i.unidad_medida, r.cantidad
+    FROM RECETA r
+    INNER JOIN PRODUCTO p ON p.id_producto = r.id_producto
+    INNER JOIN INSUMO i ON i.id_insumo = r.id_insumo
+    WHERE p_id_producto IS NULL OR r.id_producto = p_id_producto
+    ORDER BY p.nombre_producto, i.nombre_insumo;
+END$$
 
-        SELECT r.id_producto, p.nombre_producto, r.id_insumo, i.nombre_insumo, i.unidad_medida, r.cantidad
-        FROM dbo.RECETA r
-        INNER JOIN dbo.PRODUCTO p ON p.id_producto = r.id_producto
-        INNER JOIN dbo.INSUMO i ON i.id_insumo = r.id_insumo
-        WHERE @id_producto IS NULL OR r.id_producto = @id_producto
-        ORDER BY p.nombre_producto, i.nombre_insumo
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+
+-- =========================================
+-- PROCEDIMIENTO sp_empleado_guardar_puesto
+-- Uso interno de sp_empleado_insertar / sp_empleado_actualizar (corre dentro de su
+-- transacción). Deja al empleado en la subclase que indica p_puesto (MESERO, COCINERO,
+-- CAJERO o NULL = ninguna). La especialización es disjunta: se quita la anterior.
+-- =========================================
+
+CREATE PROCEDURE sp_empleado_guardar_puesto(
+    IN p_id_empleado INT,
+    IN p_puesto VARCHAR(20),
+    IN p_zona_asignada VARCHAR(50),
+    IN p_id_estacion INT,
+    IN p_especialidad VARCHAR(50),
+    IN p_codigo_caja VARCHAR(20)
+)
+MODIFIES SQL DATA
+BEGIN
+    DECLARE v_puesto VARCHAR(20) DEFAULT UPPER(NULLIF(TRIM(p_puesto), ''));
+
+    IF v_puesto IS NOT NULL AND v_puesto NOT IN ('MESERO', 'COCINERO', 'CAJERO') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El puesto debe ser MESERO, COCINERO o CAJERO.';
+    END IF;
+
+    IF v_puesto = 'MESERO' AND NULLIF(TRIM(p_zona_asignada), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La zona asignada del mesero es obligatoria.';
+    END IF;
+    IF v_puesto = 'COCINERO' AND NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La estación indicada no existe.';
+    END IF;
+    IF v_puesto = 'COCINERO' AND NULLIF(TRIM(p_especialidad), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La especialidad del cocinero es obligatoria.';
+    END IF;
+    IF v_puesto = 'CAJERO' AND NULLIF(TRIM(p_codigo_caja), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El código de caja es obligatorio.';
+    END IF;
+
+    -- Un cajero con turno abierto no puede dejar de serlo: la caja quedaría sin responsable
+    IF NOT (v_puesto <=> 'CAJERO')
+       AND EXISTS (SELECT 1 FROM TURNO_CAJA WHERE id_empleado = p_id_empleado AND fecha_cierre IS NULL FOR UPDATE) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50107, MESSAGE_TEXT = 'El cajero tiene un turno de caja abierto. Ciérrelo antes de quitarle el puesto.';
+    END IF;
+
+    IF NOT (v_puesto <=> 'MESERO') THEN
+        DELETE FROM MESERO WHERE id_empleado = p_id_empleado;
+    END IF;
+    IF NOT (v_puesto <=> 'COCINERO') THEN
+        DELETE FROM COCINERO WHERE id_empleado = p_id_empleado;
+    END IF;
+    IF NOT (v_puesto <=> 'CAJERO') THEN
+        DELETE FROM CAJERO WHERE id_empleado = p_id_empleado;
+    END IF;
+
+    IF v_puesto = 'MESERO' THEN
+        INSERT INTO MESERO (id_empleado, zona_asignada)
+        VALUES (p_id_empleado, TRIM(p_zona_asignada))
+        ON DUPLICATE KEY UPDATE zona_asignada = VALUES(zona_asignada);
+    ELSEIF v_puesto = 'COCINERO' THEN
+        INSERT INTO COCINERO (id_empleado, id_estacion, especialidad)
+        VALUES (p_id_empleado, p_id_estacion, TRIM(p_especialidad))
+        ON DUPLICATE KEY UPDATE id_estacion = VALUES(id_estacion), especialidad = VALUES(especialidad);
+    ELSEIF v_puesto = 'CAJERO' THEN
+        -- Sin ON DUPLICATE KEY: también saltaría con UQ_CAJERO_Codigo y tocaría la fila de otro cajero
+        IF EXISTS (SELECT 1 FROM CAJERO WHERE id_empleado = p_id_empleado) THEN
+            UPDATE CAJERO SET codigo_caja = TRIM(p_codigo_caja) WHERE id_empleado = p_id_empleado;
+        ELSE
+            INSERT INTO CAJERO (id_empleado, codigo_caja) VALUES (p_id_empleado, TRIM(p_codigo_caja));
+        END IF;
+    END IF;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_empleado_insertar
+-- Crea el empleado y su subclase (p_puesto) en una sola transacción.
 -- =========================================
 
-CREATE PROCEDURE sp_empleado_insertar
-    @nombre VARCHAR(50),
-    @apellido VARCHAR(50),
-    @correo VARCHAR(100),
-    @contrasena_hash VARCHAR(255),
-    @id_rol INT,
-    @activo BIT = 1,
-    @id_empleado INT OUTPUT
-AS
+CREATE PROCEDURE sp_empleado_insertar(
+    IN p_nombre VARCHAR(50),
+    IN p_apellido VARCHAR(50),
+    IN p_correo VARCHAR(100),
+    IN p_contrasena_hash VARCHAR(255),
+    IN p_id_rol INT,
+    IN p_activo TINYINT,
+    IN p_puesto VARCHAR(20),
+    IN p_zona_asignada VARCHAR(50),
+    IN p_id_estacion INT,
+    IN p_especialidad VARCHAR(50),
+    IN p_codigo_caja VARCHAR(20),
+    OUT p_id_empleado INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_detalle TEXT;
 
-    BEGIN TRY
-        IF NULLIF(LTRIM(RTRIM(@contrasena_hash)), '') IS NULL
-            THROW 50100, 'La contraseña (hash) es obligatoria.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@apellido)), '') IS NULL
-            THROW 50100, 'Nombre y apellido del empleado son obligatorios.', 1
-        IF NULLIF(LTRIM(RTRIM(@correo)), '') IS NULL OR @correo NOT LIKE '%_@_%._%'
-            THROW 50100, 'El correo del empleado no es válido.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.ROL WHERE id_rol = @id_rol)
-            THROW 50100, 'El rol indicado no existe.', 1
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_detalle = MESSAGE_TEXT;
+        ROLLBACK;
+        IF v_detalle LIKE '%UQ_CAJERO_Codigo%' THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ese código de caja ya está asignado a otro cajero.';
+        ELSE
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un empleado con ese correo.';
+        END IF;
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del empleado no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        BEGIN TRANSACTION;
+    IF NULLIF(TRIM(p_contrasena_hash), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La contraseña (hash) es obligatoria.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre), '') IS NULL OR NULLIF(TRIM(p_apellido), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Nombre y apellido del empleado son obligatorios.';
+    END IF;
+    IF NULLIF(TRIM(p_correo), '') IS NULL OR p_correo NOT LIKE '%_@_%._%' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El correo del empleado no es válido.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM ROL WHERE id_rol = p_id_rol) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El rol indicado no existe.';
+    END IF;
 
-        INSERT INTO dbo.EMPLEADO (nombre, apellido, correo, contrasena_hash, id_rol, activo)
-        VALUES (LTRIM(RTRIM(@nombre)), LTRIM(RTRIM(@apellido)), LTRIM(RTRIM(@correo)), LTRIM(RTRIM(@contrasena_hash)), @id_rol, @activo)
+    START TRANSACTION;
 
-        SET @id_empleado = SCOPE_IDENTITY()
+    INSERT INTO EMPLEADO (nombre, apellido, correo, contrasena_hash, id_rol, activo)
+    VALUES (TRIM(p_nombre), TRIM(p_apellido), TRIM(p_correo), TRIM(p_contrasena_hash), p_id_rol, COALESCE(p_activo, 1));
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un empleado con ese correo.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del empleado no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    SET p_id_empleado = LAST_INSERT_ID();
+
+    CALL sp_empleado_guardar_puesto(p_id_empleado, p_puesto, p_zona_asignada, p_id_estacion, p_especialidad, p_codigo_caja);
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_empleado_actualizar
+-- p_contrasena_hash NULL conserva la contraseña actual.
 -- =========================================
 
-CREATE PROCEDURE sp_empleado_actualizar
-    @id_empleado INT,
-    @nombre VARCHAR(50),
-    @apellido VARCHAR(50),
-    @correo VARCHAR(100),
-    @contrasena_hash VARCHAR(255) = NULL,
-    @id_rol INT,
-    @activo BIT = 1
-AS
+CREATE PROCEDURE sp_empleado_actualizar(
+    IN p_id_empleado INT,
+    IN p_nombre VARCHAR(50),
+    IN p_apellido VARCHAR(50),
+    IN p_correo VARCHAR(100),
+    IN p_contrasena_hash VARCHAR(255),
+    IN p_id_rol INT,
+    IN p_activo TINYINT,
+    IN p_puesto VARCHAR(20),
+    IN p_zona_asignada VARCHAR(50),
+    IN p_id_estacion INT,
+    IN p_especialidad VARCHAR(50),
+    IN p_codigo_caja VARCHAR(20)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_activo TINYINT DEFAULT COALESCE(p_activo, 1);
+    DECLARE v_detalle TEXT;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El empleado no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@nombre)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@apellido)), '') IS NULL
-            THROW 50100, 'Nombre y apellido del empleado son obligatorios.', 1
-        IF NULLIF(LTRIM(RTRIM(@correo)), '') IS NULL OR @correo NOT LIKE '%_@_%._%'
-            THROW 50100, 'El correo del empleado no es válido.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.ROL WHERE id_rol = @id_rol)
-            THROW 50100, 'El rol indicado no existe.', 1
-        IF dbo.fn_tiene_permiso(@id_empleado, 'roles.editar') = 1
-           AND (@activo = 0 OR NOT EXISTS (SELECT 1 FROM dbo.ROL_PERMISO rp INNER JOIN dbo.PERMISO p ON p.id_permiso = rp.id_permiso WHERE rp.id_rol = @id_rol AND p.clave = 'roles.editar'))
-           AND NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO e WHERE e.id_empleado <> @id_empleado AND dbo.fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1)
-            THROW 50105, 'Debe quedar al menos un empleado activo con permiso para editar roles.', 1
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_detalle = MESSAGE_TEXT;
+        ROLLBACK;
+        IF v_detalle LIKE '%UQ_CAJERO_Codigo%' THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ese código de caja ya está asignado a otro cajero.';
+        ELSE
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un empleado con ese correo.';
+        END IF;
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del empleado no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        BEGIN TRANSACTION;
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_nombre), '') IS NULL OR NULLIF(TRIM(p_apellido), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Nombre y apellido del empleado son obligatorios.';
+    END IF;
+    IF NULLIF(TRIM(p_correo), '') IS NULL OR p_correo NOT LIKE '%_@_%._%' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El correo del empleado no es válido.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM ROL WHERE id_rol = p_id_rol) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El rol indicado no existe.';
+    END IF;
+    IF fn_tiene_permiso(p_id_empleado, 'roles.editar') = 1
+       AND (v_activo = 0 OR NOT EXISTS (
+            SELECT 1 FROM ROL_PERMISO rp INNER JOIN PERMISO p ON p.id_permiso = rp.id_permiso
+            WHERE rp.id_rol = p_id_rol AND p.clave = 'roles.editar'))
+       AND NOT EXISTS (SELECT 1 FROM EMPLEADO e WHERE e.id_empleado <> p_id_empleado AND fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50105, MESSAGE_TEXT = 'Debe quedar al menos un empleado activo con permiso para editar roles.';
+    END IF;
 
-        UPDATE dbo.EMPLEADO
-        SET nombre = LTRIM(RTRIM(@nombre)),
-            apellido = LTRIM(RTRIM(@apellido)),
-            correo = LTRIM(RTRIM(@correo)),
-            contrasena_hash = COALESCE(NULLIF(LTRIM(RTRIM(@contrasena_hash)), ''), contrasena_hash),
-            id_rol = @id_rol,
-            activo = @activo
-        WHERE id_empleado = @id_empleado
+    START TRANSACTION;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un empleado con ese correo.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del empleado no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    UPDATE EMPLEADO
+    SET nombre = TRIM(p_nombre),
+        apellido = TRIM(p_apellido),
+        correo = TRIM(p_correo),
+        contrasena_hash = COALESCE(NULLIF(TRIM(p_contrasena_hash), ''), contrasena_hash),
+        id_rol = p_id_rol,
+        activo = v_activo
+    WHERE id_empleado = p_id_empleado;
+
+    CALL sp_empleado_guardar_puesto(p_id_empleado, p_puesto, p_zona_asignada, p_id_estacion, p_especialidad, p_codigo_caja);
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_empleado_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_empleado_eliminar
-    @id_empleado INT
-AS
+CREATE PROCEDURE sp_empleado_eliminar(IN p_id_empleado INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el empleado: tiene pedidos, turnos o facturas asociados. Puede desactivarlo.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El empleado no existe.', 1
-        IF dbo.fn_tiene_permiso(@id_empleado, 'roles.editar') = 1
-           AND NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO e WHERE e.id_empleado <> @id_empleado AND dbo.fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1)
-            THROW 50105, 'Debe quedar al menos un empleado activo con permiso para editar roles.', 1
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
+    IF fn_tiene_permiso(p_id_empleado, 'roles.editar') = 1
+       AND NOT EXISTS (SELECT 1 FROM EMPLEADO e WHERE e.id_empleado <> p_id_empleado AND fn_tiene_permiso(e.id_empleado, 'roles.editar') = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50105, MESSAGE_TEXT = 'Debe quedar al menos un empleado activo con permiso para editar roles.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado
+    DELETE FROM EMPLEADO WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el empleado: tiene pedidos, turnos o facturas asociados. Puede desactivarlo.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_empleado_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_empleado_consultar
-    @id_empleado INT = NULL
-AS
+CREATE PROCEDURE sp_empleado_consultar(IN p_id_empleado INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EMPLEADO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El empleado no existe.', 1
-
-        SELECT id_empleado, nombre, apellido, correo, id_rol, fecha_ingreso, activo
-        FROM dbo.EMPLEADO
-        WHERE @id_empleado IS NULL OR id_empleado = @id_empleado
-        ORDER BY apellido, nombre
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_empleado, nombre, apellido, correo, id_rol, fecha_ingreso, activo
+    FROM EMPLEADO
+    WHERE p_id_empleado IS NULL OR id_empleado = p_id_empleado
+    ORDER BY apellido, nombre;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_turno_caja_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_turno_caja_insertar
-    @id_empleado INT,
-    @monto_inicial DECIMAL(10,2),
-    @id_turno INT OUTPUT
-AS
+CREATE PROCEDURE sp_turno_caja_insertar(
+    IN p_id_empleado INT,
+    IN p_monto_inicial DECIMAL(10,2),
+    OUT p_id_turno INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ese cajero ya tiene un turno abierto.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del turno no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF @monto_inicial IS NULL OR @monto_inicial < 0
-            THROW 50100, 'El monto inicial no es válido.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.CAJERO c INNER JOIN dbo.EMPLEADO e ON e.id_empleado = c.id_empleado WHERE c.id_empleado = @id_empleado AND e.activo = 1)
-            THROW 50100, 'El empleado no es un cajero activo.', 1
+    IF p_monto_inicial IS NULL OR p_monto_inicial < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El monto inicial no es válido.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM CAJERO c INNER JOIN EMPLEADO e ON e.id_empleado = c.id_empleado
+                   WHERE c.id_empleado = p_id_empleado AND e.activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El empleado no es un cajero activo.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.TURNO_CAJA (id_empleado, monto_inicial)
-        VALUES (@id_empleado, @monto_inicial)
+    INSERT INTO TURNO_CAJA (id_empleado, monto_inicial) VALUES (p_id_empleado, p_monto_inicial);
 
-        SET @id_turno = SCOPE_IDENTITY()
+    SET p_id_turno = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ese cajero ya tiene un turno abierto.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del turno no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_turno_caja_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_turno_caja_actualizar
-    @id_turno INT,
-    @id_empleado INT,
-    @monto_inicial DECIMAL(10,2),
-    @fecha_cierre DATETIME = NULL,
-    @monto_final DECIMAL(10,2) = NULL
-AS
+CREATE PROCEDURE sp_turno_caja_actualizar(
+    IN p_id_turno INT,
+    IN p_id_empleado INT,
+    IN p_monto_inicial DECIMAL(10,2),
+    IN p_fecha_cierre DATETIME,
+    IN p_monto_final DECIMAL(10,2)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ese cajero ya tiene un turno abierto.';
+    END;
+    DECLARE EXIT HANDLER FOR 1452, 3819
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'Los datos del turno no cumplen las reglas de la tabla.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.TURNO_CAJA WHERE id_turno = @id_turno)
-            THROW 50101, 'El turno de caja no existe.', 1
-        IF @fecha_cierre IS NOT NULL AND @monto_final IS NULL
-            THROW 50100, 'Para cerrar el turno debe indicar el monto final.', 1
-        IF @monto_inicial IS NULL OR @monto_inicial < 0
-            THROW 50100, 'El monto inicial no es válido.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.CAJERO c INNER JOIN dbo.EMPLEADO e ON e.id_empleado = c.id_empleado WHERE c.id_empleado = @id_empleado AND e.activo = 1)
-            THROW 50100, 'El empleado no es un cajero activo.', 1
+    IF NOT EXISTS (SELECT 1 FROM TURNO_CAJA WHERE id_turno = p_id_turno) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El turno de caja no existe.';
+    END IF;
+    IF p_fecha_cierre IS NOT NULL AND p_monto_final IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'Para cerrar el turno debe indicar el monto final.';
+    END IF;
+    IF p_monto_inicial IS NULL OR p_monto_inicial < 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El monto inicial no es válido.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM CAJERO c INNER JOIN EMPLEADO e ON e.id_empleado = c.id_empleado
+                   WHERE c.id_empleado = p_id_empleado AND e.activo = 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El empleado no es un cajero activo.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.TURNO_CAJA
-        SET id_empleado = @id_empleado,
-            monto_inicial = @monto_inicial,
-            fecha_cierre = @fecha_cierre,
-            monto_final = @monto_final
-        WHERE id_turno = @id_turno
+    UPDATE TURNO_CAJA
+    SET id_empleado = p_id_empleado,
+        monto_inicial = p_monto_inicial,
+        fecha_cierre = p_fecha_cierre,
+        monto_final = p_monto_final
+    WHERE id_turno = p_id_turno;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ese cajero ya tiene un turno abierto.', 1
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'Los datos del turno no cumplen las reglas de la tabla.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_turno_caja_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_turno_caja_eliminar
-    @id_turno INT
-AS
+CREATE PROCEDURE sp_turno_caja_eliminar(IN p_id_turno INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1451
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50102, MESSAGE_TEXT = 'No se puede eliminar el turno: tiene facturas asociadas.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.TURNO_CAJA WHERE id_turno = @id_turno)
-            THROW 50101, 'El turno de caja no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM TURNO_CAJA WHERE id_turno = p_id_turno) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El turno de caja no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.TURNO_CAJA WHERE id_turno = @id_turno
+    DELETE FROM TURNO_CAJA WHERE id_turno = p_id_turno;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() = 547
-            THROW 50102, 'No se puede eliminar el turno: tiene facturas asociadas.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_turno_caja_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_turno_caja_consultar
-    @id_turno INT = NULL
-AS
+CREATE PROCEDURE sp_turno_caja_consultar(IN p_id_turno INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_turno IS NOT NULL AND NOT EXISTS (SELECT 1 FROM TURNO_CAJA WHERE id_turno = p_id_turno) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El turno de caja no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_turno IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.TURNO_CAJA WHERE id_turno = @id_turno)
-            THROW 50101, 'El turno de caja no existe.', 1
-
-        SELECT id_turno, id_empleado, monto_inicial, fecha_cierre, monto_final
-        FROM dbo.TURNO_CAJA
-        WHERE @id_turno IS NULL OR id_turno = @id_turno
-        ORDER BY fecha_apertura DESC
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT id_turno, id_empleado, fecha_apertura, monto_inicial, fecha_cierre, monto_final
+    FROM TURNO_CAJA
+    WHERE p_id_turno IS NULL OR id_turno = p_id_turno
+    ORDER BY fecha_apertura DESC;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_permiso_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_permiso_insertar
-    @clave VARCHAR(60),
-    @modulo VARCHAR(50),
-    @descripcion VARCHAR(150),
-    @id_permiso INT OUTPUT
-AS
+CREATE PROCEDURE sp_permiso_insertar(
+    IN p_clave VARCHAR(60),
+    IN p_modulo VARCHAR(50),
+    IN p_descripcion VARCHAR(150),
+    OUT p_id_permiso INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_clave VARCHAR(60) DEFAULT LOWER(TRIM(p_clave));
 
-    BEGIN TRY
-        SET @clave = LOWER(LTRIM(RTRIM(@clave)))
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un permiso con esa clave.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        IF NULLIF(@clave, '') IS NULL OR @clave NOT LIKE '%_._%' OR @clave LIKE '% %'
-            THROW 50100, 'La clave del permiso debe tener el formato modulo.accion (sin espacios).', 1
-        IF NULLIF(LTRIM(RTRIM(@modulo)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@descripcion)), '') IS NULL
-            THROW 50100, 'El módulo y la descripción del permiso son obligatorios.', 1
+    IF NULLIF(v_clave, '') IS NULL OR v_clave NOT LIKE '%_._%' OR v_clave LIKE '% %' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La clave del permiso debe tener el formato modulo.accion (sin espacios).';
+    END IF;
+    IF NULLIF(TRIM(p_modulo), '') IS NULL OR NULLIF(TRIM(p_descripcion), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El módulo y la descripción del permiso son obligatorios.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.PERMISO (clave, modulo, descripcion)
-        VALUES (@clave, LTRIM(RTRIM(@modulo)), LTRIM(RTRIM(@descripcion)))
+    INSERT INTO PERMISO (clave, modulo, descripcion) VALUES (v_clave, TRIM(p_modulo), TRIM(p_descripcion));
 
-        SET @id_permiso = SCOPE_IDENTITY()
+    SET p_id_permiso = LAST_INSERT_ID();
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un permiso con esa clave.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_permiso_actualizar
+-- La aplicación consulta los permisos por su clave: renombrar roles.editar dejaría a
+-- todos sin acceso a roles, por eso esa clave no se puede cambiar.
 -- =========================================
 
-CREATE PROCEDURE sp_permiso_actualizar
-    @id_permiso INT,
-    @clave VARCHAR(60),
-    @modulo VARCHAR(50),
-    @descripcion VARCHAR(150)
-AS
+CREATE PROCEDURE sp_permiso_actualizar(
+    IN p_id_permiso INT,
+    IN p_clave VARCHAR(60),
+    IN p_modulo VARCHAR(50),
+    IN p_descripcion VARCHAR(150)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_clave VARCHAR(60) DEFAULT LOWER(TRIM(p_clave));
+    DECLARE v_clave_actual VARCHAR(60);
 
-    DECLARE @clave_actual VARCHAR(60)
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ya existe un permiso con esa clave.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        SET @clave = LOWER(LTRIM(RTRIM(@clave)))
+    SET v_clave_actual = (SELECT clave FROM PERMISO WHERE id_permiso = p_id_permiso);
 
-        SELECT @clave_actual = clave FROM dbo.PERMISO WHERE id_permiso = @id_permiso
+    IF v_clave_actual IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El permiso no existe.';
+    END IF;
+    IF NULLIF(v_clave, '') IS NULL OR v_clave NOT LIKE '%_._%' OR v_clave LIKE '% %' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La clave del permiso debe tener el formato modulo.accion (sin espacios).';
+    END IF;
+    IF NULLIF(TRIM(p_modulo), '') IS NULL OR NULLIF(TRIM(p_descripcion), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El módulo y la descripción del permiso son obligatorios.';
+    END IF;
+    IF v_clave_actual = 'roles.editar' AND v_clave <> v_clave_actual THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50105, MESSAGE_TEXT = 'La clave roles.editar no se puede cambiar.';
+    END IF;
 
-        IF @clave_actual IS NULL
-            THROW 50101, 'El permiso no existe.', 1
-        IF NULLIF(@clave, '') IS NULL OR @clave NOT LIKE '%_._%' OR @clave LIKE '% %'
-            THROW 50100, 'La clave del permiso debe tener el formato modulo.accion (sin espacios).', 1
-        IF NULLIF(LTRIM(RTRIM(@modulo)), '') IS NULL OR NULLIF(LTRIM(RTRIM(@descripcion)), '') IS NULL
-            THROW 50100, 'El módulo y la descripción del permiso son obligatorios.', 1
-        -- La aplicación consulta los permisos por su clave: renombrar roles.editar dejaría a todos sin acceso a roles
-        IF @clave_actual = 'roles.editar' AND @clave <> @clave_actual
-            THROW 50105, 'La clave roles.editar no se puede cambiar.', 1
+    START TRANSACTION;
 
-        BEGIN TRANSACTION;
+    UPDATE PERMISO
+    SET clave = v_clave,
+        modulo = TRIM(p_modulo),
+        descripcion = TRIM(p_descripcion)
+    WHERE id_permiso = p_id_permiso;
 
-        UPDATE dbo.PERMISO
-        SET clave = @clave,
-            modulo = LTRIM(RTRIM(@modulo)),
-            descripcion = LTRIM(RTRIM(@descripcion))
-        WHERE id_permiso = @id_permiso
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ya existe un permiso con esa clave.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_permiso_eliminar
+-- ROL_PERMISO se borra en cascada.
 -- =========================================
 
-CREATE PROCEDURE sp_permiso_eliminar
-    @id_permiso INT
-AS
+CREATE PROCEDURE sp_permiso_eliminar(IN p_id_permiso INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_clave VARCHAR(60);
 
-    DECLARE @clave VARCHAR(60)
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        SELECT @clave = clave FROM dbo.PERMISO WHERE id_permiso = @id_permiso
+    SET v_clave = (SELECT clave FROM PERMISO WHERE id_permiso = p_id_permiso);
 
-        IF @clave IS NULL
-            THROW 50101, 'El permiso no existe.', 1
-        IF @clave = 'roles.editar'
-            THROW 50105, 'El permiso roles.editar no se puede eliminar: sin él nadie podría administrar los roles.', 1
+    IF v_clave IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El permiso no existe.';
+    END IF;
+    IF v_clave = 'roles.editar' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50105, MESSAGE_TEXT = 'El permiso roles.editar no se puede eliminar: sin él nadie podría administrar los roles.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        -- ROL_PERMISO se borra en cascada
-        DELETE FROM dbo.PERMISO WHERE id_permiso = @id_permiso
+    DELETE FROM PERMISO WHERE id_permiso = p_id_permiso;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_permiso_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_permiso_consultar
-    @id_permiso INT = NULL
-AS
+CREATE PROCEDURE sp_permiso_consultar(IN p_id_permiso INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_permiso IS NOT NULL AND NOT EXISTS (SELECT 1 FROM PERMISO WHERE id_permiso = p_id_permiso) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El permiso no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_permiso IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.PERMISO WHERE id_permiso = @id_permiso)
-            THROW 50101, 'El permiso no existe.', 1
-
-        SELECT p.id_permiso, p.clave, p.modulo, p.descripcion,
-               (SELECT COUNT(*) FROM dbo.ROL_PERMISO rp WHERE rp.id_permiso = p.id_permiso) AS roles_que_lo_tienen
-        FROM dbo.PERMISO p
-        WHERE @id_permiso IS NULL OR p.id_permiso = @id_permiso
-        ORDER BY p.modulo, p.clave
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT p.id_permiso, p.clave, p.modulo, p.descripcion,
+           (SELECT COUNT(*) FROM ROL_PERMISO rp WHERE rp.id_permiso = p.id_permiso) AS roles_que_lo_tienen
+    FROM PERMISO p
+    WHERE p_id_permiso IS NULL OR p.id_permiso = p_id_permiso
+    ORDER BY p.modulo, p.clave;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesero_insertar
+-- Especialización disjunta: un empleado pertenece a lo sumo a una subclase.
 -- =========================================
 
-CREATE PROCEDURE sp_mesero_insertar
-    @id_empleado INT,
-    @zona_asignada VARCHAR(50)
-AS
+CREATE PROCEDURE sp_mesero_insertar(
+    IN p_id_empleado INT,
+    IN p_zona_asignada VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'El empleado ya está registrado como mesero.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El empleado no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@zona_asignada)), '') IS NULL
-            THROW 50100, 'La zona asignada del mesero es obligatoria.', 1
-        -- Especialización disjunta: un empleado pertenece a lo sumo a una subclase
-        IF EXISTS (SELECT 1 FROM dbo.COCINERO WHERE id_empleado = @id_empleado)
-           OR EXISTS (SELECT 1 FROM dbo.CAJERO WHERE id_empleado = @id_empleado)
-            THROW 50106, 'El empleado ya está registrado como cocinero o cajero.', 1
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_zona_asignada), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La zona asignada del mesero es obligatoria.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM COCINERO WHERE id_empleado = p_id_empleado)
+       OR EXISTS (SELECT 1 FROM CAJERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50106, MESSAGE_TEXT = 'El empleado ya está registrado como cocinero o cajero.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.MESERO (id_empleado, zona_asignada)
-        VALUES (@id_empleado, LTRIM(RTRIM(@zona_asignada)))
+    INSERT INTO MESERO (id_empleado, zona_asignada) VALUES (p_id_empleado, TRIM(p_zona_asignada));
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'El empleado ya está registrado como mesero.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesero_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_mesero_actualizar
-    @id_empleado INT,
-    @zona_asignada VARCHAR(50)
-AS
+CREATE PROCEDURE sp_mesero_actualizar(
+    IN p_id_empleado INT,
+    IN p_zona_asignada VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.MESERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El mesero no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@zona_asignada)), '') IS NULL
-            THROW 50100, 'La zona asignada del mesero es obligatoria.', 1
+    IF NOT EXISTS (SELECT 1 FROM MESERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El mesero no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_zona_asignada), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La zona asignada del mesero es obligatoria.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.MESERO
-        SET zona_asignada = LTRIM(RTRIM(@zona_asignada))
-        WHERE id_empleado = @id_empleado
+    UPDATE MESERO SET zona_asignada = TRIM(p_zona_asignada) WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesero_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_mesero_eliminar
-    @id_empleado INT
-AS
+CREATE PROCEDURE sp_mesero_eliminar(IN p_id_empleado INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.MESERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El mesero no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM MESERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El mesero no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.MESERO WHERE id_empleado = @id_empleado
+    DELETE FROM MESERO WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_mesero_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_mesero_consultar
-    @id_empleado INT = NULL
-AS
+CREATE PROCEDURE sp_mesero_consultar(IN p_id_empleado INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM MESERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El mesero no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.MESERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El mesero no existe.', 1
-
-        SELECT m.id_empleado, e.nombre, e.apellido, e.activo, m.zona_asignada
-        FROM dbo.MESERO m
-        INNER JOIN dbo.EMPLEADO e ON e.id_empleado = m.id_empleado
-        WHERE @id_empleado IS NULL OR m.id_empleado = @id_empleado
-        ORDER BY e.apellido, e.nombre
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT m.id_empleado, e.nombre, e.apellido, e.activo, m.zona_asignada
+    FROM MESERO m
+    INNER JOIN EMPLEADO e ON e.id_empleado = m.id_empleado
+    WHERE p_id_empleado IS NULL OR m.id_empleado = p_id_empleado
+    ORDER BY e.apellido, e.nombre;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cocinero_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_cocinero_insertar
-    @id_empleado INT,
-    @id_estacion INT,
-    @especialidad VARCHAR(50)
-AS
+CREATE PROCEDURE sp_cocinero_insertar(
+    IN p_id_empleado INT,
+    IN p_id_estacion INT,
+    IN p_especialidad VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'El empleado ya está registrado como cocinero.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El empleado no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50100, 'La estación indicada no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@especialidad)), '') IS NULL
-            THROW 50100, 'La especialidad del cocinero es obligatoria.', 1
-        IF EXISTS (SELECT 1 FROM dbo.MESERO WHERE id_empleado = @id_empleado)
-           OR EXISTS (SELECT 1 FROM dbo.CAJERO WHERE id_empleado = @id_empleado)
-            THROW 50106, 'El empleado ya está registrado como mesero o cajero.', 1
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La estación indicada no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_especialidad), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La especialidad del cocinero es obligatoria.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM MESERO WHERE id_empleado = p_id_empleado)
+       OR EXISTS (SELECT 1 FROM CAJERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50106, MESSAGE_TEXT = 'El empleado ya está registrado como mesero o cajero.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.COCINERO (id_empleado, id_estacion, especialidad)
-        VALUES (@id_empleado, @id_estacion, LTRIM(RTRIM(@especialidad)))
+    INSERT INTO COCINERO (id_empleado, id_estacion, especialidad)
+    VALUES (p_id_empleado, p_id_estacion, TRIM(p_especialidad));
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'El empleado ya está registrado como cocinero.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cocinero_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_cocinero_actualizar
-    @id_empleado INT,
-    @id_estacion INT,
-    @especialidad VARCHAR(50)
-AS
+CREATE PROCEDURE sp_cocinero_actualizar(
+    IN p_id_empleado INT,
+    IN p_id_estacion INT,
+    IN p_especialidad VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.COCINERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El cocinero no existe.', 1
-        IF NOT EXISTS (SELECT 1 FROM dbo.ESTACION WHERE id_estacion = @id_estacion)
-            THROW 50100, 'La estación indicada no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@especialidad)), '') IS NULL
-            THROW 50100, 'La especialidad del cocinero es obligatoria.', 1
+    IF NOT EXISTS (SELECT 1 FROM COCINERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cocinero no existe.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM ESTACION WHERE id_estacion = p_id_estacion) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La estación indicada no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_especialidad), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'La especialidad del cocinero es obligatoria.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.COCINERO
-        SET id_estacion = @id_estacion,
-            especialidad = LTRIM(RTRIM(@especialidad))
-        WHERE id_empleado = @id_empleado
+    UPDATE COCINERO
+    SET id_estacion = p_id_estacion,
+        especialidad = TRIM(p_especialidad)
+    WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cocinero_eliminar
 -- =========================================
 
-CREATE PROCEDURE sp_cocinero_eliminar
-    @id_empleado INT
-AS
+CREATE PROCEDURE sp_cocinero_eliminar(IN p_id_empleado INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.COCINERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El cocinero no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM COCINERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cocinero no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.COCINERO WHERE id_empleado = @id_empleado
+    DELETE FROM COCINERO WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cocinero_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_cocinero_consultar
-    @id_empleado INT = NULL
-AS
+CREATE PROCEDURE sp_cocinero_consultar(IN p_id_empleado INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM COCINERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cocinero no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.COCINERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El cocinero no existe.', 1
-
-        SELECT c.id_empleado, e.nombre, e.apellido, e.activo, c.id_estacion, es.nombre_estacion, c.especialidad
-        FROM dbo.COCINERO c
-        INNER JOIN dbo.EMPLEADO e ON e.id_empleado = c.id_empleado
-        INNER JOIN dbo.ESTACION es ON es.id_estacion = c.id_estacion
-        WHERE @id_empleado IS NULL OR c.id_empleado = @id_empleado
-        ORDER BY es.nombre_estacion, e.apellido, e.nombre
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT c.id_empleado, e.nombre, e.apellido, e.activo, c.id_estacion, es.nombre_estacion, c.especialidad
+    FROM COCINERO c
+    INNER JOIN EMPLEADO e ON e.id_empleado = c.id_empleado
+    INNER JOIN ESTACION es ON es.id_estacion = c.id_estacion
+    WHERE p_id_empleado IS NULL OR c.id_empleado = p_id_empleado
+    ORDER BY es.nombre_estacion, e.apellido, e.nombre;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cajero_insertar
 -- =========================================
 
-CREATE PROCEDURE sp_cajero_insertar
-    @id_empleado INT,
-    @codigo_caja VARCHAR(20)
-AS
+CREATE PROCEDURE sp_cajero_insertar(
+    IN p_id_empleado INT,
+    IN p_codigo_caja VARCHAR(20)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'El empleado ya es cajero o ese código de caja ya está asignado.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.EMPLEADO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El empleado no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@codigo_caja)), '') IS NULL
-            THROW 50100, 'El código de caja es obligatorio.', 1
-        IF EXISTS (SELECT 1 FROM dbo.MESERO WHERE id_empleado = @id_empleado)
-           OR EXISTS (SELECT 1 FROM dbo.COCINERO WHERE id_empleado = @id_empleado)
-            THROW 50106, 'El empleado ya está registrado como mesero o cocinero.', 1
+    IF NOT EXISTS (SELECT 1 FROM EMPLEADO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El empleado no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_codigo_caja), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El código de caja es obligatorio.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM MESERO WHERE id_empleado = p_id_empleado)
+       OR EXISTS (SELECT 1 FROM COCINERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50106, MESSAGE_TEXT = 'El empleado ya está registrado como mesero o cocinero.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        INSERT INTO dbo.CAJERO (id_empleado, codigo_caja)
-        VALUES (@id_empleado, LTRIM(RTRIM(@codigo_caja)))
+    INSERT INTO CAJERO (id_empleado, codigo_caja) VALUES (p_id_empleado, TRIM(p_codigo_caja));
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'El empleado ya es cajero o ese código de caja ya está asignado.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cajero_actualizar
 -- =========================================
 
-CREATE PROCEDURE sp_cajero_actualizar
-    @id_empleado INT,
-    @codigo_caja VARCHAR(20)
-AS
+CREATE PROCEDURE sp_cajero_actualizar(
+    IN p_id_empleado INT,
+    IN p_codigo_caja VARCHAR(20)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50103, MESSAGE_TEXT = 'Ese código de caja ya está asignado a otro cajero.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.CAJERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El cajero no existe.', 1
-        IF NULLIF(LTRIM(RTRIM(@codigo_caja)), '') IS NULL
-            THROW 50100, 'El código de caja es obligatorio.', 1
+    IF NOT EXISTS (SELECT 1 FROM CAJERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cajero no existe.';
+    END IF;
+    IF NULLIF(TRIM(p_codigo_caja), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50100, MESSAGE_TEXT = 'El código de caja es obligatorio.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        UPDATE dbo.CAJERO
-        SET codigo_caja = LTRIM(RTRIM(@codigo_caja))
-        WHERE id_empleado = @id_empleado
+    UPDATE CAJERO SET codigo_caja = TRIM(p_codigo_caja) WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50103, 'Ese código de caja ya está asignado a otro cajero.', 1;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cajero_eliminar
+-- Con un turno abierto, la caja quedaría sin responsable.
 -- =========================================
 
-CREATE PROCEDURE sp_cajero_eliminar
-    @id_empleado INT
-AS
+CREATE PROCEDURE sp_cajero_eliminar(IN p_id_empleado INT)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM dbo.CAJERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El cajero no existe.', 1
+    IF NOT EXISTS (SELECT 1 FROM CAJERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cajero no existe.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        -- Con un turno abierto, la caja quedaría sin responsable
-        IF EXISTS (SELECT 1 FROM dbo.TURNO_CAJA WITH (UPDLOCK, HOLDLOCK) WHERE id_empleado = @id_empleado AND fecha_cierre IS NULL)
-            THROW 50107, 'El cajero tiene un turno de caja abierto. Ciérrelo antes de quitarle el puesto.', 1
+    IF EXISTS (SELECT 1 FROM TURNO_CAJA WHERE id_empleado = p_id_empleado AND fecha_cierre IS NULL FOR UPDATE) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50107, MESSAGE_TEXT = 'El cajero tiene un turno de caja abierto. Ciérrelo antes de quitarle el puesto.';
+    END IF;
 
-        DELETE FROM dbo.CAJERO WHERE id_empleado = @id_empleado
+    DELETE FROM CAJERO WHERE id_empleado = p_id_empleado;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cajero_consultar
 -- =========================================
 
-CREATE PROCEDURE sp_cajero_consultar
-    @id_empleado INT = NULL
-AS
+CREATE PROCEDURE sp_cajero_consultar(IN p_id_empleado INT)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM CAJERO WHERE id_empleado = p_id_empleado) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50101, MESSAGE_TEXT = 'El cajero no existe.';
+    END IF;
 
-    BEGIN TRY
-        IF @id_empleado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.CAJERO WHERE id_empleado = @id_empleado)
-            THROW 50101, 'El cajero no existe.', 1
-
-        SELECT c.id_empleado, e.nombre, e.apellido, e.activo, c.codigo_caja,
-               CASE WHEN EXISTS (SELECT 1 FROM dbo.TURNO_CAJA t WHERE t.id_empleado = c.id_empleado AND t.fecha_cierre IS NULL)
-                    THEN 1 ELSE 0 END AS turno_abierto
-        FROM dbo.CAJERO c
-        INNER JOIN dbo.EMPLEADO e ON e.id_empleado = c.id_empleado
-        WHERE @id_empleado IS NULL OR c.id_empleado = @id_empleado
-        ORDER BY c.codigo_caja
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    SELECT c.id_empleado, e.nombre, e.apellido, e.activo, c.codigo_caja,
+           EXISTS (SELECT 1 FROM TURNO_CAJA t WHERE t.id_empleado = c.id_empleado AND t.fecha_cierre IS NULL) AS turno_abierto
+    FROM CAJERO c
+    INNER JOIN EMPLEADO e ON e.id_empleado = c.id_empleado
+    WHERE p_id_empleado IS NULL OR c.id_empleado = p_id_empleado
+    ORDER BY c.codigo_caja;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_registrar_pedido
+-- Idempotente: si ya existe un pedido con el mismo token devuelve su id sin repetirlo.
+-- p_json_lineas: [{"num_linea": 1, "id_producto": 3, "cantidad": 2, "notas": "sin cebolla"}, ...]
 -- =========================================
 
-CREATE PROCEDURE sp_registrar_pedido
-    @token_idempotencia VARCHAR(100),
-    @id_mesa INT,
-    @id_empleado INT,
-    @observaciones VARCHAR(255),
-    @json_lineas NVARCHAR(MAX),
-    @nuevo_id_pedido INT OUTPUT
-AS
-BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+CREATE PROCEDURE sp_registrar_pedido(
+    IN p_token_idempotencia VARCHAR(100),
+    IN p_id_mesa INT,
+    IN p_id_empleado INT,
+    IN p_observaciones VARCHAR(255),
+    IN p_json_lineas LONGTEXT,
+    OUT p_nuevo_id_pedido INT
+)
+MODIFIES SQL DATA
+proc: BEGIN
+    DECLARE v_estado_mesa VARCHAR(20);
+    DECLARE v_faltante VARCHAR(100);
+    DECLARE v_bloqueados INT;
 
-    DECLARE @lineas TABLE (num_linea INT NULL, id_producto INT NULL, cantidad INT NULL, notas VARCHAR(200) NULL, precio DECIMAL(10,2) NULL)
-    DECLARE @requerido TABLE (id_insumo INT PRIMARY KEY, cantidad DECIMAL(14,2) NOT NULL)
-    DECLARE @descontados TABLE (id_insumo INT PRIMARY KEY)
-    DECLARE @estado_mesa VARCHAR(20), @faltante VARCHAR(100), @mensaje NVARCHAR(300)
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SET p_nuevo_id_pedido = (SELECT id_pedido FROM PEDIDO WHERE token_idempotencia = p_token_idempotencia);
 
-    BEGIN TRY
-        SELECT @nuevo_id_pedido = id_pedido
-        FROM dbo.PEDIDO
-        WHERE token_idempotencia = @token_idempotencia
+        IF p_nuevo_id_pedido IS NULL THEN
+            SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50007, MESSAGE_TEXT = 'Esa mesa ya tiene un pedido abierto. Agregue los productos al pedido existente.';
+        END IF;
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        IF @nuevo_id_pedido IS NOT NULL
-            RETURN 1;
+    SET p_nuevo_id_pedido = (SELECT id_pedido FROM PEDIDO WHERE token_idempotencia = p_token_idempotencia);
 
-        IF @token_idempotencia IS NULL OR LEN(@token_idempotencia) = 0
-            THROW 50040, 'Falta el identificador de la solicitud (token).', 1
+    IF p_nuevo_id_pedido IS NOT NULL THEN
+        LEAVE proc;
+    END IF;
 
-        IF ISJSON(ISNULL(@json_lineas, N'')) = 0
-            THROW 50041, 'Las líneas del pedido no tienen un formato válido.', 1
+    IF NULLIF(TRIM(p_token_idempotencia), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50040, MESSAGE_TEXT = 'Falta el identificador de la solicitud (token).';
+    END IF;
+    IF COALESCE(JSON_VALID(p_json_lineas), 0) = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50041, MESSAGE_TEXT = 'Las líneas del pedido no tienen un formato válido.';
+    END IF;
+    IF JSON_TYPE(p_json_lineas) <> 'ARRAY' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50041, MESSAGE_TEXT = 'Las líneas del pedido no tienen un formato válido.';
+    END IF;
 
-        INSERT INTO @lineas (num_linea, id_producto, cantidad, notas)
-        SELECT
-            TRY_CAST(JSON_VALUE(value, '$.num_linea') AS INT),
-            TRY_CAST(JSON_VALUE(value, '$.id_producto') AS INT),
-            TRY_CAST(JSON_VALUE(value, '$.cantidad') AS INT),
-            NULLIF(LTRIM(RTRIM(LEFT(JSON_VALUE(value, '$.notas'), 200))), '')
-        FROM OPENJSON(@json_lineas)
+    DROP TEMPORARY TABLE IF EXISTS tmp_pedido_lineas;
+    CREATE TEMPORARY TABLE tmp_pedido_lineas (
+        num_linea INT NULL,
+        id_producto INT NULL,
+        cantidad INT NULL,
+        notas VARCHAR(200) NULL,
+        precio DECIMAL(10,2) NULL
+    );
 
-        IF NOT EXISTS (SELECT 1 FROM @lineas)
-            THROW 50042, 'El pedido debe tener al menos un producto.', 1
+    INSERT INTO tmp_pedido_lineas (num_linea, id_producto, cantidad, notas)
+    SELECT jt.num_linea, jt.id_producto, jt.cantidad, NULLIF(TRIM(LEFT(jt.notas, 200)), '')
+    FROM JSON_TABLE(p_json_lineas, '$[*]' COLUMNS (
+        num_linea INT PATH '$.num_linea' NULL ON ERROR,
+        id_producto INT PATH '$.id_producto' NULL ON ERROR,
+        cantidad INT PATH '$.cantidad' NULL ON ERROR,
+        notas VARCHAR(1000) PATH '$.notas' NULL ON ERROR)) jt;
 
-        IF EXISTS (SELECT 1 FROM @lineas WHERE num_linea IS NULL OR num_linea < 1 OR cantidad IS NULL OR cantidad < 1)
-            THROW 50043, 'Cada línea debe tener un número de línea y una cantidad mayor que cero.', 1
+    IF NOT EXISTS (SELECT 1 FROM tmp_pedido_lineas) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50042, MESSAGE_TEXT = 'El pedido debe tener al menos un producto.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM tmp_pedido_lineas WHERE num_linea IS NULL OR num_linea < 1 OR cantidad IS NULL OR cantidad < 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50043, MESSAGE_TEXT = 'Cada línea debe tener un número de línea y una cantidad mayor que cero.';
+    END IF;
+    IF EXISTS (SELECT num_linea FROM tmp_pedido_lineas GROUP BY num_linea HAVING COUNT(*) > 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50044, MESSAGE_TEXT = 'Hay números de línea repetidos en el pedido.';
+    END IF;
 
-        IF EXISTS (SELECT num_linea FROM @lineas GROUP BY num_linea HAVING COUNT(*) > 1)
-            THROW 50044, 'Hay números de línea repetidos en el pedido.', 1
+    UPDATE tmp_pedido_lineas l
+    INNER JOIN PRODUCTO p ON p.id_producto = l.id_producto AND p.activo = 1
+    SET l.precio = p.precio;
 
-        UPDATE l
-        SET l.precio = p.precio
-        FROM @lineas l
-        INNER JOIN dbo.PRODUCTO p ON p.id_producto = l.id_producto AND p.activo = 1
+    IF EXISTS (SELECT 1 FROM tmp_pedido_lineas WHERE precio IS NULL) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50045, MESSAGE_TEXT = 'Uno de los productos no existe o ya no está disponible.';
+    END IF;
+    IF fn_tiene_permiso(p_id_empleado, 'mesero.usar') = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50046, MESSAGE_TEXT = 'El empleado que registra el pedido no existe, está inactivo o no tiene permiso para tomar pedidos.';
+    END IF;
 
-        IF EXISTS (SELECT 1 FROM @lineas WHERE precio IS NULL)
-            THROW 50045, 'Uno de los productos no existe o ya no está disponible.', 1
+    DROP TEMPORARY TABLE IF EXISTS tmp_pedido_requerido;
+    CREATE TEMPORARY TABLE tmp_pedido_requerido (
+        id_insumo INT PRIMARY KEY,
+        cantidad DECIMAL(14,2) NOT NULL
+    );
 
-        IF dbo.fn_tiene_permiso(@id_empleado, 'mesero.usar') = 0
-            THROW 50046, 'El empleado que registra el pedido no existe, está inactivo o no tiene permiso para tomar pedidos.', 1
+    INSERT INTO tmp_pedido_requerido (id_insumo, cantidad)
+    SELECT r.id_insumo, SUM(l.cantidad * r.cantidad)
+    FROM tmp_pedido_lineas l
+    INNER JOIN RECETA r ON r.id_producto = l.id_producto
+    GROUP BY r.id_insumo;
 
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        SELECT @estado_mesa = estado
-        FROM dbo.MESA WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_mesa = @id_mesa
+    -- Bloquea la mesa: dos meseros no pueden abrir pedido en la misma mesa a la vez
+    SELECT estado INTO v_estado_mesa FROM MESA WHERE id_mesa = p_id_mesa FOR UPDATE;
 
-        IF @estado_mesa IS NULL
-            THROW 50001, 'La mesa especificada no existe.', 1
+    IF v_estado_mesa IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50001, MESSAGE_TEXT = 'La mesa especificada no existe.';
+    END IF;
+    IF v_estado_mesa = 'MANTENIMIENTO' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50047, MESSAGE_TEXT = 'La mesa está en mantenimiento.';
+    END IF;
 
-        IF @estado_mesa = 'MANTENIMIENTO'
-            THROW 50047, 'La mesa está en mantenimiento.', 1
+    -- Bloquea los insumos de la receta antes de revisar el stock (lectura actual, no instantánea)
+    SELECT COUNT(*) INTO v_bloqueados
+    FROM INSUMO
+    WHERE id_insumo IN (SELECT id_insumo FROM tmp_pedido_requerido)
+    FOR UPDATE;
 
-        INSERT INTO @requerido (id_insumo, cantidad)
-        SELECT r.id_insumo, SUM(l.cantidad * r.cantidad)
-        FROM @lineas l
-        INNER JOIN dbo.RECETA r ON r.id_producto = l.id_producto
-        GROUP BY r.id_insumo
+    SELECT i.nombre_insumo INTO v_faltante
+    FROM INSUMO i
+    INNER JOIN tmp_pedido_requerido q ON q.id_insumo = i.id_insumo
+    WHERE i.stock_actual < q.cantidad
+    ORDER BY i.nombre_insumo
+    LIMIT 1
+    FOR UPDATE;
 
-        UPDATE i
-        SET i.stock_actual = i.stock_actual - q.cantidad
-        OUTPUT inserted.id_insumo INTO @descontados (id_insumo)
-        FROM dbo.INSUMO i
-        INNER JOIN @requerido q ON q.id_insumo = i.id_insumo
-        WHERE i.stock_actual >= q.cantidad
+    IF v_faltante IS NOT NULL THEN
+        SET @mensaje_error = CONCAT('Stock insuficiente de ', v_faltante, ' para completar el pedido.');
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50002, MESSAGE_TEXT = @mensaje_error;
+    END IF;
 
-        SELECT TOP (1) @faltante = i.nombre_insumo
-        FROM @requerido q
-        INNER JOIN dbo.INSUMO i ON i.id_insumo = q.id_insumo
-        WHERE NOT EXISTS (SELECT 1 FROM @descontados d WHERE d.id_insumo = q.id_insumo)
-        ORDER BY i.nombre_insumo
+    UPDATE INSUMO i
+    INNER JOIN tmp_pedido_requerido q ON q.id_insumo = i.id_insumo
+    SET i.stock_actual = i.stock_actual - q.cantidad;
 
-        IF @faltante IS NOT NULL
-        BEGIN
-            SET @mensaje = CONCAT(N'Stock insuficiente de ', @faltante, N' para completar el pedido.');
-            THROW 50002, @mensaje, 1
-        END
+    INSERT INTO PEDIDO (token_idempotencia, id_mesa, id_empleado, observaciones, subtotal)
+    SELECT TRIM(p_token_idempotencia), p_id_mesa, p_id_empleado, NULLIF(TRIM(p_observaciones), ''), SUM(cantidad * precio)
+    FROM tmp_pedido_lineas;
 
-        INSERT INTO dbo.PEDIDO (token_idempotencia, id_mesa, id_empleado, observaciones, subtotal)
-        SELECT @token_idempotencia, @id_mesa, @id_empleado, @observaciones, SUM(cantidad * precio)
-        FROM @lineas
+    SET p_nuevo_id_pedido = LAST_INSERT_ID();
 
-        SET @nuevo_id_pedido = SCOPE_IDENTITY()
+    INSERT INTO DETALLE_PEDIDO (id_pedido, num_linea, id_producto, cantidad, precio_unitario, notas, ronda)
+    SELECT p_nuevo_id_pedido, num_linea, id_producto, cantidad, precio, notas, 1
+    FROM tmp_pedido_lineas;
 
-        INSERT INTO dbo.DETALLE_PEDIDO (id_pedido, num_linea, id_producto, cantidad, precio_unitario, notas)
-        SELECT @nuevo_id_pedido, num_linea, id_producto, cantidad, precio, notas
-        FROM @lineas
+    UPDATE MESA SET estado = 'OCUPADA' WHERE id_mesa = p_id_mesa;
 
-        UPDATE dbo.MESA SET estado = 'OCUPADA' WHERE id_mesa = @id_mesa
+    COMMIT;
 
-        COMMIT TRANSACTION;
-        RETURN 0;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-
-        IF ERROR_NUMBER() IN (2601, 2627)
-        BEGIN
-            SELECT @nuevo_id_pedido = id_pedido
-            FROM dbo.PEDIDO
-            WHERE token_idempotencia = @token_idempotencia
-
-            IF @nuevo_id_pedido IS NOT NULL
-                RETURN 1;
-
-            THROW 50007, 'Esa mesa ya tiene un pedido abierto. Agregue los productos al pedido existente.', 1
-        END;
-
-        THROW
-    END CATCH
-END
-GO
+    DROP TEMPORARY TABLE IF EXISTS tmp_pedido_lineas;
+    DROP TEMPORARY TABLE IF EXISTS tmp_pedido_requerido;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_agregar_items_pedido
+-- Agrega una ronda nueva a un pedido abierto; el pedido vuelve a ABIERTO para que
+-- cocina vea las líneas nuevas.
+-- p_json_lineas: [{"id_producto": 3, "cantidad": 1, "notas": ""}, ...]
 -- =========================================
 
-CREATE PROCEDURE sp_agregar_items_pedido
-    @id_pedido INT,
-    @json_lineas NVARCHAR(MAX)
-AS
+CREATE PROCEDURE sp_agregar_items_pedido(
+    IN p_id_pedido INT,
+    IN p_json_lineas LONGTEXT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_estado VARCHAR(20);
+    DECLARE v_ultima_linea INT;
+    DECLARE v_ronda INT;
+    DECLARE v_faltante VARCHAR(100);
+    DECLARE v_bloqueados INT;
 
-    DECLARE @lineas TABLE (orden INT NOT NULL, id_producto INT NULL, cantidad INT NULL, notas VARCHAR(200) NULL, precio DECIMAL(10,2) NULL)
-    DECLARE @requerido TABLE (id_insumo INT PRIMARY KEY, cantidad DECIMAL(14,2) NOT NULL)
-    DECLARE @descontados TABLE (id_insumo INT PRIMARY KEY)
-    DECLARE @estado VARCHAR(20), @ultima_linea INT, @faltante VARCHAR(100), @mensaje NVARCHAR(300)
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF ISJSON(ISNULL(@json_lineas, N'')) = 0
-            THROW 50041, 'Las líneas del pedido no tienen un formato válido.', 1
+    IF COALESCE(JSON_VALID(p_json_lineas), 0) = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50041, MESSAGE_TEXT = 'Las líneas del pedido no tienen un formato válido.';
+    END IF;
+    IF JSON_TYPE(p_json_lineas) <> 'ARRAY' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50041, MESSAGE_TEXT = 'Las líneas del pedido no tienen un formato válido.';
+    END IF;
 
-        INSERT INTO @lineas (orden, id_producto, cantidad, notas)
-        SELECT
-            CAST([key] AS INT),
-            TRY_CAST(JSON_VALUE(value, '$.id_producto') AS INT),
-            TRY_CAST(JSON_VALUE(value, '$.cantidad') AS INT),
-            NULLIF(LTRIM(RTRIM(LEFT(JSON_VALUE(value, '$.notas'), 200))), '')
-        FROM OPENJSON(@json_lineas)
+    DROP TEMPORARY TABLE IF EXISTS tmp_agregar_lineas;
+    CREATE TEMPORARY TABLE tmp_agregar_lineas (
+        orden INT NOT NULL,
+        id_producto INT NULL,
+        cantidad INT NULL,
+        notas VARCHAR(200) NULL,
+        precio DECIMAL(10,2) NULL
+    );
 
-        IF NOT EXISTS (SELECT 1 FROM @lineas)
-            THROW 50042, 'El pedido debe tener al menos un producto.', 1
+    INSERT INTO tmp_agregar_lineas (orden, id_producto, cantidad, notas)
+    SELECT jt.orden, jt.id_producto, jt.cantidad, NULLIF(TRIM(LEFT(jt.notas, 200)), '')
+    FROM JSON_TABLE(p_json_lineas, '$[*]' COLUMNS (
+        orden FOR ORDINALITY,
+        id_producto INT PATH '$.id_producto' NULL ON ERROR,
+        cantidad INT PATH '$.cantidad' NULL ON ERROR,
+        notas VARCHAR(1000) PATH '$.notas' NULL ON ERROR)) jt;
 
-        IF EXISTS (SELECT 1 FROM @lineas WHERE cantidad IS NULL OR cantidad < 1)
-            THROW 50043, 'Cada línea debe tener una cantidad mayor que cero.', 1
+    IF NOT EXISTS (SELECT 1 FROM tmp_agregar_lineas) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50042, MESSAGE_TEXT = 'El pedido debe tener al menos un producto.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM tmp_agregar_lineas WHERE cantidad IS NULL OR cantidad < 1) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50043, MESSAGE_TEXT = 'Cada línea debe tener una cantidad mayor que cero.';
+    END IF;
 
-        UPDATE l
-        SET l.precio = p.precio
-        FROM @lineas l
-        INNER JOIN dbo.PRODUCTO p ON p.id_producto = l.id_producto AND p.activo = 1
+    UPDATE tmp_agregar_lineas l
+    INNER JOIN PRODUCTO p ON p.id_producto = l.id_producto AND p.activo = 1
+    SET l.precio = p.precio;
 
-        IF EXISTS (SELECT 1 FROM @lineas WHERE precio IS NULL)
-            THROW 50045, 'Uno de los productos no existe o ya no está disponible.', 1
+    IF EXISTS (SELECT 1 FROM tmp_agregar_lineas WHERE precio IS NULL) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50045, MESSAGE_TEXT = 'Uno de los productos no existe o ya no está disponible.';
+    END IF;
 
-        BEGIN TRANSACTION;
+    DROP TEMPORARY TABLE IF EXISTS tmp_agregar_requerido;
+    CREATE TEMPORARY TABLE tmp_agregar_requerido (
+        id_insumo INT PRIMARY KEY,
+        cantidad DECIMAL(14,2) NOT NULL
+    );
 
-        SELECT @estado = estado
-        FROM dbo.PEDIDO WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_pedido = @id_pedido
+    INSERT INTO tmp_agregar_requerido (id_insumo, cantidad)
+    SELECT r.id_insumo, SUM(l.cantidad * r.cantidad)
+    FROM tmp_agregar_lineas l
+    INNER JOIN RECETA r ON r.id_producto = l.id_producto
+    GROUP BY r.id_insumo;
 
-        IF @estado IS NULL OR @estado NOT IN ('ABIERTO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO')
-            THROW 50048, 'El pedido no existe o ya fue facturado o anulado.', 1
+    START TRANSACTION;
 
-        SELECT @ultima_linea = ISNULL(MAX(num_linea), 0)
-        FROM dbo.DETALLE_PEDIDO
-        WHERE id_pedido = @id_pedido
+    SELECT estado INTO v_estado FROM PEDIDO WHERE id_pedido = p_id_pedido FOR UPDATE;
 
-        INSERT INTO @requerido (id_insumo, cantidad)
-        SELECT r.id_insumo, SUM(l.cantidad * r.cantidad)
-        FROM @lineas l
-        INNER JOIN dbo.RECETA r ON r.id_producto = l.id_producto
-        GROUP BY r.id_insumo
+    IF v_estado IS NULL OR v_estado NOT IN ('ABIERTO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50048, MESSAGE_TEXT = 'El pedido no existe o ya fue facturado o anulado.';
+    END IF;
 
-        UPDATE i
-        SET i.stock_actual = i.stock_actual - q.cantidad
-        OUTPUT inserted.id_insumo INTO @descontados (id_insumo)
-        FROM dbo.INSUMO i
-        INNER JOIN @requerido q ON q.id_insumo = i.id_insumo
-        WHERE i.stock_actual >= q.cantidad
+    SELECT COALESCE(MAX(num_linea), 0), COALESCE(MAX(ronda), 0) + 1
+    INTO v_ultima_linea, v_ronda
+    FROM DETALLE_PEDIDO
+    WHERE id_pedido = p_id_pedido;
 
-        SELECT TOP (1) @faltante = i.nombre_insumo
-        FROM @requerido q
-        INNER JOIN dbo.INSUMO i ON i.id_insumo = q.id_insumo
-        WHERE NOT EXISTS (SELECT 1 FROM @descontados d WHERE d.id_insumo = q.id_insumo)
-        ORDER BY i.nombre_insumo
+    SELECT COUNT(*) INTO v_bloqueados
+    FROM INSUMO
+    WHERE id_insumo IN (SELECT id_insumo FROM tmp_agregar_requerido)
+    FOR UPDATE;
 
-        IF @faltante IS NOT NULL
-        BEGIN
-            SET @mensaje = CONCAT(N'Stock insuficiente de ', @faltante, N' para agregar los productos.');
-            THROW 50002, @mensaje, 1
-        END
+    SELECT i.nombre_insumo INTO v_faltante
+    FROM INSUMO i
+    INNER JOIN tmp_agregar_requerido q ON q.id_insumo = i.id_insumo
+    WHERE i.stock_actual < q.cantidad
+    ORDER BY i.nombre_insumo
+    LIMIT 1
+    FOR UPDATE;
 
-        INSERT INTO dbo.DETALLE_PEDIDO (id_pedido, num_linea, id_producto, cantidad, precio_unitario, notas)
-        SELECT @id_pedido, @ultima_linea + ROW_NUMBER() OVER (ORDER BY orden), id_producto, cantidad, precio, notas
-        FROM @lineas
+    IF v_faltante IS NOT NULL THEN
+        SET @mensaje_error = CONCAT('Stock insuficiente de ', v_faltante, ' para agregar los productos.');
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50002, MESSAGE_TEXT = @mensaje_error;
+    END IF;
 
-        UPDATE dbo.PEDIDO
-        SET subtotal = (SELECT SUM(cantidad * precio_unitario) FROM dbo.DETALLE_PEDIDO WHERE id_pedido = @id_pedido),
-            estado = 'ABIERTO'
-        WHERE id_pedido = @id_pedido
+    UPDATE INSUMO i
+    INNER JOIN tmp_agregar_requerido q ON q.id_insumo = i.id_insumo
+    SET i.stock_actual = i.stock_actual - q.cantidad;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    INSERT INTO DETALLE_PEDIDO (id_pedido, num_linea, id_producto, cantidad, precio_unitario, notas, ronda)
+    SELECT p_id_pedido, v_ultima_linea + ROW_NUMBER() OVER (ORDER BY orden), id_producto, cantidad, precio, notas, v_ronda
+    FROM tmp_agregar_lineas;
+
+    UPDATE PEDIDO
+    SET subtotal = (SELECT SUM(cantidad * precio_unitario) FROM DETALLE_PEDIDO WHERE id_pedido = p_id_pedido),
+        estado = 'ABIERTO'
+    WHERE id_pedido = p_id_pedido;
+
+    COMMIT;
+
+    DROP TEMPORARY TABLE IF EXISTS tmp_agregar_lineas;
+    DROP TEMPORARY TABLE IF EXISTS tmp_agregar_requerido;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_cobrar_cuenta
+-- Factura con IVA 13 % y servicio 10 % sobre el subtotal con descuento (p_descuento en %).
+-- p_json_pagos: [{"id_metodo_pago": 1, "monto": 5000, "referencia": null}, ...]
 -- =========================================
 
-CREATE PROCEDURE sp_cobrar_cuenta
-    @id_pedido INT,
-    @id_cliente INT = NULL,
-    @id_cajero INT,
-    @descuento DECIMAL(10,2) = 0,
-    @json_pagos NVARCHAR(MAX),
-    @numero_factura_out VARCHAR(50) OUTPUT
-AS
+CREATE PROCEDURE sp_cobrar_cuenta(
+    IN p_id_pedido INT,
+    IN p_id_cliente INT,
+    IN p_id_cajero INT,
+    IN p_descuento DECIMAL(10,2),
+    IN p_json_pagos LONGTEXT,
+    OUT p_numero_factura_out VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_descuento DECIMAL(10,2) DEFAULT COALESCE(p_descuento, 0);
+    DECLARE v_subtotal DECIMAL(10,2);
+    DECLARE v_id_mesa INT;
+    DECLARE v_id_turno INT;
+    DECLARE v_monto_descuento DECIMAL(10,2);
+    DECLARE v_base_imponible DECIMAL(10,2);
+    DECLARE v_iva DECIMAL(10,2);
+    DECLARE v_servicio DECIMAL(10,2);
+    DECLARE v_total DECIMAL(10,2);
+    DECLARE v_total_pagado DECIMAL(12,2);
+    DECLARE v_id_factura INT;
 
-    DECLARE @pagos TABLE (id_metodo_pago INT NULL, monto DECIMAL(10,2) NULL, referencia VARCHAR(100) NULL)
-    DECLARE @subtotal DECIMAL(10,2), @id_mesa INT, @id_turno INT
-    DECLARE @monto_descuento DECIMAL(10,2), @base_imponible DECIMAL(10,2)
-    DECLARE @iva DECIMAL(10,2), @servicio DECIMAL(10,2), @total DECIMAL(10,2)
-    DECLARE @total_pagado DECIMAL(12,2), @id_factura INT
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50003, MESSAGE_TEXT = 'El pedido no existe o ya fue facturado/anulado.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        SET @descuento = ISNULL(@descuento, 0)
+    IF v_descuento < 0 OR v_descuento > 100 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50049, MESSAGE_TEXT = 'El descuento debe estar entre 0 y 100 %.';
+    END IF;
+    IF COALESCE(JSON_VALID(p_json_pagos), 0) = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50050, MESSAGE_TEXT = 'Los pagos no tienen un formato válido.';
+    END IF;
+    IF JSON_TYPE(p_json_pagos) <> 'ARRAY' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50050, MESSAGE_TEXT = 'Los pagos no tienen un formato válido.';
+    END IF;
 
-        IF @descuento < 0 OR @descuento > 100
-            THROW 50049, 'El descuento debe estar entre 0 y 100 %.', 1
+    DROP TEMPORARY TABLE IF EXISTS tmp_cobro_pagos;
+    CREATE TEMPORARY TABLE tmp_cobro_pagos (
+        id_metodo_pago INT NULL,
+        monto DECIMAL(10,2) NULL,
+        referencia VARCHAR(100) NULL
+    );
 
-        IF ISJSON(ISNULL(@json_pagos, N'')) = 0
-            THROW 50050, 'Los pagos no tienen un formato válido.', 1
+    INSERT INTO tmp_cobro_pagos (id_metodo_pago, monto, referencia)
+    SELECT jt.id_metodo_pago, jt.monto, NULLIF(TRIM(LEFT(jt.referencia, 100)), '')
+    FROM JSON_TABLE(p_json_pagos, '$[*]' COLUMNS (
+        id_metodo_pago INT PATH '$.id_metodo_pago' NULL ON ERROR,
+        monto DECIMAL(10,2) PATH '$.monto' NULL ON ERROR,
+        referencia VARCHAR(1000) PATH '$.referencia' NULL ON ERROR)) jt;
 
-        INSERT INTO @pagos (id_metodo_pago, monto, referencia)
-        SELECT
-            TRY_CAST(JSON_VALUE(value, '$.id_metodo_pago') AS INT),
-            TRY_CAST(JSON_VALUE(value, '$.monto') AS DECIMAL(10,2)),
-            NULLIF(LTRIM(RTRIM(LEFT(JSON_VALUE(value, '$.referencia'), 100))), '')
-        FROM OPENJSON(@json_pagos)
+    IF NOT EXISTS (SELECT 1 FROM tmp_cobro_pagos) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50051, MESSAGE_TEXT = 'Debe registrar al menos un pago.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM tmp_cobro_pagos WHERE monto IS NULL OR monto <= 0) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50052, MESSAGE_TEXT = 'Cada pago debe tener un monto mayor que cero.';
+    END IF;
+    IF EXISTS (SELECT 1 FROM tmp_cobro_pagos pg
+               WHERE NOT EXISTS (SELECT 1 FROM METODO_PAGO mp WHERE mp.id_metodo_pago = pg.id_metodo_pago)) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50053, MESSAGE_TEXT = 'Uno de los métodos de pago no existe.';
+    END IF;
+    IF p_id_cliente IS NOT NULL AND NOT EXISTS (SELECT 1 FROM CLIENTE WHERE id_cliente = p_id_cliente) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50054, MESSAGE_TEXT = 'El cliente indicado no existe.';
+    END IF;
+    IF fn_tiene_permiso(p_id_cajero, 'caja.usar') = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50059, MESSAGE_TEXT = 'El empleado no está activo o no tiene permiso para cobrar.';
+    END IF;
 
-        IF NOT EXISTS (SELECT 1 FROM @pagos)
-            THROW 50051, 'Debe registrar al menos un pago.', 1
+    SET v_id_mesa = (SELECT id_mesa FROM PEDIDO WHERE id_pedido = p_id_pedido);
 
-        IF EXISTS (SELECT 1 FROM @pagos WHERE monto IS NULL OR monto <= 0)
-            THROW 50052, 'Cada pago debe tener un monto mayor que cero.', 1
+    START TRANSACTION;
 
-        IF EXISTS (SELECT 1 FROM @pagos pg WHERE NOT EXISTS (SELECT 1 FROM dbo.METODO_PAGO mp WHERE mp.id_metodo_pago = pg.id_metodo_pago))
-            THROW 50053, 'Uno de los métodos de pago no existe.', 1
+    -- Mismo orden de bloqueo que sp_registrar_pedido y sp_anular_pedido (mesa y luego pedido)
+    SELECT id_mesa INTO v_id_mesa FROM MESA WHERE id_mesa = v_id_mesa FOR UPDATE;
 
-        IF @id_cliente IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.CLIENTE WHERE id_cliente = @id_cliente)
-            THROW 50054, 'El cliente indicado no existe.', 1
+    SELECT subtotal INTO v_subtotal
+    FROM PEDIDO
+    WHERE id_pedido = p_id_pedido AND estado IN ('ABIERTO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO')
+    FOR UPDATE;
 
-        IF dbo.fn_tiene_permiso(@id_cajero, 'caja.usar') = 0
-            THROW 50059, 'El empleado no está activo o no tiene permiso para cobrar.', 1
+    IF v_subtotal IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50003, MESSAGE_TEXT = 'El pedido no existe o ya fue facturado/anulado.';
+    END IF;
 
-        SELECT @id_mesa = id_mesa FROM dbo.PEDIDO WHERE id_pedido = @id_pedido
+    SELECT id_turno INTO v_id_turno
+    FROM TURNO_CAJA
+    WHERE id_empleado = p_id_cajero AND fecha_cierre IS NULL
+    FOR UPDATE;
 
-        BEGIN TRANSACTION;
+    IF v_id_turno IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50004, MESSAGE_TEXT = 'El cajero no tiene un turno de caja abierto.';
+    END IF;
 
-        SELECT @id_mesa = id_mesa
-        FROM dbo.MESA WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_mesa = @id_mesa
+    SET v_monto_descuento = v_subtotal * (v_descuento / 100.00);
+    SET v_base_imponible = v_subtotal - v_monto_descuento;
+    SET v_iva = v_base_imponible * 0.13;
+    SET v_servicio = v_base_imponible * 0.10;
+    SET v_total = v_base_imponible + v_iva + v_servicio;
 
-        SELECT @subtotal = subtotal
-        FROM dbo.PEDIDO WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_pedido = @id_pedido AND estado IN ('ABIERTO', 'EN_PREPARACION', 'LISTO', 'ENTREGADO')
+    SET v_total_pagado = (SELECT SUM(monto) FROM tmp_cobro_pagos);
 
-        IF @subtotal IS NULL
-            THROW 50003, 'El pedido no existe o ya fue facturado/anulado.', 1
+    IF v_total_pagado < v_total THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50005, MESSAGE_TEXT = 'El monto acumulado de pagos es inferior al total de la factura.';
+    END IF;
 
-        SELECT @id_turno = id_turno
-        FROM dbo.TURNO_CAJA WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_empleado = @id_cajero AND fecha_cierre IS NULL
+    SET p_numero_factura_out = CONCAT('FAC-', LPAD(p_id_pedido, 8, '0'));
 
-        IF @id_turno IS NULL
-            THROW 50004, 'El cajero no tiene un turno de caja abierto.', 1
+    INSERT INTO FACTURA (numero_factura, id_pedido, id_cliente, id_empleado, id_turno, subtotal, descuento, impuesto_ventas, servicio, total, vuelto)
+    VALUES (p_numero_factura_out, p_id_pedido, p_id_cliente, p_id_cajero, v_id_turno, v_subtotal, v_monto_descuento, v_iva, v_servicio, v_total, v_total_pagado - v_total);
 
-        SET @monto_descuento = @subtotal * (@descuento / 100.00)
-        SET @base_imponible = @subtotal - @monto_descuento
-        SET @iva = @base_imponible * 0.13
-        SET @servicio = @base_imponible * 0.10
-        SET @total = @base_imponible + @iva + @servicio
+    SET v_id_factura = LAST_INSERT_ID();
 
-        SELECT @total_pagado = SUM(monto) FROM @pagos
+    INSERT INTO PAGO (id_factura, id_metodo_pago, monto, referencia)
+    SELECT v_id_factura, id_metodo_pago, monto, referencia
+    FROM tmp_cobro_pagos;
 
-        IF @total_pagado < @total
-            THROW 50005, 'El monto acumulado de pagos es inferior al total de la factura.', 1
+    UPDATE PEDIDO SET estado = 'FACTURADO' WHERE id_pedido = p_id_pedido;
+    UPDATE MESA SET estado = 'DISPONIBLE' WHERE id_mesa = v_id_mesa;
 
-        SET @numero_factura_out = 'FAC-' + RIGHT('00000000' + CAST(@id_pedido AS VARCHAR(8)), 8)
+    COMMIT;
 
-        INSERT INTO dbo.FACTURA (numero_factura, id_pedido, id_cliente, id_empleado, id_turno, subtotal, descuento, impuesto_ventas, servicio, total, vuelto)
-        VALUES (@numero_factura_out, @id_pedido, @id_cliente, @id_cajero, @id_turno, @subtotal, @monto_descuento, @iva, @servicio, @total, @total_pagado - @total)
-
-        SET @id_factura = SCOPE_IDENTITY()
-
-        INSERT INTO dbo.PAGO (id_factura, id_metodo_pago, monto, referencia)
-        SELECT @id_factura, id_metodo_pago, monto, referencia
-        FROM @pagos
-
-        UPDATE dbo.PEDIDO SET estado = 'FACTURADO' WHERE id_pedido = @id_pedido
-        UPDATE dbo.MESA SET estado = 'DISPONIBLE' WHERE id_mesa = @id_mesa
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    DROP TEMPORARY TABLE IF EXISTS tmp_cobro_pagos;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_anular_pedido
+-- Devuelve al inventario los insumos de las líneas que cocina no empezó, cancela esas
+-- líneas, marca el pedido ANULADO y libera la mesa.
 -- =========================================
 
-CREATE PROCEDURE sp_anular_pedido
-    @id_pedido INT,
-    @id_empleado INT,
-    @motivo VARCHAR(255)
-AS
+CREATE PROCEDURE sp_anular_pedido(
+    IN p_id_pedido INT,
+    IN p_id_empleado INT,
+    IN p_motivo VARCHAR(255)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_id_mesa INT;
+    DECLARE v_estado_pedido VARCHAR(20);
 
-    DECLARE @id_mesa INT, @estado_pedido VARCHAR(20)
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        IF @motivo IS NULL OR LEN(LTRIM(RTRIM(@motivo))) = 0
-            THROW 50055, 'Debe indicar el motivo de la anulación.', 1
+    IF NULLIF(TRIM(p_motivo), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50055, MESSAGE_TEXT = 'Debe indicar el motivo de la anulación.';
+    END IF;
+    IF fn_tiene_permiso(p_id_empleado, 'pedidos.anular') = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50046, MESSAGE_TEXT = 'El empleado que anula no existe, está inactivo o no tiene permiso para anular pedidos.';
+    END IF;
 
-        IF dbo.fn_tiene_permiso(@id_empleado, 'pedidos.anular') = 0
-            THROW 50046, 'El empleado que anula no existe, está inactivo o no tiene permiso para anular pedidos.', 1
+    SET v_id_mesa = (SELECT id_mesa FROM PEDIDO WHERE id_pedido = p_id_pedido);
 
-        SELECT @id_mesa = id_mesa FROM dbo.PEDIDO WHERE id_pedido = @id_pedido
+    START TRANSACTION;
 
-        BEGIN TRANSACTION;
+    SELECT id_mesa INTO v_id_mesa FROM MESA WHERE id_mesa = v_id_mesa FOR UPDATE;
 
-        SELECT @id_mesa = id_mesa
-        FROM dbo.MESA WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_mesa = @id_mesa
+    SELECT estado INTO v_estado_pedido FROM PEDIDO WHERE id_pedido = p_id_pedido FOR UPDATE;
 
-        SELECT @estado_pedido = estado
-        FROM dbo.PEDIDO WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_pedido = @id_pedido
+    IF v_estado_pedido IS NULL OR v_estado_pedido IN ('FACTURADO', 'ANULADO') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50006, MESSAGE_TEXT = 'No se puede anular un pedido inexistente, facturado o ya anulado.';
+    END IF;
 
-        IF @estado_pedido IS NULL OR @estado_pedido IN ('FACTURADO', 'ANULADO')
-            THROW 50006, 'No se puede anular un pedido inexistente, facturado o ya anulado.', 1
+    UPDATE INSUMO i
+    INNER JOIN (
+        SELECT r.id_insumo, SUM(dp.cantidad * r.cantidad) AS cantidad
+        FROM DETALLE_PEDIDO dp
+        INNER JOIN RECETA r ON r.id_producto = dp.id_producto
+        WHERE dp.id_pedido = p_id_pedido AND dp.estado_cocina = 'PENDIENTE'
+        GROUP BY r.id_insumo
+    ) q ON q.id_insumo = i.id_insumo
+    SET i.stock_actual = i.stock_actual + q.cantidad;
 
-        UPDATE i
-        SET i.stock_actual = i.stock_actual + q.cantidad
-        FROM dbo.INSUMO i
-        INNER JOIN (
-            SELECT r.id_insumo, SUM(dp.cantidad * r.cantidad) AS cantidad
-            FROM dbo.DETALLE_PEDIDO dp
-            INNER JOIN dbo.RECETA r ON r.id_producto = dp.id_producto
-            WHERE dp.id_pedido = @id_pedido AND dp.estado_cocina = 'PENDIENTE'
-            GROUP BY r.id_insumo
-        ) q ON q.id_insumo = i.id_insumo
+    UPDATE PEDIDO
+    SET estado = 'ANULADO',
+        anulado_por = p_id_empleado,
+        motivo_anulacion = TRIM(p_motivo)
+    WHERE id_pedido = p_id_pedido;
 
-        UPDATE dbo.PEDIDO
-        SET estado = 'ANULADO',
-            anulado_por = @id_empleado,
-            motivo_anulacion = LTRIM(RTRIM(@motivo))
-        WHERE id_pedido = @id_pedido
+    UPDATE DETALLE_PEDIDO
+    SET estado_cocina = 'CANCELADO',
+        fecha_actualizacion = NOW()
+    WHERE id_pedido = p_id_pedido AND estado_cocina = 'PENDIENTE';
 
-        UPDATE dbo.DETALLE_PEDIDO
-        SET estado_cocina = 'CANCELADO',
-            fecha_actualizacion = GETDATE()
-        WHERE id_pedido = @id_pedido AND estado_cocina = 'PENDIENTE'
+    UPDATE MESA SET estado = 'DISPONIBLE' WHERE id_mesa = v_id_mesa;
 
-        UPDATE dbo.MESA SET estado = 'DISPONIBLE' WHERE id_mesa = @id_mesa
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_anular_factura
 -- Anula una factura cobrada (nunca se borra): registra quién, por qué y cuándo.
--- Bloquea la factura (UPDLOCK, HOLDLOCK) para que dos personas no la anulen a la vez.
--- Los pagos no se tocan: trg_pago_inmutable los protege y quedan como historial.
+-- Bloquea la factura (FOR UPDATE) para que dos personas no la anulen a la vez.
+-- Los pagos no se tocan: trg_pago_inmutable_* los protege y quedan como historial.
 -- =========================================
 
-CREATE PROCEDURE sp_anular_factura
-    @id_factura INT,
-    @id_empleado INT,
-    @motivo VARCHAR(255),
-    @numero_factura VARCHAR(50) OUTPUT
-AS
+CREATE PROCEDURE sp_anular_factura(
+    IN p_id_factura INT,
+    IN p_id_empleado INT,
+    IN p_motivo VARCHAR(255),
+    OUT p_numero_factura VARCHAR(50)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_estado VARCHAR(20);
+    DECLARE v_motivo VARCHAR(255) DEFAULT NULLIF(TRIM(p_motivo), '');
 
-    DECLARE @estado VARCHAR(20)
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        SET @motivo = NULLIF(LTRIM(RTRIM(@motivo)), '')
+    IF v_motivo IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50060, MESSAGE_TEXT = 'Debe indicar el motivo de la anulación.';
+    END IF;
+    IF fn_tiene_permiso(p_id_empleado, 'facturas.anular') = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50061, MESSAGE_TEXT = 'El empleado que anula no existe, está inactivo o no tiene permiso para anular facturas.';
+    END IF;
 
-        IF @motivo IS NULL
-            THROW 50060, 'Debe indicar el motivo de la anulación.', 1
+    START TRANSACTION;
 
-        IF dbo.fn_tiene_permiso(@id_empleado, 'facturas.anular') = 0
-            THROW 50061, 'El empleado que anula no existe, está inactivo o no tiene permiso para anular facturas.', 1
+    SELECT estado, numero_factura INTO v_estado, p_numero_factura
+    FROM FACTURA
+    WHERE id_factura = p_id_factura
+    FOR UPDATE;
 
-        BEGIN TRANSACTION;
+    IF v_estado IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50062, MESSAGE_TEXT = 'La factura no existe.';
+    END IF;
+    IF v_estado = 'ANULADA' THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50063, MESSAGE_TEXT = 'Esta factura ya está anulada.';
+    END IF;
 
-        SELECT @estado = estado, @numero_factura = numero_factura
-        FROM dbo.FACTURA WITH (UPDLOCK, HOLDLOCK)
-        WHERE id_factura = @id_factura
+    UPDATE FACTURA
+    SET estado = 'ANULADA',
+        anulada_por = p_id_empleado,
+        motivo_anulacion = v_motivo,
+        fecha_anulacion = NOW()
+    WHERE id_factura = p_id_factura;
 
-        IF @estado IS NULL
-            THROW 50062, 'La factura no existe.', 1
-
-        IF @estado = 'ANULADA'
-            THROW 50063, 'Esta factura ya está anulada.', 1
-
-        UPDATE dbo.FACTURA
-        SET estado = 'ANULADA',
-            anulada_por = @id_empleado,
-            motivo_anulacion = @motivo,
-            fecha_anulacion = GETDATE()
-        WHERE id_factura = @id_factura
-
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_reporte_ventas
+-- p_agrupar_por: FACTURA, DIA, PRODUCTO, MESERO o PAGO. Solo cuenta facturas COBRADAS.
 -- =========================================
 
-CREATE PROCEDURE sp_reporte_ventas
-    @fecha_inicio DATETIME,
-    @fecha_fin DATETIME,
-    @agrupar_por VARCHAR(20)
-AS
+CREATE PROCEDURE sp_reporte_ventas(
+    IN p_fecha_inicio DATETIME,
+    IN p_fecha_fin DATETIME,
+    IN p_agrupar_por VARCHAR(20)
+)
+READS SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    IF p_fecha_inicio IS NULL OR p_fecha_fin IS NULL OR p_fecha_fin < p_fecha_inicio THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50056, MESSAGE_TEXT = 'El rango de fechas del reporte no es válido.';
+    END IF;
+    IF p_agrupar_por IS NULL OR p_agrupar_por NOT IN ('FACTURA', 'DIA', 'PRODUCTO', 'MESERO', 'PAGO') THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50057, MESSAGE_TEXT = 'Agrupación no válida. Use FACTURA, DIA, PRODUCTO, MESERO o PAGO.';
+    END IF;
 
-    BEGIN TRY
-        IF @fecha_inicio IS NULL OR @fecha_fin IS NULL OR @fecha_fin < @fecha_inicio
-            THROW 50056, 'El rango de fechas del reporte no es válido.', 1
-
-        IF @agrupar_por NOT IN ('FACTURA', 'DIA', 'PRODUCTO', 'MESERO', 'PAGO')
-            THROW 50057, 'Agrupación no válida. Use FACTURA, DIA, PRODUCTO, MESERO o PAGO.', 1
-
-        SET TRANSACTION ISOLATION LEVEL SNAPSHOT
-
-        IF @agrupar_por = 'FACTURA'
-        BEGIN
-            SELECT
-                f.numero_factura AS Factura,
-                f.fecha_hora AS Fecha_Hora,
-                m.numero_mesa AS Mesa,
-                cj.nombre + ' ' + cj.apellido AS Cajero,
-                f.subtotal AS Subtotal,
-                f.descuento AS Descuento,
-                f.impuesto_ventas AS IVA,
-                f.servicio AS Servicio,
-                f.total AS Total
-            FROM dbo.FACTURA f
-            INNER JOIN dbo.PEDIDO p ON f.id_pedido = p.id_pedido
-            INNER JOIN dbo.MESA m ON p.id_mesa = m.id_mesa
-            INNER JOIN dbo.EMPLEADO cj ON f.id_empleado = cj.id_empleado
-            WHERE f.fecha_hora BETWEEN @fecha_inicio AND @fecha_fin AND f.estado = 'COBRADA'
-            ORDER BY f.fecha_hora ASC
-        END
-        ELSE IF @agrupar_por = 'DIA'
-        BEGIN
-            SELECT
-                CAST(f.fecha_hora AS DATE) AS Fecha,
-                COUNT(f.id_factura) AS Total_Facturas,
-                SUM(f.subtotal) AS Subtotal_Acumulado,
-                SUM(f.impuesto_ventas) AS IVA_Acumulado,
-                SUM(f.servicio) AS Servicio_Acumulado,
-                SUM(f.total) AS Venta_Total
-            FROM dbo.FACTURA f
-            WHERE f.fecha_hora BETWEEN @fecha_inicio AND @fecha_fin AND f.estado = 'COBRADA'
-            GROUP BY CAST(f.fecha_hora AS DATE)
-            ORDER BY Fecha ASC
-        END
-        ELSE IF @agrupar_por = 'PRODUCTO'
-        BEGIN
-            SELECT
-                p.nombre_producto,
-                SUM(dp.cantidad) AS Unidades_Vendidas,
-                SUM(dp.cantidad * dp.precio_unitario) AS Total_Recaudado,
-                RANK() OVER (ORDER BY SUM(dp.cantidad * dp.precio_unitario) DESC) AS Ranking
-            FROM dbo.DETALLE_PEDIDO dp
-            INNER JOIN dbo.PRODUCTO p ON dp.id_producto = p.id_producto
-            INNER JOIN dbo.PEDIDO ped ON dp.id_pedido = ped.id_pedido
-            INNER JOIN dbo.FACTURA f ON ped.id_pedido = f.id_pedido
-            WHERE f.fecha_hora BETWEEN @fecha_inicio AND @fecha_fin AND f.estado = 'COBRADA'
-            GROUP BY p.nombre_producto
-            ORDER BY Ranking ASC, p.nombre_producto ASC
-        END
-        ELSE IF @agrupar_por = 'MESERO'
-        BEGIN
-            SELECT
-                e.nombre + ' ' + e.apellido AS Mesero,
-                COUNT(DISTINCT p.id_pedido) AS Pedidos_Atendidos,
-                SUM(f.total) AS Total_Vendido
-            FROM dbo.FACTURA f
-            INNER JOIN dbo.PEDIDO p ON f.id_pedido = p.id_pedido
-            INNER JOIN dbo.EMPLEADO e ON p.id_empleado = e.id_empleado
-            WHERE f.fecha_hora BETWEEN @fecha_inicio AND @fecha_fin AND f.estado = 'COBRADA'
-            GROUP BY e.nombre, e.apellido
-            ORDER BY Total_Vendido DESC
-        END
-        ELSE
-        BEGIN
-            SELECT
-                mp.nombre_metodo,
-                COUNT(pg.id_pago) AS Transacciones,
-                SUM(pg.monto) AS Total_Recaudado
-            FROM dbo.PAGO pg
-            INNER JOIN dbo.METODO_PAGO mp ON pg.id_metodo_pago = mp.id_metodo_pago
-            INNER JOIN dbo.FACTURA f ON pg.id_factura = f.id_factura
-            WHERE f.fecha_hora BETWEEN @fecha_inicio AND @fecha_fin AND f.estado = 'COBRADA'
-            GROUP BY mp.nombre_metodo
-        END
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    IF p_agrupar_por = 'FACTURA' THEN
+        SELECT
+            f.numero_factura AS Factura,
+            f.fecha_hora AS Fecha_Hora,
+            m.numero_mesa AS Mesa,
+            CONCAT(cj.nombre, ' ', cj.apellido) AS Cajero,
+            f.subtotal AS Subtotal,
+            f.descuento AS Descuento,
+            f.impuesto_ventas AS IVA,
+            f.servicio AS Servicio,
+            f.total AS Total
+        FROM FACTURA f
+        INNER JOIN PEDIDO p ON f.id_pedido = p.id_pedido
+        INNER JOIN MESA m ON p.id_mesa = m.id_mesa
+        INNER JOIN EMPLEADO cj ON f.id_empleado = cj.id_empleado
+        WHERE f.fecha_hora BETWEEN p_fecha_inicio AND p_fecha_fin AND f.estado = 'COBRADA'
+        ORDER BY f.fecha_hora ASC;
+    ELSEIF p_agrupar_por = 'DIA' THEN
+        SELECT
+            CAST(f.fecha_hora AS DATE) AS Fecha,
+            COUNT(f.id_factura) AS Total_Facturas,
+            SUM(f.subtotal) AS Subtotal_Acumulado,
+            SUM(f.impuesto_ventas) AS IVA_Acumulado,
+            SUM(f.servicio) AS Servicio_Acumulado,
+            SUM(f.total) AS Venta_Total
+        FROM FACTURA f
+        WHERE f.fecha_hora BETWEEN p_fecha_inicio AND p_fecha_fin AND f.estado = 'COBRADA'
+        GROUP BY CAST(f.fecha_hora AS DATE)
+        ORDER BY Fecha ASC;
+    ELSEIF p_agrupar_por = 'PRODUCTO' THEN
+        SELECT
+            p.nombre_producto,
+            SUM(dp.cantidad) AS Unidades_Vendidas,
+            SUM(dp.cantidad * dp.precio_unitario) AS Total_Recaudado,
+            RANK() OVER (ORDER BY SUM(dp.cantidad * dp.precio_unitario) DESC) AS Ranking
+        FROM DETALLE_PEDIDO dp
+        INNER JOIN PRODUCTO p ON dp.id_producto = p.id_producto
+        INNER JOIN PEDIDO ped ON dp.id_pedido = ped.id_pedido
+        INNER JOIN FACTURA f ON ped.id_pedido = f.id_pedido
+        WHERE f.fecha_hora BETWEEN p_fecha_inicio AND p_fecha_fin AND f.estado = 'COBRADA'
+        GROUP BY p.nombre_producto
+        ORDER BY Ranking ASC, p.nombre_producto ASC;
+    ELSEIF p_agrupar_por = 'MESERO' THEN
+        SELECT
+            CONCAT(e.nombre, ' ', e.apellido) AS Mesero,
+            COUNT(DISTINCT p.id_pedido) AS Pedidos_Atendidos,
+            SUM(f.total) AS Total_Vendido
+        FROM FACTURA f
+        INNER JOIN PEDIDO p ON f.id_pedido = p.id_pedido
+        INNER JOIN EMPLEADO e ON p.id_empleado = e.id_empleado
+        WHERE f.fecha_hora BETWEEN p_fecha_inicio AND p_fecha_fin AND f.estado = 'COBRADA'
+        GROUP BY e.id_empleado, e.nombre, e.apellido
+        ORDER BY Total_Vendido DESC;
+    ELSE
+        SELECT
+            mp.nombre_metodo,
+            COUNT(pg.id_pago) AS Transacciones,
+            SUM(pg.monto) AS Total_Recaudado
+        FROM PAGO pg
+        INNER JOIN METODO_PAGO mp ON pg.id_metodo_pago = mp.id_metodo_pago
+        INNER JOIN FACTURA f ON pg.id_factura = f.id_factura
+        WHERE f.fecha_hora BETWEEN p_fecha_inicio AND p_fecha_fin AND f.estado = 'COBRADA'
+        GROUP BY mp.nombre_metodo
+        ORDER BY Total_Recaudado DESC;
+    END IF;
+END$$
 
 
 -- =========================================
--- PROCEDIMIENTO sp_respaldar_bd
+-- PROCEDIMIENTO sp_respaldo_registrar
+-- El archivo lo genera la aplicación con mysqldump (MySQL no tiene BACKUP DATABASE);
+-- este procedimiento deja constancia en el historial.
 -- =========================================
 
-CREATE PROCEDURE sp_respaldar_bd
-    @ruta NVARCHAR(260),
-    @id_empleado INT = NULL,
-    @id_respaldo INT OUTPUT,
-    @archivo NVARCHAR(460) OUTPUT
-AS
+CREATE PROCEDURE sp_respaldo_registrar(
+    IN p_nombre_archivo VARCHAR(200),
+    IN p_ruta_completa VARCHAR(460),
+    IN p_id_empleado INT,
+    IN p_tamano_bytes BIGINT,
+    IN p_hash_sha256 CHAR(64),
+    IN p_verificado TINYINT,
+    IN p_resultado VARCHAR(500),
+    OUT p_id_respaldo INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    DECLARE @bd SYSNAME = DB_NAME()
-    DECLARE @nombre NVARCHAR(200)
-    DECLARE @mensaje VARCHAR(500)
-    DECLARE @codigo_carpeta INT
+    IF NULLIF(TRIM(p_nombre_archivo), '') IS NULL OR NULLIF(TRIM(p_ruta_completa), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50030, MESSAGE_TEXT = 'Debe indicar el archivo del respaldo.';
+    END IF;
 
-    BEGIN TRY
-        IF @ruta IS NULL OR LEN(LTRIM(RTRIM(@ruta))) = 0
-            THROW 50030, 'Debe indicar la carpeta de respaldos.', 1
+    START TRANSACTION;
 
-        SET @ruta = LTRIM(RTRIM(@ruta))
+    INSERT INTO RESPALDO_BD (nombre_archivo, ruta_completa, id_empleado, tamano_bytes, hash_sha256, verificado, resultado)
+    VALUES (TRIM(p_nombre_archivo), TRIM(p_ruta_completa), p_id_empleado, p_tamano_bytes, LOWER(p_hash_sha256),
+            COALESCE(p_verificado, 0), LEFT(p_resultado, 500));
 
-        IF RIGHT(@ruta, 1) NOT IN ('\', '/')
-            SET @ruta = @ruta + N'\'
+    SET p_id_respaldo = LAST_INSERT_ID();
 
-        BEGIN TRY
-            EXEC @codigo_carpeta = master.dbo.xp_create_subdir @ruta
-        END TRY
-        BEGIN CATCH
-            SET @codigo_carpeta = 1
-        END CATCH
-
-        IF @codigo_carpeta <> 0
-            THROW 50032, 'SQL Server no pudo crear ni abrir la carpeta de respaldos. Créela a mano y dé permiso de escritura a la cuenta del servicio de SQL Server.', 1
-
-        SET @nombre = @bd + N'_' + FORMAT(SYSDATETIME(), 'yyyyMMdd_HHmmss_fff') + N'.bak'
-        SET @archivo = @ruta + @nombre
-
-        BACKUP DATABASE @bd
-        TO DISK = @archivo
-        WITH NOINIT, CHECKSUM, STOP_ON_ERROR, NAME = @nombre, DESCRIPTION = N'La Cuchara de Luison - respaldo completo de RestauranteDB'
-
-        RESTORE VERIFYONLY FROM DISK = @archivo WITH CHECKSUM
-
-        INSERT INTO dbo.RESPALDO_BD (nombre_archivo, ruta_completa, id_empleado, verificado, resultado)
-        VALUES (@nombre, @archivo, @id_empleado, 1, 'Respaldo generado y verificado correctamente.')
-
-        SET @id_respaldo = SCOPE_IDENTITY()
-    END TRY
-    BEGIN CATCH
-        SET @mensaje = LEFT(ERROR_MESSAGE(), 500)
-
-        IF @nombre IS NOT NULL
-            INSERT INTO dbo.RESPALDO_BD (nombre_archivo, ruta_completa, id_empleado, verificado, resultado)
-            VALUES (@nombre, @archivo, @id_empleado, 0, @mensaje);
-
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
--- PROCEDIMIENTO sp_verificar_respaldo
+-- PROCEDIMIENTO sp_respaldo_marcar_verificacion
 -- =========================================
 
-CREATE PROCEDURE sp_verificar_respaldo
-    @id_respaldo INT
-AS
+CREATE PROCEDURE sp_respaldo_marcar_verificacion(
+    IN p_id_respaldo INT,
+    IN p_verificado TINYINT,
+    IN p_resultado VARCHAR(500)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    DECLARE @archivo NVARCHAR(460)
-    DECLARE @mensaje VARCHAR(500)
+    IF NOT EXISTS (SELECT 1 FROM RESPALDO_BD WHERE id_respaldo = p_id_respaldo) THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50031, MESSAGE_TEXT = 'El respaldo indicado no existe en el historial.';
+    END IF;
 
-    BEGIN TRY
-        SELECT @archivo = ruta_completa
-        FROM dbo.RESPALDO_BD
-        WHERE id_respaldo = @id_respaldo
+    START TRANSACTION;
 
-        IF @archivo IS NULL
-            THROW 50031, 'El respaldo indicado no existe en el historial.', 1
+    UPDATE RESPALDO_BD
+    SET verificado = COALESCE(p_verificado, 0),
+        resultado = LEFT(p_resultado, 500)
+    WHERE id_respaldo = p_id_respaldo;
 
-        RESTORE VERIFYONLY FROM DISK = @archivo WITH CHECKSUM
-
-        UPDATE dbo.RESPALDO_BD
-        SET verificado = 1,
-            resultado = 'Verificación de integridad correcta.'
-        WHERE id_respaldo = @id_respaldo
-    END TRY
-    BEGIN CATCH
-        SET @mensaje = LEFT(ERROR_MESSAGE(), 500)
-
-        IF @archivo IS NOT NULL
-            UPDATE dbo.RESPALDO_BD
-            SET verificado = 0,
-                resultado = @mensaje
-            WHERE id_respaldo = @id_respaldo;
-
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_sesion_abrir
+-- Una sola sesión por empleado. Las que llevan más de p_minutos_inactividad sin
+-- actividad se descartan (el navegador se cerró sin salir).
 -- =========================================
 
-CREATE PROCEDURE sp_sesion_abrir
-    @id_empleado INT,
-    @token CHAR(64),
-    @direccion_ip VARCHAR(45) = NULL,
-    @navegador VARCHAR(255) = NULL,
-    @minutos_inactividad INT = 5
-AS
+CREATE PROCEDURE sp_sesion_abrir(
+    IN p_id_empleado INT,
+    IN p_token CHAR(64),
+    IN p_direccion_ip VARCHAR(45),
+    IN p_navegador VARCHAR(255),
+    IN p_minutos_inactividad INT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE v_abiertas INT;
 
-    BEGIN TRY
-        IF @id_empleado IS NULL OR NULLIF(LTRIM(RTRIM(@token)), '') IS NULL
-            THROW 50201, 'Faltan los datos de la sesión.', 1
+    DECLARE EXIT HANDLER FOR 1062
+    BEGIN
+        ROLLBACK;
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50200, MESSAGE_TEXT = 'Esta cuenta ya tiene una sesión abierta en otro navegador o equipo.';
+    END;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-        BEGIN TRANSACTION;
+    IF p_id_empleado IS NULL OR NULLIF(TRIM(p_token), '') IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50201, MESSAGE_TEXT = 'Faltan los datos de la sesión.';
+    END IF;
 
-        DELETE FROM dbo.SESION_ACTIVA WITH (HOLDLOCK)
-        WHERE id_empleado = @id_empleado
-          AND ultima_actividad < DATEADD(MINUTE, -@minutos_inactividad, GETDATE())
+    START TRANSACTION;
 
-        IF EXISTS (SELECT 1 FROM dbo.SESION_ACTIVA WITH (UPDLOCK, HOLDLOCK) WHERE id_empleado = @id_empleado)
-            THROW 50200, 'Esta cuenta ya tiene una sesión abierta en otro navegador o equipo.', 1
+    DELETE FROM SESION_ACTIVA
+    WHERE id_empleado = p_id_empleado
+      AND ultima_actividad < NOW() - INTERVAL COALESCE(p_minutos_inactividad, 5) MINUTE;
 
-        INSERT INTO dbo.SESION_ACTIVA (id_empleado, token, direccion_ip, navegador)
-        VALUES (@id_empleado, @token, @direccion_ip, LEFT(@navegador, 255))
+    SELECT COUNT(*) INTO v_abiertas FROM SESION_ACTIVA WHERE id_empleado = p_id_empleado FOR UPDATE;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        IF ERROR_NUMBER() IN (2601, 2627)
-            THROW 50200, 'Esta cuenta ya tiene una sesión abierta en otro navegador o equipo.', 1;
-        THROW
-    END CATCH
-END
-GO
+    IF v_abiertas > 0 THEN
+        SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO = 50200, MESSAGE_TEXT = 'Esta cuenta ya tiene una sesión abierta en otro navegador o equipo.';
+    END IF;
+
+    INSERT INTO SESION_ACTIVA (id_empleado, token, direccion_ip, navegador)
+    VALUES (p_id_empleado, p_token, p_direccion_ip, LEFT(p_navegador, 255));
+
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_sesion_validar
 -- =========================================
 
-CREATE PROCEDURE sp_sesion_validar
-    @id_empleado INT,
-    @token CHAR(64),
-    @vigente BIT OUTPUT
-AS
+CREATE PROCEDURE sp_sesion_validar(
+    IN p_id_empleado INT,
+    IN p_token CHAR(64),
+    OUT p_vigente TINYINT
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        SET @vigente = CASE WHEN EXISTS (
-            SELECT 1 FROM dbo.SESION_ACTIVA WHERE id_empleado = @id_empleado AND token = @token
-        ) THEN 1 ELSE 0 END
+    SET p_vigente = EXISTS (SELECT 1 FROM SESION_ACTIVA WHERE id_empleado = p_id_empleado AND token = p_token);
 
-        IF @vigente = 1
-            UPDATE dbo.SESION_ACTIVA
-            SET ultima_actividad = GETDATE()
-            WHERE id_empleado = @id_empleado
-              AND token = @token
-              AND ultima_actividad < DATEADD(SECOND, -30, GETDATE())
+    IF p_vigente = 1 THEN
+        UPDATE SESION_ACTIVA
+        SET ultima_actividad = NOW()
+        WHERE id_empleado = p_id_empleado
+          AND token = p_token
+          AND ultima_actividad < NOW() - INTERVAL 30 SECOND;
+    END IF;
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
 
 
 -- =========================================
 -- PROCEDIMIENTO sp_sesion_cerrar
+-- p_token NULL cierra cualquier sesión del empleado (lo usa el administrador).
 -- =========================================
 
-CREATE PROCEDURE sp_sesion_cerrar
-    @id_empleado INT,
-    @token CHAR(64) = NULL
-AS
+CREATE PROCEDURE sp_sesion_cerrar(
+    IN p_id_empleado INT,
+    IN p_token CHAR(64)
+)
+MODIFIES SQL DATA
 BEGIN
-    SET NOCOUNT ON
-    SET XACT_ABORT ON
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
 
-    BEGIN TRY
-        BEGIN TRANSACTION;
+    START TRANSACTION;
 
-        DELETE FROM dbo.SESION_ACTIVA
-        WHERE id_empleado = @id_empleado
-          AND (@token IS NULL OR token = @token)
+    DELETE FROM SESION_ACTIVA
+    WHERE id_empleado = p_id_empleado
+      AND (p_token IS NULL OR token = p_token);
 
-        COMMIT TRANSACTION;
-    END TRY
-    BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
-        THROW
-    END CATCH
-END
-GO
+    COMMIT;
+END$$
+
+
+DELIMITER ;
 
 
 -- =========================================
--- ROLES DE SQL SERVER
+-- ROLES DE MYSQL
+-- Los roles son del servidor (no de la base), por eso se crean con IF NOT EXISTS:
+-- así el script se puede ejecutar otra vez sobre una base recreada.
 -- =========================================
 
-CREATE ROLE rol_administrador;
-CREATE ROLE rol_mesero;
-CREATE ROLE rol_cocinero;
-CREATE ROLE rol_cajero;
-GO
+CREATE ROLE IF NOT EXISTS rol_administrador, rol_mesero, rol_cocinero, rol_cajero;
 
 
 -- =========================================
 -- PERMISOS DE CADA ROL
+-- MySQL no tiene DENY: lo que un rol no debe hacer, simplemente no se le concede.
+-- La auditoría solo admite SELECT e INSERT, incluso para el administrador.
+-- RestauranteDB_seguridad (la llave de cifrado) no se concede a ningún rol.
 -- =========================================
 
-GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE ON SCHEMA::dbo TO rol_administrador;
-GRANT BACKUP DATABASE TO rol_administrador;
--- Solo el administrador puede descifrar la cédula de los clientes
-GRANT CONTROL ON CERTIFICATE::cert_datos_personales TO rol_administrador;
-GRANT VIEW DEFINITION ON SYMMETRIC KEY::llave_datos_personales TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.ROL TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.PERMISO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.ROL_PERMISO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.ESTACION TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.CATEGORIA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.METODO_PAGO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.EMPLEADO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.MESERO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.COCINERO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.CAJERO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.MESA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.CLIENTE TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.PRODUCTO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.INSUMO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.RECETA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.PEDIDO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.DETALLE_PEDIDO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.TURNO_CAJA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.FACTURA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.PAGO TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.ALERTA_STOCK TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.RESPALDO_BD TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.SESION_ACTIVA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.TIEMPO_COCINA TO rol_administrador;
+GRANT SELECT, INSERT, UPDATE, DELETE ON RestauranteDB.BITACORA_EVENTO TO rol_administrador;
+GRANT SELECT, INSERT ON RestauranteDB.AUDITORIA_PEDIDO TO rol_administrador;
+GRANT SELECT ON RestauranteDB.vw_menu_activo TO rol_administrador;
+GRANT SELECT ON RestauranteDB.vw_mesas_estado TO rol_administrador;
+GRANT SELECT ON RestauranteDB.vw_cola_cocina TO rol_administrador;
+GRANT SELECT ON RestauranteDB.vw_factura_ticket TO rol_administrador;
+-- Solo el administrador puede leer la cédula descifrada
+GRANT SELECT ON RestauranteDB.vw_cliente TO rol_administrador;
+GRANT SELECT ON RestauranteDB.vw_permisos_empleado TO rol_administrador;
+GRANT EXECUTE, SHOW VIEW, TRIGGER, LOCK TABLES ON RestauranteDB.* TO rol_administrador;
 
-GRANT SELECT ON dbo.MESA TO rol_mesero;
-GRANT SELECT ON dbo.PRODUCTO TO rol_mesero;
-GRANT SELECT ON dbo.CATEGORIA TO rol_mesero;
-GRANT SELECT ON dbo.PEDIDO TO rol_mesero;
-GRANT SELECT ON dbo.DETALLE_PEDIDO TO rol_mesero;
-GRANT SELECT ON dbo.vw_menu_activo TO rol_mesero;
-GRANT SELECT ON dbo.vw_mesas_estado TO rol_mesero;
-GRANT UPDATE (estado) ON dbo.PEDIDO TO rol_mesero;
-GRANT UPDATE (estado_cocina, fecha_actualizacion) ON dbo.DETALLE_PEDIDO TO rol_mesero;
-GRANT EXECUTE ON dbo.sp_registrar_pedido TO rol_mesero;
-GRANT EXECUTE ON dbo.sp_agregar_items_pedido TO rol_mesero;
+GRANT SELECT ON RestauranteDB.MESA TO rol_mesero;
+GRANT SELECT ON RestauranteDB.PRODUCTO TO rol_mesero;
+GRANT SELECT ON RestauranteDB.CATEGORIA TO rol_mesero;
+GRANT SELECT ON RestauranteDB.PEDIDO TO rol_mesero;
+GRANT SELECT ON RestauranteDB.DETALLE_PEDIDO TO rol_mesero;
+GRANT SELECT ON RestauranteDB.vw_menu_activo TO rol_mesero;
+GRANT SELECT ON RestauranteDB.vw_mesas_estado TO rol_mesero;
+GRANT UPDATE (estado) ON RestauranteDB.PEDIDO TO rol_mesero;
+GRANT UPDATE (estado_cocina, fecha_actualizacion) ON RestauranteDB.DETALLE_PEDIDO TO rol_mesero;
+GRANT INSERT ON RestauranteDB.BITACORA_EVENTO TO rol_mesero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_registrar_pedido TO rol_mesero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_agregar_items_pedido TO rol_mesero;
 
-GRANT SELECT ON dbo.PEDIDO TO rol_cocinero;
-GRANT SELECT ON dbo.DETALLE_PEDIDO TO rol_cocinero;
-GRANT SELECT ON dbo.PRODUCTO TO rol_cocinero;
-GRANT SELECT ON dbo.MESA TO rol_cocinero;
-GRANT SELECT ON dbo.vw_cola_cocina TO rol_cocinero;
-GRANT UPDATE (estado) ON dbo.PEDIDO TO rol_cocinero;
-GRANT UPDATE (estado_cocina, fecha_actualizacion) ON dbo.DETALLE_PEDIDO TO rol_cocinero;
+GRANT SELECT ON RestauranteDB.PEDIDO TO rol_cocinero;
+GRANT SELECT ON RestauranteDB.DETALLE_PEDIDO TO rol_cocinero;
+GRANT SELECT ON RestauranteDB.PRODUCTO TO rol_cocinero;
+GRANT SELECT ON RestauranteDB.MESA TO rol_cocinero;
+GRANT SELECT ON RestauranteDB.vw_cola_cocina TO rol_cocinero;
+GRANT UPDATE (estado) ON RestauranteDB.PEDIDO TO rol_cocinero;
+GRANT UPDATE (estado_cocina, fecha_actualizacion) ON RestauranteDB.DETALLE_PEDIDO TO rol_cocinero;
+GRANT INSERT ON RestauranteDB.TIEMPO_COCINA TO rol_cocinero;
+GRANT INSERT ON RestauranteDB.BITACORA_EVENTO TO rol_cocinero;
 
-GRANT SELECT ON dbo.PEDIDO TO rol_cajero;
-GRANT SELECT ON dbo.DETALLE_PEDIDO TO rol_cajero;
-GRANT SELECT ON dbo.PRODUCTO TO rol_cajero;
-GRANT SELECT ON dbo.MESA TO rol_cajero;
-GRANT SELECT ON dbo.METODO_PAGO TO rol_cajero;
-GRANT SELECT ON dbo.FACTURA TO rol_cajero;
-GRANT SELECT ON dbo.PAGO TO rol_cajero;
-GRANT SELECT ON dbo.TURNO_CAJA TO rol_cajero;
-GRANT SELECT ON dbo.CAJERO TO rol_cajero;
-GRANT SELECT (id_cliente, nombre, apellido) ON dbo.CLIENTE TO rol_cajero;
-GRANT SELECT (id_empleado, nombre, apellido) ON dbo.EMPLEADO TO rol_cajero;
-GRANT SELECT ON dbo.vw_mesas_estado TO rol_cajero;
-GRANT SELECT ON dbo.vw_factura_ticket TO rol_cajero;
-GRANT UPDATE (fecha_cierre, monto_final) ON dbo.TURNO_CAJA TO rol_cajero;
-GRANT EXECUTE ON dbo.sp_turno_caja_insertar TO rol_cajero;
-GRANT EXECUTE ON dbo.sp_cobrar_cuenta TO rol_cajero;
-GRANT EXECUTE ON dbo.sp_anular_pedido TO rol_cajero;
+GRANT SELECT ON RestauranteDB.PEDIDO TO rol_cajero;
+GRANT SELECT ON RestauranteDB.DETALLE_PEDIDO TO rol_cajero;
+GRANT SELECT ON RestauranteDB.PRODUCTO TO rol_cajero;
+GRANT SELECT ON RestauranteDB.MESA TO rol_cajero;
+GRANT SELECT ON RestauranteDB.METODO_PAGO TO rol_cajero;
+GRANT SELECT ON RestauranteDB.FACTURA TO rol_cajero;
+GRANT SELECT ON RestauranteDB.PAGO TO rol_cajero;
+GRANT SELECT ON RestauranteDB.TURNO_CAJA TO rol_cajero;
+GRANT SELECT ON RestauranteDB.CAJERO TO rol_cajero;
+GRANT SELECT (id_cliente, nombre, apellido) ON RestauranteDB.CLIENTE TO rol_cajero;
+GRANT SELECT (id_empleado, nombre, apellido) ON RestauranteDB.EMPLEADO TO rol_cajero;
+GRANT SELECT ON RestauranteDB.vw_mesas_estado TO rol_cajero;
+GRANT SELECT ON RestauranteDB.vw_factura_ticket TO rol_cajero;
+GRANT UPDATE (fecha_cierre, monto_final) ON RestauranteDB.TURNO_CAJA TO rol_cajero;
+GRANT INSERT ON RestauranteDB.BITACORA_EVENTO TO rol_cajero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_turno_caja_insertar TO rol_cajero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_cobrar_cuenta TO rol_cajero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_anular_pedido TO rol_cajero;
 
-GRANT SELECT ON dbo.vw_permisos_empleado TO rol_mesero, rol_cocinero, rol_cajero;
-GRANT EXECUTE ON dbo.sp_sesion_validar TO rol_mesero, rol_cocinero, rol_cajero;
-GRANT EXECUTE ON dbo.sp_sesion_cerrar TO rol_mesero, rol_cocinero, rol_cajero;
-
-DENY UPDATE, DELETE ON dbo.AUDITORIA_PEDIDO TO rol_administrador;
-DENY UPDATE, DELETE ON dbo.AUDITORIA_PEDIDO TO rol_mesero;
-DENY UPDATE, DELETE ON dbo.AUDITORIA_PEDIDO TO rol_cocinero;
-DENY UPDATE, DELETE ON dbo.AUDITORIA_PEDIDO TO rol_cajero;
-GO
+GRANT SELECT ON RestauranteDB.vw_permisos_empleado TO rol_mesero, rol_cocinero, rol_cajero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_sesion_validar TO rol_mesero, rol_cocinero, rol_cajero;
+GRANT EXECUTE ON PROCEDURE RestauranteDB.sp_sesion_cerrar TO rol_mesero, rol_cocinero, rol_cajero;
 
 
 -- =========================================
--- USUARIOS DE LA APLICACION
+-- USUARIO DE LA APLICACION
+-- La aplicación puede conectarse con este usuario (DB_USERNAME=restaurante_app en .env).
+-- Tiene los cuatro roles y entra con el de administrador; con DB_IMPERSONAR_ROLES=true,
+-- las pantallas de mesero, cocina y caja cambian a su rol con SET ROLE durante la petición.
+-- CAMBIE LA CONTRASEÑA EN PRODUCCIÓN:
+--   ALTER USER 'restaurante_app'@'localhost' IDENTIFIED BY '...';
 -- =========================================
 
-CREATE USER app_administrador WITHOUT LOGIN;
-CREATE USER app_mesero WITHOUT LOGIN;
-CREATE USER app_cocinero WITHOUT LOGIN;
-CREATE USER app_cajero WITHOUT LOGIN;
-GO
+CREATE USER IF NOT EXISTS 'restaurante_app'@'localhost' IDENTIFIED BY '***SECRETO-ELIMINADO***';
 
+GRANT rol_administrador, rol_mesero, rol_cocinero, rol_cajero TO 'restaurante_app'@'localhost';
 
--- =========================================
--- MIEMBROS DE CADA ROL
--- =========================================
-
-ALTER ROLE rol_administrador ADD MEMBER app_administrador;
-ALTER ROLE rol_mesero ADD MEMBER app_mesero;
-ALTER ROLE rol_cocinero ADD MEMBER app_cocinero;
-ALTER ROLE rol_cajero ADD MEMBER app_cajero;
-GO
-
-
--- =========================================
--- PROCEDIMIENTO sp_restaurar_restaurante (base master)
--- Lleva CREATE OR ALTER porque vive en master y no se borra junto con RestauranteDB
--- =========================================
-
-USE master;
-GO
-
-CREATE OR ALTER PROCEDURE dbo.sp_restaurar_restaurante
-    @base SYSNAME,
-    @archivo NVARCHAR(460)
-AS
-BEGIN
-    SET NOCOUNT ON
-
-    DECLARE @sql NVARCHAR(MAX)
-    DECLARE @bd NVARCHAR(260) = QUOTENAME(@base)
-
-    -- RESTORE no puede ejecutarse dentro de una transacción explícita: el control es TRY/CATCH
-    -- y, si algo falla, la base vuelve a MULTI_USER para no quedar bloqueada.
-    BEGIN TRY
-        IF @base IS NULL OR DB_ID(@base) IS NULL
-            THROW 50040, 'La base de datos que se quiere restaurar no existe en este servidor.', 1
-
-        IF @base IN (N'master', N'model', N'msdb', N'tempdb')
-            THROW 50041, 'No se permite restaurar bases de datos del sistema.', 1
-
-        IF NULLIF(LTRIM(RTRIM(@archivo)), N'') IS NULL
-            THROW 50042, 'Debe indicar el archivo de respaldo.', 1
-
-        RESTORE VERIFYONLY FROM DISK = @archivo WITH CHECKSUM
-
-        SET @sql = N'ALTER DATABASE ' + @bd + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE;'
-        EXEC sys.sp_executesql @sql
-
-        RESTORE DATABASE @base FROM DISK = @archivo WITH REPLACE, CHECKSUM, RECOVERY
-
-        SET @sql = N'ALTER DATABASE ' + @bd + N' SET MULTI_USER;'
-        EXEC sys.sp_executesql @sql
-    END TRY
-    BEGIN CATCH
-        IF DATABASEPROPERTYEX(@base, 'UserAccess') = 'SINGLE_USER'
-        BEGIN
-            BEGIN TRY
-                SET @sql = N'ALTER DATABASE ' + @bd + N' SET MULTI_USER WITH ROLLBACK IMMEDIATE;'
-                EXEC sys.sp_executesql @sql
-            END TRY
-            BEGIN CATCH
-                SET @sql = NULL
-            END CATCH
-        END;
-
-        THROW
-    END CATCH
-END
-GO
-
-USE RestauranteDB;
-GO
-
-PRINT N'Programación lista. Ahora ejecute 3_datos_iniciales.sql.';
-GO
+SET DEFAULT ROLE rol_administrador TO 'restaurante_app'@'localhost';

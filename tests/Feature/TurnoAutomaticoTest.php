@@ -32,7 +32,7 @@ class TurnoAutomaticoTest extends TestCase
 
     private function turnosAbiertos(int $idEmpleado): int
     {
-        return DB::connection('sqlsrv')->table('TURNO_CAJA')->where('id_empleado', $idEmpleado)->whereNull('fecha_cierre')->count();
+        return DB::connection('mysql')->table('TURNO_CAJA')->where('id_empleado', $idEmpleado)->whereNull('fecha_cierre')->count();
     }
 
     private function salir(): void
@@ -63,7 +63,7 @@ class TurnoAutomaticoTest extends TestCase
 
     public function test_si_cerro_su_turno_al_volver_a_entrar_se_abre_uno_nuevo(): void
     {
-        DB::connection('sqlsrv')->table('TURNO_CAJA')->insert([
+        DB::connection('mysql')->table('TURNO_CAJA')->insert([
             'id_empleado' => $this->idCajero, 'monto_inicial' => 0, 'fecha_apertura' => now()->subHours(8),
             'fecha_cierre' => now()->subHour(), 'monto_final' => 1000,
         ]);
@@ -71,7 +71,7 @@ class TurnoAutomaticoTest extends TestCase
         $this->post(route('login.store'), ['correo' => 'cajero@prueba.test', 'contrasena' => 'secreto123']);
 
         $this->assertSame(1, $this->turnosAbiertos($this->idCajero));
-        $this->assertSame(2, DB::connection('sqlsrv')->table('TURNO_CAJA')->where('id_empleado', $this->idCajero)->count());
+        $this->assertSame(2, DB::connection('mysql')->table('TURNO_CAJA')->where('id_empleado', $this->idCajero)->count());
     }
 
     public function test_el_cajero_puede_abrir_su_turno_desde_caja(): void
@@ -87,6 +87,6 @@ class TurnoAutomaticoTest extends TestCase
     {
         $this->post(route('login.store'), ['correo' => 'mesero@prueba.test', 'contrasena' => 'secreto123']);
 
-        $this->assertSame(0, DB::connection('sqlsrv')->table('TURNO_CAJA')->count());
+        $this->assertSame(0, DB::connection('mysql')->table('TURNO_CAJA')->count());
     }
 }

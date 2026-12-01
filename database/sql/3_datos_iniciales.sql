@@ -1,5 +1,14 @@
+-- =========================================================================
+-- La Cuchara de Luisón - RestauranteDB
+-- Script 3 de 3: DATOS INICIALES (catálogos y usuarios de prueba; asigne contraseñas con
+--   php artisan restaurante:contrasena correo@restaurante.cr)
+--
+--   mysql -u root -p < 3_datos_iniciales.sql
+-- =========================================================================
+
 USE RestauranteDB;
-GO
+
+SET NAMES utf8mb4 COLLATE utf8mb4_0900_as_ci;
 
 
 -- =========================================
@@ -12,7 +21,6 @@ VALUES
 ('Mesero'),
 ('Cocinero'),
 ('Cajero');
-GO
 
 
 -- =========================================
@@ -81,7 +89,6 @@ VALUES
 ('cocina.usar', 'Operación', 'Preparar pedidos en cocina'),
 ('caja.usar', 'Operación', 'Cobrar, emitir facturas y cerrar turnos de caja'),
 ('caja.supervisar', 'Operación', 'Cobrar y consultar en nombre de cualquier cajero');
-GO
 
 
 -- =========================================
@@ -100,7 +107,6 @@ SELECT 3, id_permiso FROM PERMISO WHERE clave = 'cocina.usar';
 
 INSERT INTO ROL_PERMISO (id_rol, id_permiso)
 SELECT 4, id_permiso FROM PERMISO WHERE clave = 'caja.usar';
-GO
 
 
 -- =========================================
@@ -112,7 +118,6 @@ VALUES
 ('Cocina caliente'),
 ('Bebidas'),
 ('Repostería');
-GO
 
 
 -- =========================================
@@ -125,7 +130,6 @@ VALUES
 ('Entradas', 'Para compartir'),
 ('Bebidas', 'Naturales y calientes'),
 ('Postres', 'Dulces de la casa');
-GO
 
 
 -- =========================================
@@ -137,7 +141,6 @@ VALUES
 ('Efectivo'),
 ('Tarjeta'),
 ('SINPE Móvil');
-GO
 
 
 -- =========================================
@@ -154,7 +157,6 @@ VALUES
 (6, 4, 'Terraza', 'DISPONIBLE'),
 (7, 4, 'Terraza', 'DISPONIBLE'),
 (8, 8, 'Terraza', 'DISPONIBLE');
-GO
 
 
 -- =========================================
@@ -173,7 +175,6 @@ VALUES
 ('Leche', 'L', 12.00, 3.00, 900.00),
 ('Fruta natural', 'kg', 8.00, 2.00, 1500.00),
 ('Azúcar', 'kg', 10.00, 2.00, 800.00);
-GO
 
 
 -- =========================================
@@ -190,7 +191,6 @@ VALUES
 ('Refresco natural', 'Fruta de temporada', 1500.00, 3, 2, 1, 'img/productos/predeterminadas/refresco-natural.svg'),
 ('Café chorreado', 'Café de la casa', 1200.00, 3, 2, 1, 'img/productos/predeterminadas/cafe-chorreado.svg'),
 ('Tres leches', 'Queque tres leches', 2500.00, 4, 3, 1, 'img/productos/predeterminadas/tres-leches.svg');
-GO
 
 
 -- =========================================
@@ -207,7 +207,6 @@ VALUES
 (6, 9, 0.20), (6, 10, 0.03),
 (7, 7, 0.02), (7, 10, 0.01),
 (8, 8, 0.15), (8, 6, 1.00), (8, 10, 0.05);
-GO
 
 
 -- =========================================
@@ -220,7 +219,6 @@ VALUES
 ('Mesero', 'Prueba', 'mesero@restaurante.cr', '$2y$12$8dZziRsu0nf02qrdnPihOeQBzK0G4JKFE6ZZpcX5oEsH.Z6r7zKjW', 2, 1),
 ('Cocinero', 'Prueba', 'cocina@restaurante.cr', '$2y$12$8dZziRsu0nf02qrdnPihOeQBzK0G4JKFE6ZZpcX5oEsH.Z6r7zKjW', 3, 1),
 ('Cajero', 'Prueba', 'cajero@restaurante.cr', '$2y$12$8dZziRsu0nf02qrdnPihOeQBzK0G4JKFE6ZZpcX5oEsH.Z6r7zKjW', 4, 1);
-GO
 
 INSERT INTO MESERO (id_empleado, zona_asignada)
 VALUES (2, 'Salón');
@@ -230,4 +228,3 @@ VALUES (3, 1, 'General');
 
 INSERT INTO CAJERO (id_empleado, codigo_caja)
 VALUES (4, 'CAJA-01');
-GO

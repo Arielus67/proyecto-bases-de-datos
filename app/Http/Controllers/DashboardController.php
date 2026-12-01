@@ -69,7 +69,7 @@ class DashboardController extends Controller
     {
         $desde = today()->subDays($dias - 1);
 
-        // Una sola consulta agrupada por fecha (CAST funciona en MySQL, SQL Server y PostgreSQL)
+        // Una sola consulta agrupada por fecha (CAST funciona en MySQL y en SQLite)
         $totalesPorFecha = Factura::where('estado', 'COBRADA')
             ->whereDate('fecha_hora', '>=', $desde)
             ->select(DB::raw('CAST(fecha_hora AS DATE) as fecha'), DB::raw('SUM(total) as total'))

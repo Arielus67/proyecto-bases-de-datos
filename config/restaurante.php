@@ -5,7 +5,14 @@ return [
     'impersonar_roles_sql' => (bool) env('DB_IMPERSONAR_ROLES', false),
 
     'respaldos' => [
-        'ruta' => env('DB_BACKUP_PATH'),
+        // Carpeta donde la aplicación guarda los respaldos .sql (mysqldump)
+        'ruta' => env('DB_BACKUP_PATH', storage_path('app/respaldos')),
+        // Carpeta con mysqldump.exe y mysql.exe; vacía = se buscan en el PATH
+        'mysql_bin' => env('MYSQL_BIN_PATH', ''),
+        // Cuenta administradora para mysqldump / mysql (restaurar recrea procedimientos y triggers
+        // con DEFINER, algo que restaurante_app no puede hacer). Vacía = la misma cuenta de la aplicación.
+        'usuario' => env('DB_BACKUP_USERNAME'),
+        'contrasena' => env('DB_BACKUP_PASSWORD'),
     ],
 
     'intervalo_actualizacion_ms' => 5000,

@@ -67,7 +67,7 @@ class Empleado extends Authenticatable
 
     public function permisos(): array
     {
-        return $this->permisosCargados ??= DB::connection('sqlsrv')
+        return $this->permisosCargados ??= DB::connection()
             ->table('vw_permisos_empleado')
             ->where('id_empleado', $this->id_empleado)
             ->pluck('clave')
