@@ -33,6 +33,7 @@
                     @yield('contenido')
 
                     <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Volver a iniciar sesión</a>
+                    <x-marca-sistema class="acceso__firma" />
                 </div>
             </section>
 

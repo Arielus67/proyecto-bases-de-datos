@@ -45,7 +45,15 @@ class AuthController extends Controller
             'activo' => 1,
         ];
 
-        if (! Auth::attempt($credenciales)) {
+        try {
+            $valido = Auth::attempt($credenciales);
+        } catch (\RuntimeException $e) {
+            // Hash dañado o de otro algoritmo: se trata como credenciales incorrectas, sin error 500
+            Log::warning('Inicio de sesión con un hash de contraseña no válido', ['correo' => $datos['correo'], 'error' => $e->getMessage()]);
+            $valido = false;
+        }
+
+        if (! $valido) {
             RateLimiter::hit($llave, 60);
 
             throw ValidationException::withMessages([

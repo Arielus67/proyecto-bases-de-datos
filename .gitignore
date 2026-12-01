@@ -20,3 +20,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Logos subidos desde Control → Empresa (datos de cada instalación)
+/public/img/empresa/

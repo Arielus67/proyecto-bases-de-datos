@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Empresa;
 use App\Support\ImagenSegura;
 use App\Support\Sp;
+use App\Support\Ubicaciones;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
@@ -24,8 +25,6 @@ class EmpresaController extends Controller
         'DIMEX' => 'DIMEX',
         'NITE' => 'NITE',
     ];
-
-    public const PROVINCIAS = ['San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón'];
 
     public function edit()
     {
@@ -50,7 +49,8 @@ class EmpresaController extends Controller
             'telefono' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+() -]+$/'],
             'correo' => ['nullable', 'email', 'max:100'],
             'sitio_web' => ['nullable', 'url:http,https', 'max:150'],
-            'provincia' => ['nullable', Rule::in(self::PROVINCIAS)],
+            'pais' => ['required', Rule::in(array_keys(Ubicaciones::paises()))],
+            'provincia' => ['nullable', 'string', 'max:50'],
             'canton' => ['nullable', 'string', 'max:50'],
             'distrito' => ['nullable', 'string', 'max:50'],
             'direccion' => ['nullable', 'string', 'max:255'],
@@ -68,6 +68,13 @@ class EmpresaController extends Controller
             'telefono.regex' => 'El teléfono solo puede tener números, espacios, +, paréntesis y guiones.',
             'logo.max' => 'El logo no puede pesar más de 1 MB.',
         ]);
+
+        // En los países con división cargada (Costa Rica), provincia, cantón y distrito deben existir y coincidir
+        if ($campo = Ubicaciones::validar($datos['pais'], $datos['provincia'] ?? null, $datos['canton'] ?? null, $datos['distrito'] ?? null)) {
+            $nivel = mb_strtolower(Ubicaciones::niveles($datos['pais'])[array_search($campo, ['provincia', 'canton', 'distrito'], true)]);
+
+            return back()->withInput()->withErrors([$campo => "Seleccione un {$nivel} válido de la lista."]);
+        }
 
         $logoAnterior = Empresa::datos()->logo ?? null;
         $logo = $logoAnterior;

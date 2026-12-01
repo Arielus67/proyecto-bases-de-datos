@@ -16,6 +16,13 @@ Todos los recursos de terceros se sirven desde el propio servidor (`public/vendo
 | Fotos de productos subidas desde el panel (`public/img/productos/*.jpg`, `*.webp`) | — | **Desconocida** | **Sin verificar** | — | **Revisar**: las cargaron usuarios. Cada restaurante debe usar fotos propias. No incluya estas fotos en una instalación para otro cliente |
 | Logo de la empresa subido en **Control → Empresa** (`public/img/empresa/`) | — | Del cliente | — | El cliente declara tener derecho a usarlo | — |
 
+## Datos de ubicaciones (`resources/data/ubicaciones`)
+
+| Archivo | Origen | Licencia |
+|---|---|---|
+| `paises.json` | [umpirsky/country-list](https://github.com/umpirsky/country-list), nombres en español | MIT (Copyright © Saša Stamenković) |
+| `CR.json` | División territorial administrativa de Costa Rica (datos públicos), obtenida de ubicaciones.paginasweb.cr y corregida a mano | Datos oficiales de uso público |
+
 ## Dependencias de PHP
 
 Las dependencias de Composer (Laravel y sus paquetes) son MIT o compatibles. Para revisarlas:

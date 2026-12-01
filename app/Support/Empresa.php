@@ -74,7 +74,8 @@ final class Empresa
     public static function direccionTexto(): ?string
     {
         $datos = self::datos();
-        $partes = array_filter([$datos->direccion ?? null, $datos->distrito ?? null, $datos->canton ?? null, $datos->provincia ?? null], 'filled');
+        $pais = ($datos->pais ?? 'CR') !== 'CR' ? Ubicaciones::nombrePais($datos->pais) : null;
+        $partes = array_filter([$datos->direccion ?? null, $datos->distrito ?? null, $datos->canton ?? null, $datos->provincia ?? null, $pais], 'filled');
 
         return $partes ? implode(', ', $partes) : null;
     }
@@ -87,7 +88,8 @@ final class Empresa
             return null;
         }
 
-        return $fila ? (array) $fila : null;
+        // Columnas agregadas por actualizaciones posteriores (p. ej. país) toman su valor por defecto
+        return $fila ? array_merge(self::porDefecto(), (array) $fila) : null;
     }
 
     private static function porDefecto(): array
@@ -101,6 +103,7 @@ final class Empresa
             'telefono' => null,
             'correo' => null,
             'sitio_web' => null,
+            'pais' => 'CR',
             'provincia' => null,
             'canton' => null,
             'distrito' => null,

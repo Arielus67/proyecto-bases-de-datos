@@ -46,7 +46,7 @@
     <p>El restaurante procurará que el sistema esté disponible durante el horario de operación y mantiene respaldos periódicos de la información. Puede haber interrupciones por mantenimiento, restauración de respaldos, fallas de equipo, de red o de suministro eléctrico. Durante una interrupción, el personal debe seguir el procedimiento manual que indique la administración y registrar luego las operaciones en el sistema.</p>
 
     <h2>8. Propiedad intelectual</h2>
-    <p>El software, su diseño y su documentación están protegidos por la Ley de Derechos de Autor y Derechos Conexos (Ley N.º 6683) y se usan bajo licencia. La información registrada (menú, ventas, inventario, clientes) pertenece al restaurante. No está permitido copiar, modificar, descompilar ni redistribuir el software fuera de lo que permita su licencia.</p>
+    <p>El software{{ config('restaurante.marca.nombre') ? ' (' . config('restaurante.marca.nombre') . ')' : '' }}, su diseño y su documentación están protegidos por la Ley de Derechos de Autor y Derechos Conexos (Ley N.º 6683) y se usan bajo licencia. La información registrada (menú, ventas, inventario, clientes) pertenece al restaurante. No está permitido copiar, modificar, descompilar ni redistribuir el software fuera de lo que permita su licencia.</p>
 
     <h2>9. Limitación de responsabilidad</h2>
     <p>El sistema es una herramienta de apoyo a la operación. El restaurante es responsable de verificar los cierres de caja, los inventarios y la información que presente a terceros. La persona usuaria responde por los daños que cause por el uso indebido de su cuenta, de acuerdo con la legislación laboral y civil aplicable.</p>

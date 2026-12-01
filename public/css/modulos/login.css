@@ -720,3 +720,19 @@
         margin-bottom: 24px;
     }
 }
+
+/* Firma del software bajo el texto legal */
+.acceso__firma {
+    display: block;
+    align-self: center;
+    margin-top: 10px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-align: center;
+    color: var(--tinta-tenue);
+}
+
+.acceso__firma .marca-sistema__nombre {
+    font-weight: 600;
+    color: var(--tinta-suave);
+}

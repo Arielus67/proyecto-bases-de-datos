@@ -2,6 +2,12 @@
 
 return [
 
+    // Marca del software (quien lo desarrolla), distinta del nombre del restaurante que lo usa
+    'marca' => [
+        'nombre' => env('SISTEMA_MARCA', 'Arqenta System'),
+        'url' => env('SISTEMA_MARCA_URL'),
+    ],
+
     'impersonar_roles_sql' => (bool) env('DB_IMPERSONAR_ROLES', false),
 
     // Genera todos los enlaces con https:// (servidor detrás de un proxy con TLS)

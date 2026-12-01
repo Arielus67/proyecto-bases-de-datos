@@ -8,6 +8,7 @@ use App\Support\CifradoArchivo;
 use App\Support\Empresa;
 use App\Support\Formato;
 use App\Support\Restauracion;
+use App\Support\Ubicaciones;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -180,6 +181,106 @@ class CorreccionesAuditoriaTest extends TestCase
         }
 
         $this->assertSame([], glob(public_path('**/*.sql')) ?: []);
+    }
+
+    public function test_un_hash_danado_no_provoca_error_500_al_iniciar_sesion(): void
+    {
+        $id = $this->crearEmpleado('Cajero', 'cajero@prueba.test');
+        Empleado::whereKey($id)->update(['contrasena_hash' => 'hash-que-no-es-bcrypt']);
+
+        $this->post(route('login.store'), ['correo' => 'cajero@prueba.test', 'contrasena' => 'Cualquiera2026'])
+            ->assertRedirect()
+            ->assertSessionHasErrors('correo');
+
+        $this->assertGuest();
+    }
+
+    public function test_la_asignacion_de_permisos_agrupa_por_seccion_y_marca_los_sensibles(): void
+    {
+        $html = $this->iniciarSesionComo($this->crearEmpleado('Administrador', 'admin@prueba.test'))
+            ->get(route('admin.roles.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-buscar', $html);
+        $this->assertStringContainsString('data-marcar-todo', $html);
+        $this->assertStringContainsString('permisos__seccion-titulo">Ventas y caja', $html);
+        $this->assertMatchesRegularExpression('/permiso--sensible[^>]*title="facturas\.anular"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/permiso--sensible[^>]*title="facturas\.ver"/', $html);
+    }
+
+    public function test_el_menu_lateral_conserva_su_posicion_entre_paginas(): void
+    {
+        $html = $this->iniciarSesionComo($this->crearEmpleado('Administrador', 'admin@prueba.test'))
+            ->get(route('admin.dashboard'))->assertOk()->getContent();
+
+        $this->assertStringContainsString("sessionStorage.getItem(clave)", $html);
+        $this->assertStringContainsString("'menu-lateral-posicion'", $html);
+    }
+
+    public function test_la_marca_del_sistema_firma_las_pantallas_y_se_puede_ocultar(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSee('Hecho con')->assertSee('Arqenta System');
+
+        $html = $this->iniciarSesionComo($this->crearEmpleado('Administrador', 'admin@prueba.test'))
+            ->get(route('admin.dashboard'))->assertOk()->getContent();
+        $this->assertStringContainsString('Arqenta System', $html);
+        $this->assertStringNotContainsString('lateral__pie', $html);
+
+        config(['restaurante.marca.nombre' => '']);
+        $this->get(route('legal.terminos'))->assertOk()->assertDontSee('Hecho con');
+    }
+
+    public function test_la_api_de_ubicaciones_entrega_la_cascada_de_costa_rica(): void
+    {
+        $this->getJson(route('api.ubicaciones.paises'))->assertUnauthorized();
+
+        $this->iniciarSesionComo($this->crearEmpleado('Mesero', 'mesero@prueba.test'));
+        $this->getJson(route('api.ubicaciones.paises'))->assertForbidden();
+
+        $this->iniciarSesionComo($this->crearEmpleado('Administrador', 'admin@prueba.test'));
+
+        $paises = $this->getJson(route('api.ubicaciones.paises'))->assertOk()->json('paises');
+        $this->assertGreaterThan(200, count($paises));
+        $this->assertContains(['codigo' => 'CR', 'nombre' => 'Costa Rica', 'division' => true], $paises);
+
+        $this->getJson(route('api.ubicaciones.provincias', 'CR'))->assertOk()
+            ->assertJsonPath('niveles', ['Provincia', 'Cantón', 'Distrito'])
+            ->assertJsonCount(7, 'provincias')
+            ->assertJsonPath('provincias.0', ['codigo' => '1', 'nombre' => 'San José']);
+
+        $this->getJson(route('api.ubicaciones.cantones', ['CR', '1']))->assertOk()
+            ->assertJsonCount(20, 'cantones')
+            ->assertJsonPath('cantones.1', ['codigo' => '102', 'nombre' => 'Escazú']);
+
+        $this->getJson(route('api.ubicaciones.distritos', ['CR', '1', '102']))->assertOk()
+            ->assertJsonPath('distritos.0.nombre', 'Escazú');
+
+        // Un país sin división cargada responde sin provincias (el formulario usa texto libre)
+        $this->getJson(route('api.ubicaciones.provincias', 'MX'))->assertOk()->assertJsonPath('division', false)->assertJsonCount(0, 'provincias');
+        $this->getJson(route('api.ubicaciones.provincias', 'ZZ'))->assertNotFound();
+        $this->getJson(route('api.ubicaciones.cantones', ['CR', '99']))->assertNotFound();
+    }
+
+    public function test_la_ubicacion_debe_ser_coherente_entre_niveles(): void
+    {
+        $this->assertNull(Ubicaciones::validar('CR', 'San José', 'Escazú', 'San Rafael'));
+        $this->assertNull(Ubicaciones::validar('CR', null, null, null));
+        $this->assertSame('canton', Ubicaciones::validar('CR', 'Cartago', 'Escazú', null));
+        $this->assertSame('distrito', Ubicaciones::validar('CR', 'San José', 'Escazú', 'Carmen'));
+        $this->assertSame('provincia', Ubicaciones::validar('CR', 'Texas', null, null));
+        $this->assertSame('provincia', Ubicaciones::validar('CR', null, 'Escazú', null));
+        $this->assertNull(Ubicaciones::validar('MX', 'Jalisco', 'Guadalajara', 'Centro'));
+
+        // Todos los cantones y distritos de Costa Rica están completos
+        $cantones = 0;
+        $distritos = 0;
+        foreach (Ubicaciones::provincias('CR') as $p) {
+            foreach (Ubicaciones::cantones('CR', $p['codigo']) as $c) {
+                $cantones++;
+                $distritos += count(Ubicaciones::distritos('CR', $p['codigo'], $c['codigo']));
+            }
+        }
+        $this->assertSame(84, $cantones);
+        $this->assertGreaterThanOrEqual(490, $distritos);
     }
 
     public function test_el_script_de_instalacion_no_trae_contrasenas_fijas(): void

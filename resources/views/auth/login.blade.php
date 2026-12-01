@@ -93,6 +93,7 @@
                     Al iniciar sesión aceptas los <a href="{{ route('legal.terminos') }}">Términos de uso</a> y la <a href="{{ route('legal.privacidad') }}">Política de privacidad</a> de {{ config('app.name') }}.
                     Por seguridad, tras 5 intentos fallidos el acceso se bloquea un minuto.
                 </p>
+                <x-marca-sistema class="acceso__firma" />
             </section>
 
             <aside class="acceso__foto" aria-label="Platillo de la casa">

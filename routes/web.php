@@ -26,6 +26,7 @@ use App\Http\Controllers\ReporteVentasController;
 use App\Http\Controllers\RespaldoController;
 use App\Http\Controllers\RolController;
 use App\Http\Controllers\TurnoCajaController;
+use App\Http\Controllers\UbicacionController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -47,6 +48,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/sesion/latido', fn () => response()->noContent())->name('sesion.latido');
     Route::get('/', [AuthController::class, 'inicio'])->name('inicio');
+
+    // API interna de ubicaciones (listas en cascada país → provincia → cantón → distrito)
+    Route::prefix('api/ubicaciones')->name('api.ubicaciones.')->middleware(['can:empresa.configurar', 'throttle:120,1'])->group(function () {
+        Route::get('paises', [UbicacionController::class, 'paises'])->name('paises');
+        Route::get('{pais}/provincias', [UbicacionController::class, 'provincias'])->where('pais', '[A-Za-z]{2}')->name('provincias');
+        Route::get('{pais}/provincias/{provincia}/cantones', [UbicacionController::class, 'cantones'])->where('pais', '[A-Za-z]{2}')->name('cantones');
+        Route::get('{pais}/provincias/{provincia}/cantones/{canton}/distritos', [UbicacionController::class, 'distritos'])->where('pais', '[A-Za-z]{2}')->name('distritos');
+    });
 });
 
 Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {

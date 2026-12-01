@@ -4,7 +4,18 @@
 
 @php
     $tipos = \App\Http\Controllers\EmpresaController::TIPOS_IDENTIFICACION;
-    $provincias = array_combine(\App\Http\Controllers\EmpresaController::PROVINCIAS, \App\Http\Controllers\EmpresaController::PROVINCIAS);
+    $U = \App\Support\Ubicaciones::class;
+    $pais = old('pais', $datos->pais ?? 'CR');
+    $conDivision = $U::tieneDivision($pais);
+    $niveles = $U::niveles($pais);
+    $valor = fn ($campo) => (string) old($campo, $datos->{$campo} ?? '');
+    $codigoDe = fn (array $lista, string $nombre) => collect($lista)->first(fn ($i) => mb_strtolower($i['nombre']) === mb_strtolower($nombre))['codigo'] ?? null;
+    // Opciones ya cargadas para los valores guardados (la página funciona aunque falle el JavaScript)
+    $listaProvincias = $conDivision ? $U::provincias($pais) : [];
+    $codProvincia = $conDivision && $valor('provincia') !== '' ? $codigoDe($listaProvincias, $valor('provincia')) : null;
+    $listaCantones = $codProvincia ? $U::cantones($pais, $codProvincia) : [];
+    $codCanton = $codProvincia && $valor('canton') !== '' ? $codigoDe($listaCantones, $valor('canton')) : null;
+    $listaDistritos = $codCanton ? $U::distritos($pais, $codProvincia, $codCanton) : [];
     $logoUrl = \App\Support\Empresa::logoUrl();
 @endphp
 
@@ -58,9 +69,7 @@
         <x-admin.input name="telefono" label="Teléfono" :value="$datos->telefono" maxlength="30" />
         <x-admin.input name="correo" label="Correo" type="email" :value="$datos->correo" maxlength="100" />
         <x-admin.input name="sitio_web" label="Sitio web" type="url" :value="$datos->sitio_web" maxlength="150" placeholder="https://" />
-        <x-admin.select name="provincia" label="Provincia" :options="$provincias" :value="$datos->provincia" placeholder="Sin indicar" />
-        <x-admin.input name="canton" label="Cantón" :value="$datos->canton" maxlength="50" />
-        <x-admin.input name="distrito" label="Distrito" :value="$datos->distrito" maxlength="50" />
+        @include('admin.empresa.partials.ubicacion')
         <div class="empresa-ancho">
             <x-admin.input name="direccion" label="Dirección (otras señas)" :value="$datos->direccion" maxlength="255" />
         </div>
@@ -81,7 +90,12 @@
     </x-admin.form>
 @endsection
 
+@push('scripts')
+    <script src="{{ asset('js/modulos/ubicacion.js') }}?v={{ @filemtime(public_path('js/modulos/ubicacion.js')) }}"></script>
+@endpush
+
 @push('css')
+    <link rel="stylesheet" href="{{ asset('css/modulos/ubicacion.css') }}?v={{ @filemtime(public_path('css/modulos/ubicacion.css')) }}">
     <style>
         .empresa-seccion { grid-column: 1 / -1; margin-top: .5rem; padding-top: .75rem; border-top: 1px solid #ececec; font-size: 1rem; font-weight: 600; color: var(--color-bosque, #1f3d2b); }
         .empresa-seccion:first-child { margin-top: 0; padding-top: 0; border-top: 0; }

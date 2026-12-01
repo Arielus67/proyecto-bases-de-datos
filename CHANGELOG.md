@@ -14,6 +14,9 @@
 - Páginas de error propias (403, 404, 419, 429, 500, 503).
 - `restaurante:historial`: un año de ventas ficticias y coherentes para pruebas de volumen.
 - Términos y condiciones completos (cuentas, uso, supervisión, comprobantes, propiedad intelectual, ley aplicable); siguen pendientes de revisión legal.
+- País de la empresa y ubicación en cascada (país → provincia → cantón → distrito) con API interna `/api/ubicaciones` y datos locales (actualización 002).
+- Marca del software «Arqenta System» (`SISTEMA_MARCA`) como firma en login, panel, páginas legales, errores, correo y ticket.
+- Pantalla de permisos rediseñada (secciones, tarjetas por módulo, búsqueda, permisos sensibles) y menú lateral que conserva su posición.
 - Fase `montos` en el kit de MySQL y flujo de CI en GitHub Actions.
 
 ### Seguridad

@@ -126,6 +126,7 @@
 
                     <p class="ticket__aviso">Este documento no es un comprobante electrónico de Hacienda.</p>
                     @if ($empresa->mensaje_ticket)<p class="ticket__gracias">{{ $empresa->mensaje_ticket }}</p>@endif
+                    @if (config('restaurante.marca.nombre'))<p class="ticket__aviso">Sistema: {{ config('restaurante.marca.nombre') }}</p>@endif
                 </article>
             </div>
         </section>

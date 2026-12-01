@@ -1,59 +1,422 @@
-.permisos-rol {
+/* Asignación de permisos a un rol: secciones con tarjetas por módulo */
+
+.permisos {
     grid-column: 1 / -1;
+    display: grid;
+    gap: var(--esp-6);
 }
 
-.permisos-rol__cabecera {
+.permisos__encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--esp-3) var(--esp-6);
+}
+
+.permisos__titulo {
+    margin: 0;
+    font-size: var(--texto-md);
+    font-weight: 600;
+    color: var(--texto);
+}
+
+.permisos__obligatorio {
+    color: var(--peligro-600);
+}
+
+.permisos__ayuda {
+    margin: var(--esp-1) 0 0;
+    max-width: 62ch;
+    font-size: var(--texto-sm);
+    color: var(--texto-suave);
+}
+
+.permisos__leyenda {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--esp-2);
+    margin: 0;
+    font-size: var(--texto-xs);
+    color: var(--texto-suave);
+}
+
+.permisos__error {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    margin: 0;
+    padding: var(--esp-3) var(--esp-4);
+    border: 1px solid var(--peligro-200);
+    border-radius: var(--radio);
+    background: var(--peligro-50);
+    color: var(--peligro-700);
+    font-size: var(--texto-sm);
+}
+
+/* Barra de resumen, búsqueda y «todos»: queda fija al desplazarse */
+.permisos__barra {
+    position: sticky;
+    top: calc(var(--alto-barra, 64px) + var(--esp-2));
+    z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--esp-3) var(--esp-5);
+    padding: var(--esp-3) var(--esp-4);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-lg);
+    background: color-mix(in srgb, var(--superficie) 92%, transparent);
+    backdrop-filter: blur(8px);
+    box-shadow: var(--sombra-sm);
 }
 
-.permisos-rol__lista {
-    border: 1px solid var(--borde, #e5e5e5);
-    border-radius: var(--radio-md, 10px);
+.permisos__resumen {
+    display: grid;
+    gap: 6px;
+    min-width: 170px;
+}
+
+.permisos__resumen p {
+    margin: 0;
+    font-size: var(--texto-sm);
+    color: var(--texto-suave);
+}
+
+.permisos__resumen strong {
+    font-family: var(--fuente-mono);
+    font-size: var(--texto-base);
+    color: var(--texto);
+}
+
+.permisos__progreso {
+    display: block;
+    height: 6px;
+    border-radius: var(--radio-total);
+    background: var(--superficie-hundida);
     overflow: hidden;
 }
 
-.permisos-rol__modulo {
-    display: grid;
-    grid-template-columns: minmax(160px, 220px) 1fr;
-    gap: 10px 16px;
-    margin: 0;
-    padding: 12px 16px;
-    border: 0;
+.permisos__progreso span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primario);
+    transition: width var(--duracion) var(--curva);
 }
 
-.permisos-rol__modulo + .permisos-rol__modulo {
-    border-top: 1px solid var(--borde-suave, #efefef);
+.permisos__buscar {
+    position: relative;
+    flex: 1 1 240px;
+    max-width: 420px;
 }
 
-.permisos-rol__opciones {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 22px;
+.permisos__buscar i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--texto-tenue);
+    pointer-events: none;
 }
 
-.permisos-rol__casilla {
+.permisos__buscar input {
+    width: 100%;
+    height: 40px;
+    padding: 0 var(--esp-3) 0 36px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    font: inherit;
+    font-size: var(--texto-sm);
+    color: var(--texto);
+}
+
+.permisos__buscar input:focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 1px;
+    border-color: var(--primario);
+}
+
+.permisos__todos {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.875rem;
+    gap: var(--esp-2);
+    margin-left: auto;
+    font-size: var(--texto-sm);
+    font-weight: 600;
+    color: var(--texto-medio);
+    cursor: pointer;
+    user-select: none;
+}
+
+.permisos__vacio {
+    margin: 0;
+    padding: var(--esp-8);
+    border: 1px dashed var(--borde);
+    border-radius: var(--radio-lg);
+    text-align: center;
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+}
+
+/* Secciones */
+.permisos__seccion {
+    display: grid;
+    gap: var(--esp-3);
+}
+
+.permisos__seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    margin: 0;
+    font-size: var(--texto-2xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--texto-suave);
+}
+
+.permisos__seccion-titulo::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--borde-suave);
+}
+
+.permisos__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: var(--esp-4);
+    align-items: start;
+}
+
+/* Tarjeta de un módulo */
+.modulo-permisos {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-lg);
+    background: var(--superficie);
+    transition: border-color var(--duracion-rapida) var(--curva), box-shadow var(--duracion-rapida) var(--curva);
+}
+
+.modulo-permisos--activo {
+    border-color: var(--marca-200);
+    box-shadow: 0 0 0 1px var(--marca-100);
+}
+
+.modulo-permisos__cabecera {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    padding: var(--esp-3) var(--esp-4);
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+.modulo-permisos__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radio);
+    background: var(--superficie-suave);
+    color: var(--texto-suave);
+    font-size: 18px;
+    transition: background var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+}
+
+.modulo-permisos--activo .modulo-permisos__icono {
+    background: var(--primario-suave);
+    color: var(--primario);
+}
+
+.modulo-permisos__nombre {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--texto-sm);
+    font-weight: 600;
+    color: var(--texto);
+}
+
+.modulo-permisos__conteo {
+    font-family: var(--fuente-mono);
+    font-size: var(--texto-xs);
+    color: var(--texto-tenue);
+}
+
+.modulo-permisos__todo {
+    position: relative;
+    display: inline-flex;
     cursor: pointer;
 }
 
-.permisos-rol__casilla--modulo {
-    font-weight: 600;
+.modulo-permisos__lista {
+    display: grid;
+    gap: 2px;
+    padding: var(--esp-2);
 }
 
-.permisos-rol__casilla--suave {
-    color: var(--texto-tenue, #8a8a8a);
+/* Interruptor (para «todo el módulo» y «todos los permisos») */
+.interruptor {
+    position: relative;
+    flex: none;
+    width: 36px;
+    height: 20px;
+    border-radius: var(--radio-total);
+    background: var(--tinta-200);
+    transition: background var(--duracion-rapida) var(--curva);
+}
+
+.interruptor::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--sombra-xs);
+    transition: transform var(--duracion-rapida) var(--curva);
+}
+
+.modulo-permisos__todo input,
+.permisos__todos input,
+.permiso__entrada {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+input:checked + .interruptor {
+    background: var(--primario);
+}
+
+input:checked + .interruptor::after {
+    transform: translateX(16px);
+}
+
+input:indeterminate + .interruptor {
+    background: var(--marca-300);
+}
+
+input:indeterminate + .interruptor::after {
+    transform: translateX(8px);
+}
+
+input:focus-visible + .interruptor {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+}
+
+/* Un permiso */
+.permiso {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    min-height: 40px;
+    padding: var(--esp-2) var(--esp-3);
+    border-radius: var(--radio);
+    font-size: var(--texto-sm);
+    color: var(--texto-medio);
+    cursor: pointer;
+    transition: background var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+}
+
+.permiso:hover {
+    background: var(--superficie-suave);
+}
+
+.permiso__marca {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--tinta-300);
+    border-radius: 6px;
+    background: var(--superficie);
+    color: transparent;
+    font-size: 14px;
+    transition: background var(--duracion-rapida) var(--curva), border-color var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+}
+
+.permiso__entrada:checked + .permiso__marca {
+    border-color: var(--primario);
+    background: var(--primario);
+    color: var(--sobre-primario, #fff);
+}
+
+.permiso__entrada:focus-visible + .permiso__marca {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+}
+
+.permiso:has(.permiso__entrada:checked) {
+    color: var(--texto);
+}
+
+.permiso__texto {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.permiso__etiqueta {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: var(--radio-total);
+    background: var(--aviso-50);
+    color: var(--aviso-700);
+    font-size: var(--texto-2xs);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.permiso--sensible .permiso__entrada:checked + .permiso__marca {
+    border-color: var(--aviso-600);
+    background: var(--aviso-600);
+}
+
+.permiso[hidden],
+.modulo-permisos[hidden],
+.permisos__seccion[hidden] {
+    display: none;
 }
 
 @media (max-width: 640px) {
-    .permisos-rol__modulo {
+    .permisos__barra {
+        top: calc(var(--alto-barra, 56px) + var(--esp-1));
+        padding: var(--esp-3);
+    }
+
+    .permisos__todos {
+        margin-left: 0;
+    }
+
+    .permisos__buscar {
+        flex-basis: 100%;
+        max-width: none;
+        order: 3;
+    }
+
+    .permisos__grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .permisos *,
+    .permisos *::after {
+        transition: none !important;
     }
 }

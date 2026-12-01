@@ -277,7 +277,7 @@ body.DEFAULT_THEME {
         padding: 0 var(--esp-5);
     }
 
-    .lateral.lateral :is(.marca-texto, .lateral__texto, .lateral__pie) {
+    .lateral.lateral :is(.marca-texto, .lateral__texto) {
         position: static;
         width: auto;
         height: auto;
@@ -354,4 +354,42 @@ body.DEFAULT_THEME {
     object-fit: contain;
     background: #fff;
     padding: 3px;
+}
+
+/* Pie del panel: restaurante a la izquierda, firma del software a la derecha */
+.pie-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-2) var(--esp-4);
+    padding: var(--esp-5) var(--esp-6);
+    border-top: 1px solid var(--borde-suave);
+    font-size: var(--texto-sm);
+    color: var(--texto-suave);
+}
+
+.marca-sistema {
+    font-size: var(--texto-xs);
+    color: var(--texto-tenue);
+    letter-spacing: 0.01em;
+}
+
+.marca-sistema__nombre {
+    font-weight: 600;
+    color: var(--texto-suave);
+    text-decoration: none;
+}
+
+a.marca-sistema__nombre:hover {
+    color: var(--primario);
+    text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+    .pie-panel {
+        justify-content: center;
+        text-align: center;
+        padding: var(--esp-4);
+    }
 }

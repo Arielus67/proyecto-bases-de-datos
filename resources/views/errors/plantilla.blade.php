@@ -23,6 +23,7 @@
         <h1>@yield('titulo')</h1>
         <p>@yield('mensaje')</p>
         <a href="{{ url('/') }}">Volver al inicio</a>
+        @if (config('restaurante.marca.nombre'))<p style="margin-top:2rem;font-size:.75rem;color:#9ca3af;">{{ config('restaurante.marca.nombre') }}</p>@endif
     </main>
 </body>
 </html>

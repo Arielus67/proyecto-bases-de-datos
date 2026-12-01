@@ -1,0 +1,52 @@
+/* Ubicación en cascada: país → provincia → cantón → distrito */
+
+.ubicacion {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.ubicacion .hidden {
+    display: none;
+}
+
+.ubicacion select:disabled {
+    background: #f6f6f3;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+.ubicacion__campo--cargando select {
+    background-image: linear-gradient(90deg, #f6f6f3 0%, #ecebe5 50%, #f6f6f3 100%);
+    background-size: 200% 100%;
+    animation: ubicacion-carga 1s linear infinite;
+}
+
+@keyframes ubicacion-carga {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+.ubicacion__estado {
+    grid-column: 1 / -1;
+    margin: -0.5rem 0 0;
+    min-height: 1rem;
+    font-size: 0.75rem;
+    color: #6b7280;
+}
+
+.ubicacion__estado:empty {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+    .ubicacion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .ubicacion { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ubicacion__campo--cargando select { animation: none; }
+}

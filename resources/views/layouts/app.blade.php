@@ -87,8 +87,9 @@
                 {{-- ------------------------------------------------
                      PIE DE PÁGINA (FOOTER)
                      ------------------------------------------------ --}}
-                <footer class="p-5 px-6 text-sm text-gray-500 border-t border-gray-100">
-                    © {{ date('Y') }} {{ config('app.name') }}
+                <footer class="pie-panel">
+                    <span>© {{ date('Y') }} {{ config('app.name') }}</span>
+                    <x-marca-sistema />
                 </footer>
 
             </div>
