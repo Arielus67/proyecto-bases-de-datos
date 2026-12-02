@@ -42,6 +42,20 @@ Puede volver a ejecutarse sin perder datos. Para instalar versiones nuevas: `sud
 
 Las secciones siguientes describen la instalación manual (por ejemplo, en Windows Server).
 
+## 0b. En una PC con Windows publicada con un túnel de Cloudflare (sin servidor pagado)
+
+El sistema corre en una PC del restaurante y Cloudflare le da una dirección pública con HTTPS sin abrir puertos del router.
+
+1. **Cloudflare** (gratis): agregue su dominio y cambie los *nameservers* donde lo compró. En **Zero Trust → Networks → Tunnels** cree un túnel *Cloudflared*, instale el conector en la PC con el comando que muestra para Windows (queda como servicio) y agregue un **Public hostname**, por ejemplo `caja.sudominio.com` → **HTTP** `localhost:80`.
+2. **Servidor web** (PowerShell **como administrador**, en la carpeta del proyecto):
+   ```
+   powershell -ExecutionPolicy Bypass -File deploy\windows\servidor-restaurante.ps1
+   ```
+   Instala el servicio **RestauranteWeb** (el Apache de XAMPP con su propia configuración, solo en `localhost:80`, sin tocar el `httpd.conf` de XAMPP) y la tarea **Restaurante - PHP**, que mantiene 6 procesos de PHP 8.6 atendiendo en paralelo. Detenga antes el Apache del panel de XAMPP si usa el puerto 80. Para quitarlo: `-Quitar`.
+3. **`.env`** de producción: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://caja.sudominio.com`, `TRUSTED_PROXIES=127.0.0.1,::1`, `SESSION_SECURE_COOKIE=true`, `ONVO_SIMULAR=false`, `LOG_LEVEL=warning`. Luego `php artisan config:cache`, `php artisan route:cache` y `php artisan view:cache`.
+4. **Tareas programadas**: `deploy\windows\programar-tareas.ps1` (respaldos, Hacienda, ONVO).
+5. La PC debe quedar **encendida** y sin suspenderse (Configuración → Sistema → Energía → «Nunca»). Configure una copia de los respaldos **fuera de la PC**.
+
 ## 1. Requisitos
 
 | Componente | Versión | Notas |
