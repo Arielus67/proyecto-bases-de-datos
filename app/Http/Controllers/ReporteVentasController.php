@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Support\Sp;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Reporte de ventas: delega en el procedimiento sp_reporte_ventas (la lógica de agrupación vive en MySQL).

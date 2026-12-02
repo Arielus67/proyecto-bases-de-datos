@@ -9,7 +9,8 @@
     var caja = document.querySelector('[data-cliente-caja]');
     if (!caja) return;
 
-    var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+    // La caja usa la plantilla operativa, sin <meta name="csrf-token">: el token viene en el componente
+    var csrf = caja.dataset.csrf || (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
     var id = document.getElementById('cobro-cliente');
     var $ = function (sel) { return caja.querySelector(sel); };
     var texto = $('[data-texto]');

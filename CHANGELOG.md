@@ -15,6 +15,7 @@
 - **Clientes en la caja**: al cobrar se busca el cliente por nombre (sin importar tildes) o por cédula, en lugar de elegirlo de una lista con todos. «Registrar cliente nuevo» consulta la cédula en el padrón del Registro Civil (GoMeta, con Hacienda de respaldo) y llena nombre y apellidos; el cajero agrega el correo, el consentimiento de privacidad y lo guarda sin salir del cobro. Si la cédula ya estaba registrada, se elige ese cliente. El cajero solo ve los últimos 4 dígitos de la cédula y el correo parcial. Actualización 007 (`sp_cliente_buscar` y permisos del cajero). Variable opcional `PADRON_GOMETA_LLAVE`.
 
 ### Corregido
+- Caja: guardar un cliente nuevo fallaba en el navegador (error 419) porque la plantilla operativa no tiene `<meta name="csrf-token">`; el componente lleva ahora su propio token. Las pruebas automáticas no lo detectaban porque Laravel no verifica CSRF al probar; se encontró en la prueba en Edge.
 - Factura electrónica: las cédulas jurídicas que empiezan con 2 (Gobierno Central) o 4 (instituciones autónomas) se declaraban como NITE; ahora van como jurídicas.
 - **Los meseros no podían registrar comandas** (ni los cajeros cobrar): al restaurar un respaldo, MySQL vuelve a crear los procedimientos y borra sus permisos `EXECUTE`, que `mysqldump` no guarda. `RespaldoMysql::restaurar` ahora los vuelve a otorgar (`otorgarPermisosRutinas`), tomándolos de los scripts del proyecto.
 

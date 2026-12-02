@@ -83,7 +83,8 @@
                     <div class="cliente-caja" data-cliente-caja
                         data-buscar="{{ route('caja.clientes.buscar') }}"
                         data-padron="{{ route('caja.clientes.padron', '__CEDULA__') }}"
-                        data-crear="{{ route('caja.clientes.store') }}">
+                        data-crear="{{ route('caja.clientes.store') }}"
+                        data-csrf="{{ csrf_token() }}">
                         <input type="hidden" id="cobro-cliente" value="">
                         <label class="cobro-label" for="cliente-buscar">Cliente (opcional, para factura electrónica)</label>
 

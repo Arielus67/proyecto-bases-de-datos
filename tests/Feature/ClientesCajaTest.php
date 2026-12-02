@@ -41,6 +41,9 @@ class ClientesCajaTest extends TestCase
             ->assertOk()
             ->assertSee('data-cliente-caja', false)
             ->assertSee('id="cobro-cliente"', false)
+            // La plantilla operativa no tiene <meta name="csrf-token">: el componente lleva el token
+            // (las pruebas no verifican CSRF, así que sin esto el alta fallaría solo en el navegador)
+            ->assertSee('data-csrf="' . csrf_token() . '"', false)
             ->assertDontSee('Ana Mora');
     }
 
