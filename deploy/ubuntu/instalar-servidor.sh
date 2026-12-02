@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Instalador del sistema de restaurante en un servidor Ubuntu Server 26.04 LTS
+# Instalador del sistema de restaurante en un servidor Ubuntu Server 26.04 o 24.04 LTS
 #
 # Deja el servidor listo y asegurado de punta a punta:
 #   PHP (8.6 si está disponible, si no 8.5) + PHP-FPM, MySQL 8.4 solo en
@@ -64,8 +64,8 @@ done
 [[ "$DOMINIO" =~ ^[A-Za-z0-9.-]+$ ]] || falla "El dominio no es válido: $DOMINIO"
 [[ "$CORREO" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || falla "El correo no es válido: $CORREO"
 . /etc/os-release
-if [ "${ID:-}" != "ubuntu" ] || [ "${VERSION_ID:-}" != "26.04" ]; then
-    aviso "Probado para Ubuntu 26.04 LTS; este servidor es ${PRETTY_NAME:-desconocido}."
+if [ "${ID:-}" != "ubuntu" ] || { [ "${VERSION_ID:-}" != "26.04" ] && [ "${VERSION_ID:-}" != "24.04" ]; }; then
+    aviso "Hecho para Ubuntu 26.04 o 24.04 LTS; este servidor es ${PRETTY_NAME:-desconocido}."
     read -r -p "¿Continuar de todos modos? [s/N] " r; [[ "$r" =~ ^[sS]$ ]] || exit 1
 fi
 
@@ -95,7 +95,7 @@ export DEBIAN_FRONTEND=noninteractive
 paso "Actualizando el sistema e instalando paquetes base"
 apt-get update -q
 apt-get -y -q upgrade
-apt-get -y -q install ca-certificates curl git unzip software-properties-common ufw fail2ban \
+apt-get -y -q install ca-certificates curl gnupg git unzip software-properties-common ufw fail2ban \
     unattended-upgrades nginx certbot python3-certbot-nginx
 
 # ----------------------------------------------------------------------------- PHP
@@ -141,6 +141,19 @@ fi
 
 # ----------------------------------------------------------------------------- MySQL
 paso "Instalando y asegurando MySQL"
+# Ubuntu 24.04 trae MySQL 8.0 (sin soporte desde abril de 2026): si el sistema no ofrece 8.4,
+# se usa el repositorio oficial de MySQL (8.4 LTS), verificado con su llave de firma.
+CANDIDATA="$(apt-cache policy mysql-server | awk '/Candidate:/{print $2}')"
+if ! command -v mysqld >/dev/null 2>&1 && ! dpkg --compare-versions "${CANDIDATA%%-*}" ge 8.4 2>/dev/null; then
+    aviso "Este Ubuntu ofrece MySQL ${CANDIDATA:-ninguno}; se instala MySQL 8.4 LTS desde repo.mysql.com."
+    curl -fsSL https://repo.mysql.com/RPM-GPG-KEY-mysql-2023 | gpg --dearmor --yes -o /usr/share/keyrings/mysql.gpg
+    echo "deb [signed-by=/usr/share/keyrings/mysql.gpg] http://repo.mysql.com/apt/ubuntu ${VERSION_CODENAME} mysql-8.4-lts" \
+        > /etc/apt/sources.list.d/mysql.list
+    apt-get update -q
+fi
+# Sin contraseña para root: queda con auth_socket (solo «sudo mysql» desde este servidor)
+echo "mysql-community-server mysql-community-server/root-pass password" | debconf-set-selections
+echo "mysql-community-server mysql-community-server/re-root-pass password" | debconf-set-selections
 apt-get -y -q install mysql-server mysql-client
 VERSION_MYSQL="$(mysql --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
 dpkg --compare-versions "$VERSION_MYSQL" ge 8.4 || falla "Se necesita MySQL 8.4 o superior; hay $VERSION_MYSQL."
