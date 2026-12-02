@@ -39,7 +39,7 @@
         <div class="contenedor pie__fila">
             <p>© {{ now()->year }} {{ $marca }}</p>
             <nav aria-label="Legal">
-                <a href="{{ route('legal.terminos') }}">Términos y condiciones</a>
+                <a href="{{ route('legal.contratacion') }}">Condiciones de contratación</a>
                 <a href="{{ route('legal.privacidad') }}">Privacidad</a>
             </nav>
         </div>

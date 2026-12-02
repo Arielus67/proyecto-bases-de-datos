@@ -20,6 +20,22 @@ class LegalController extends Controller
         return view('legal.terminos', $this->datos());
     }
 
+    /** Condiciones de venta de los planes (página comercial): las fija quien vende el sistema, no el restaurante. */
+    public function contratacion()
+    {
+        $marca = config('restaurante.marca');
+
+        return view('legal.contratacion', [
+            'marca' => $marca['nombre'] ?: 'Arqenta System',
+            'vendedor' => $marca['razon_social'] ?: ($marca['nombre'] ?: 'Arqenta System'),
+            'cedula' => $marca['cedula'],
+            'correo' => $marca['correo'],
+            'whatsapp' => $marca['whatsapp'],
+            'iva' => (float) config('planes.iva_porcentaje', 13),
+            'moneda' => config('planes.moneda', 'USD'),
+        ]);
+    }
+
     private function datos(): array
     {
         $e = Empresa::datos();

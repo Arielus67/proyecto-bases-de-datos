@@ -373,7 +373,7 @@
                 <p>© {{ now()->year }} {{ $marca }}@if ($correoVentas) · <a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a>@endif</p>
             </div>
             <nav aria-label="Legal">
-                <a href="{{ route('legal.terminos') }}">Términos y condiciones</a>
+                <a href="{{ route('legal.contratacion') }}">Condiciones de contratación</a>
                 <a href="{{ route('legal.privacidad') }}">Privacidad</a>
                 <a href="{{ route('login') }}">Ingresar</a>
             </nav>

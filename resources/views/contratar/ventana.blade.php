@@ -144,7 +144,7 @@
         <div class="campo campo--casilla">
             <input id="{{ $titulo }}-acepto" name="acepto" type="checkbox" value="1" required @checked(old('acepto'))
                 @if ($error('acepto')) aria-invalid="true" aria-describedby="{{ $titulo }}-acepto-error" @endif>
-            <label for="{{ $titulo }}-acepto">Acepto los <a href="{{ route('legal.terminos') }}" target="_blank" rel="noopener">términos y condiciones<span class="solo-lectores"> (se abre en otra pestaña)</span></a> y la <a href="{{ route('legal.privacidad') }}" target="_blank" rel="noopener">política de privacidad<span class="solo-lectores"> (se abre en otra pestaña)</span></a>.</label>
+            <label for="{{ $titulo }}-acepto">Acepto las <a href="{{ route('legal.contratacion') }}" target="_blank" rel="noopener">condiciones de contratación<span class="solo-lectores"> (se abre en otra pestaña)</span></a> y la <a href="{{ route('legal.privacidad') }}" target="_blank" rel="noopener">política de privacidad<span class="solo-lectores"> (se abre en otra pestaña)</span></a>.</label>
             <p class="campo__error" id="{{ $titulo }}-acepto-error" @if (! $error('acepto')) hidden @endif>{{ $error('acepto') }}</p>
         </div>
 

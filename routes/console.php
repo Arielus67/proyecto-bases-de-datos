@@ -22,3 +22,8 @@ Schedule::command('restaurante:depurar')
 Schedule::command('fe:procesar')
     ->everyMinute()
     ->withoutOverlapping(10);
+
+// Pagos con tarjeta (ONVO): confirma las contrataciones pagadas cuyo aviso no llegó
+Schedule::command('onvo:conciliar')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);

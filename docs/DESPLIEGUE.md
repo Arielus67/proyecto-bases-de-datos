@@ -109,6 +109,26 @@ Comprobar: `php artisan schedule:list`.
 
 Con la factura electrónica activa, `fe:procesar` (cada minuto) envía a Hacienda los comprobantes, consulta su respuesta y, al aceptarse, se los envía por correo al cliente (configure `MAIL_*`; con `MAIL_MAILER=log` el correo solo queda en el registro). Si `schedule:run` no corre, los tiquetes se emiten y firman pero **no llegan a Hacienda**.
 
+## 5b. Cobrar los planes con tarjeta (ONVO Pay)
+
+La página comercial (`/`) vende los planes y cobra con ONVO. Para cobrar de verdad:
+
+1. **Active la cuenta de ONVO**: en [dashboard.onvopay.com](https://dashboard.onvopay.com) complete el registro del comercio (datos de la empresa y cuenta bancaria donde ONVO deposita). Hasta que ONVO la apruebe solo hay llaves de prueba.
+2. **Llaves en vivo**: en ONVO cambie a *modo en vivo* → **Desarrolladores → Llaves de API** y copie al `.env` del servidor:
+   ```
+   ONVO_SECRET_KEY=onvo_live_secret_key_…
+   ONVO_PUBLIC_KEY=onvo_live_publishable_key_…
+   ONVO_SIMULAR=false
+   ```
+   Las dos llaves tienen que ser del mismo modo; si se mezclan una de prueba y una en vivo, el sistema no ofrece el pago.
+3. **Webhook** (también en modo en vivo): **Desarrolladores → Webhooks → Agregar webhook**, URL `https://SU-DOMINIO/contratar/webhook/onvo`, eventos `payment_intent.succeeded`, `payment_intent.failed` y `payment_intent.canceled`. Copie el secreto `whsec_…` en `ONVO_WEBHOOK_SECRET`.
+4. **Quién vende**: `SISTEMA_MARCA_RAZON_SOCIAL`, `SISTEMA_MARCA_CEDULA` y `SISTEMA_MARCA_CORREO` (recibe el aviso de cada venta). Aparecen en `/condiciones-de-contratacion`; revise ese texto con un abogado (`resources/views/legal/contratacion.blade.php`).
+5. **Correo real** (`MAIL_*`): el cliente recibe el comprobante del pago por correo.
+6. `php artisan config:cache` y luego **`php artisan onvo:verificar`**: revisa llaves, modo, webhook, HTTPS, correo y que ONVO acepte la llave. Debe terminar en «Listo para cobrar de verdad».
+7. Haga una compra real con una tarjeta propia (el plan más barato), confirme que llega el comprobante y devuélvala desde el panel de ONVO.
+
+Si el cliente cierra el navegador después de pagar y el webhook no llega, `onvo:conciliar` (cada 5 minutos, con `schedule:run`) consulta el cobro en ONVO y confirma la contratación. Los planes **no se renuevan solos**: cada periodo es un pago aparte que el cliente hace desde «Mi plan».
+
 ## 6. Primer día
 
 1. Entre como administrador: el sistema le pedirá activar la **verificación en dos pasos** (escanee el QR con Google/Microsoft Authenticator y guarde los 8 códigos de respaldo impresos o en un gestor de contraseñas).
@@ -143,6 +163,7 @@ php artisan up
 - [ ] `DB_IMPERSONAR_ROLES=true`
 - [ ] MySQL escucha solo en `127.0.0.1` (o en la red interna)
 - [ ] `schedule:run` corre cada minuto y hay un respaldo de hoy en la copia externa
+- [ ] Si se venden planes: `php artisan onvo:verificar` termina en «Listo para cobrar de verdad»
 - [ ] Llave de cifrado exportada (`php artisan restaurante:respaldar --llave`) y guardada aparte
 - [ ] Cuentas de prueba desactivadas
 - [ ] `APP_KEY` guardada aparte: si cambia, hay que volver a cargar la llave .p12 y la contraseña del ATV (están cifradas con ella)

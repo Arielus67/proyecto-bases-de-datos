@@ -50,7 +50,7 @@
                             <p style="margin:0 0 4px;"><strong style="color:#0f3b3a;">Orden:</strong> {{ $c->numero_orden }}</p>
                             @if ($c->autorizacion)<p style="margin:0 0 4px;"><strong style="color:#0f3b3a;">Autorización:</strong> {{ $c->autorizacion }}</p>@endif
                             <p style="margin:0 0 4px;"><strong style="color:#0f3b3a;">Fecha de pago:</strong> {{ ($c->fecha_pago ?? now())->format('d/m/Y H:i') }}</p>
-                            <p style="margin:0 0 4px;"><strong style="color:#0f3b3a;">{{ $anual ? 'Cubre hasta' : 'Próximo cobro' }}:</strong> {{ $vence->format('d/m/Y') }}</p>
+                            <p style="margin:0 0 4px;"><strong style="color:#0f3b3a;">Cubre hasta:</strong> {{ $vence->format('d/m/Y') }}</p>
                             @if (! empty($plan['total_usuarios']))
                                 <p style="margin:0;"><strong style="color:#0f3b3a;">Cuentas incluidas:</strong> {{ $plan['total_usuarios'] + $c->usuarios_extra }}</p>
                             @endif

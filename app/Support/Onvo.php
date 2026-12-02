@@ -24,10 +24,32 @@ class Onvo
 {
     public const SDK = 'https://sdk.onvopay.com/sdk.js';
 
+    /**
+     * Las dos llaves existen y son del mismo modo: una secreta de pruebas con una pública en vivo
+     * (o al revés) crearía cobros que el formulario no puede pagar.
+     */
     public static function configurado(): bool
     {
-        return str_starts_with((string) config('services.onvo.secret_key'), 'onvo_')
-            && str_starts_with((string) config('services.onvo.public_key'), 'onvo_');
+        $modo = self::modoDe((string) config('services.onvo.secret_key'), 'secret');
+
+        return $modo !== null && $modo === self::modoDe((string) config('services.onvo.public_key'), 'publishable');
+    }
+
+    /** «live» (cobra de verdad), «test» (tarjetas de prueba) o null si las llaves faltan o no coinciden. */
+    public static function modo(): ?string
+    {
+        return self::configurado() ? self::modoDe((string) config('services.onvo.secret_key'), 'secret') : null;
+    }
+
+    public static function enVivo(): bool
+    {
+        return self::modo() === 'live';
+    }
+
+    /** Modo de una llave según su prefijo (onvo_live_secret_key_…, onvo_test_publishable_key_…). */
+    public static function modoDe(string $llave, string $tipo): ?string
+    {
+        return preg_match('/^onvo_(live|test)_' . $tipo . '_key_\S+$/', $llave, $m) ? $m[1] : null;
     }
 
     public static function llavePublica(): string
@@ -58,13 +80,15 @@ class Onvo
     }
 
     /** Crea el cobro y devuelve su id. */
-    public static function crearIntento(float $total, string $moneda, string $descripcion): string
+    public static function crearIntento(float $total, string $moneda, string $descripcion, array $metadatos = []): string
     {
-        $respuesta = self::cliente()->post('payment-intents', [
+        $respuesta = self::cliente()->post('payment-intents', array_filter([
             'amount' => self::centavos($total),
             'currency' => $moneda,
             'description' => $descripcion,
-        ]);
+            // ONVO lo devuelve en los webhooks: así el aviso dice directamente qué orden revisar
+            'metadata' => $metadatos ?: null,
+        ], fn ($v) => $v !== null));
 
         $id = $respuesta->json('id');
         if (! $respuesta->successful() || ! is_string($id) || $id === '') {
@@ -149,6 +173,27 @@ class Onvo
         }
 
         return false;
+    }
+
+    /**
+     * Comprueba que ONVO acepta la llave secreta: consulta un cobro que no existe y espera
+     * «no encontrado» (401 o 403 = llave rechazada). Devuelve [ok, detalle].
+     *
+     * @return array{0: bool, 1: string}
+     */
+    public static function probarLlave(): array
+    {
+        try {
+            $respuesta = self::cliente()->get('payment-intents/verificacion_' . bin2hex(random_bytes(4)));
+        } catch (\Throwable $e) {
+            return [false, 'Sin conexión con ONVO: ' . $e->getMessage()];
+        }
+
+        return match (true) {
+            in_array($respuesta->status(), [401, 403], true) => [false, 'ONVO rechazó la llave secreta (' . $respuesta->status() . ').'],
+            $respuesta->status() >= 500 => [false, 'ONVO respondió con un error (' . $respuesta->status() . '); intente más tarde.'],
+            default => [true, 'ONVO aceptó la llave secreta.'],
+        };
     }
 
     private static function cliente(): PendingRequest

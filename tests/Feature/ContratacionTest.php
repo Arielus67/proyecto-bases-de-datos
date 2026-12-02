@@ -162,7 +162,8 @@ class ContratacionTest extends TestCase
             && $peticion->hasHeader('Authorization', 'Bearer onvo_test_secret_key_prueba')
             && $peticion['amount'] === $this->totalEnCentavos()
             && $peticion['currency'] === 'USD'
-            && str_contains($peticion['description'], $contratacion->numero_orden));
+            && str_contains($peticion['description'], $contratacion->numero_orden)
+            && $peticion['metadata'] === ['orden' => $contratacion->numero_orden]);
 
         $pagina = $this->get(route('contratar.pagar', $contratacion->numero_orden))->assertOk()
             ->assertSee('https://sdk.onvopay.com/sdk.js', false)
@@ -462,5 +463,87 @@ class ContratacionTest extends TestCase
             ->post(route('mi-plan.olvidar'))
             ->assertRedirect(route('inicio'))
             ->assertCookieExpired(ContratacionController::COOKIE_CLIENTE);
+    }
+
+    public function test_llaves_de_modos_distintos_no_habilitan_el_pago(): void
+    {
+        config(['services.onvo.secret_key' => 'onvo_live_secret_key_prueba', 'services.onvo.public_key' => 'onvo_test_publishable_key_prueba']);
+
+        $this->assertFalse(\App\Support\Onvo::configurado());
+        $this->assertFalse(\App\Support\Onvo::disponible());
+        $this->post('/contratar', $this->datos())->assertSessionHas('pago_error');
+        $this->assertSame(0, Contratacion::count());
+
+        config(['services.onvo.public_key' => 'onvo_live_publishable_key_prueba']);
+        $this->assertTrue(\App\Support\Onvo::enVivo());
+    }
+
+    public function test_en_vivo_no_se_muestra_el_aviso_de_modo_de_prueba(): void
+    {
+        config(['services.onvo.secret_key' => 'onvo_live_secret_key_prueba', 'services.onvo.public_key' => 'onvo_live_publishable_key_prueba']);
+        $this->fingirOnvo();
+
+        $this->post('/contratar', $this->datos());
+        $this->get(route('contratar.pagar', Contratacion::sole()->numero_orden))->assertOk()
+            ->assertSee('data-llave="onvo_live_publishable_key_prueba"', false)
+            ->assertDontSee('Modo de prueba de ONVO')
+            ->assertDontSee('4242 4242');
+    }
+
+    public function test_la_conciliacion_confirma_un_pago_cuyo_aviso_no_llego(): void
+    {
+        $this->configurarOnvo();
+        $this->fingirOnvo($this->cobrado($this->totalEnCentavos()));
+        Mail::fake();
+
+        $this->post('/contratar', $this->datos());
+        $reciente = Contratacion::sole();
+
+        // Recién creada: se le da tiempo al cliente para terminar
+        $this->artisan('onvo:conciliar')->assertSuccessful();
+        $this->assertSame(Contratacion::PENDIENTE, $reciente->refresh()->estado);
+
+        Contratacion::whereKey($reciente->getKey())->update(['fecha_creacion' => now()->subMinutes(10)]);
+        $this->artisan('onvo:conciliar')->expectsOutputToContain($reciente->numero_orden . ': PAGADA')->assertSuccessful();
+        $this->assertSame(Contratacion::PAGADA, $reciente->refresh()->estado);
+    }
+
+    public function test_verificar_avisa_lo_que_falta_para_cobrar(): void
+    {
+        // Http::fake acumula reglas: un interruptor decide si ONVO acepta la llave
+        $llaveValida = true;
+        Http::fake(function () use (&$llaveValida) {
+            return $llaveValida
+                ? Http::response(['message' => 'not found'], 404)
+                : Http::response(['message' => 'Unauthorized'], 401);
+        });
+
+        config(['services.onvo.secret_key' => 'onvo_live_secret_key_prueba', 'services.onvo.public_key' => 'onvo_test_publishable_key_prueba']);
+        $this->artisan('onvo:verificar')->expectsOutputToContain('Una llave es de pruebas y la otra en vivo')->assertFailed();
+
+        config([
+            'services.onvo.public_key' => 'onvo_live_publishable_key_prueba', 'services.onvo.webhook_secret' => 'whsec_prueba',
+            'app.debug' => false, 'app.url' => 'https://restaurante.example', 'mail.default' => 'smtp',
+        ]);
+        $this->artisan('onvo:verificar')
+            ->expectsOutputToContain('ONVO aceptó la llave secreta')
+            ->expectsOutputToContain('Listo para cobrar de verdad')
+            ->assertSuccessful();
+
+        $llaveValida = false;
+        $this->artisan('onvo:verificar')->expectsOutputToContain('ONVO rechazó la llave secreta')->assertFailed();
+    }
+
+    public function test_las_condiciones_de_contratacion_dicen_quien_vende_y_que_no_hay_cobro_automatico(): void
+    {
+        config(['restaurante.marca.razon_social' => 'Arqenta Sociedad Anónima', 'restaurante.marca.cedula' => '3-101-000000']);
+
+        $this->get(route('legal.contratacion'))->assertOk()
+            ->assertSee('Arqenta Sociedad Anónima')
+            ->assertSee('3-101-000000')
+            ->assertSee('No hay cobros automáticos')
+            ->assertSee('ocho días hábiles');
+
+        $this->get('/contratar')->assertOk()->assertSee(route('legal.contratacion'), false);
     }
 }

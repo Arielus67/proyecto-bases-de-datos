@@ -87,7 +87,7 @@ class PermisosTest extends TestCase
     {
         $publicas = ['login', 'login.store', 'logout', 'sesion.latido', 'inicio', 'up', 'storage.local', 'storage.local.upload',
             // Recuperación de contraseña (firmada y con límite) y documentos legales
-            'contrasena.solicitar', 'contrasena.enviar', 'contrasena.restablecer', 'contrasena.guardar', 'legal.privacidad', 'legal.terminos',
+            'contrasena.solicitar', 'contrasena.enviar', 'contrasena.restablecer', 'contrasena.guardar', 'legal.privacidad', 'legal.terminos', 'legal.contratacion',
             // Contratación pública de planes desde la página comercial (pago con ONVO)
             'contratar.formulario', 'contratar.crear', 'contratar.retorno', 'contratar.resultado', 'contratar.simulador', 'contratar.webhook', 'contratar.pagar', 'mi-plan', 'mi-plan.acceso', 'mi-plan.olvidar',
             // Aplicación instalable (PWA)

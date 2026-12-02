@@ -95,7 +95,7 @@ class ContratacionController extends Controller
             'acepto' => ['accepted'],
         ], [
             'telefono.regex' => 'Escriba un teléfono de al menos 8 dígitos.',
-            'acepto.accepted' => 'Para pagar debe aceptar los términos y condiciones.',
+            'acepto.accepted' => 'Para pagar debe aceptar las condiciones de contratación.',
         ], [
             'nombre_restaurante' => 'nombre del restaurante',
             'nombre_contacto' => 'nombre',
@@ -191,6 +191,7 @@ class ContratacionController extends Controller
             (float) $contratacion->total,
             $contratacion->moneda,
             self::datosVentana()['marca'] . ": plan {$plan} ({$contratacion->periodo}){$extras}, IVA incluido. Orden {$contratacion->numero_orden}",
+            ['orden' => $contratacion->numero_orden],
         );
 
         $contratacion->update(['sesion_pasarela' => $intento]);
@@ -273,6 +274,17 @@ class ContratacionController extends Controller
             'contratacion' => $contratacion,
             'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
         ]);
+    }
+
+    /**
+     * Revisa en ONVO una contratación que quedó pendiente (el cliente cerró el navegador y el
+     * webhook no llegó). La usa la tarea onvo:conciliar.
+     */
+    public function conciliar(Contratacion $contratacion): void
+    {
+        if ($contratacion->estado === Contratacion::PENDIENTE && $contratacion->sesion_pasarela && Onvo::configurado()) {
+            $this->confirmar($contratacion, request());
+        }
     }
 
     private function confirmar(Contratacion $contratacion, Request $request): void

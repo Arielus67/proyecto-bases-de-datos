@@ -17,7 +17,7 @@
 
         @yield('contenido')
 
-        <a class="legal__volver" href="{{ route('login') }}">← Volver</a>
+        <a class="legal__volver" href="@yield('volver', route('login'))">← Volver</a>
         <p><x-marca-sistema /></p>
     </main>
 </body>

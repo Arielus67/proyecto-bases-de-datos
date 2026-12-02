@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Http\Controllers\ContratacionController;
+use App\Models\Contratacion;
+use App\Support\Onvo;
+use Illuminate\Console\Command;
+use Throwable;
+
+/**
+ * Red de seguridad de los pagos con tarjeta: si el cliente cerró el navegador después de pagar y el
+ * webhook de ONVO no llegó, la contratación quedaría PENDIENTE. Cada 5 minutos se consultan en ONVO
+ * las pendientes de las últimas 48 horas (con unos minutos de margen para que el cliente termine).
+ */
+class ConciliarPagosOnvo extends Command
+{
+    protected $signature = 'onvo:conciliar {--minutos=5 : Antigüedad mínima de la contratación pendiente}';
+
+    protected $description = 'Confirma en ONVO las contrataciones que quedaron pendientes';
+
+    public function handle(ContratacionController $controlador): int
+    {
+        if (! Onvo::configurado()) {
+            $this->line('ONVO no está configurado; no hay nada que conciliar.');
+
+            return self::SUCCESS;
+        }
+
+        $pendientes = Contratacion::where('estado', Contratacion::PENDIENTE)
+            ->whereNotNull('sesion_pasarela')
+            ->where('sesion_pasarela', '!=', '')
+            ->where('fecha_creacion', '<=', now()->subMinutes(max(0, (int) $this->option('minutos'))))
+            ->where('fecha_creacion', '>=', now()->subHours(48))
+            ->orderBy('fecha_creacion')
+            ->limit(50)
+            ->get();
+
+        foreach ($pendientes as $contratacion) {
+            try {
+                $controlador->conciliar($contratacion);
+                $this->line("{$contratacion->numero_orden}: " . $contratacion->refresh()->estado);
+            } catch (Throwable $e) {
+                $this->warn("{$contratacion->numero_orden}: {$e->getMessage()}");
+            }
+        }
+
+        $this->info($pendientes->count() . ' contratación(es) revisada(s).');
+
+        return self::SUCCESS;
+    }
+}

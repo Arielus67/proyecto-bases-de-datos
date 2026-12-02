@@ -19,6 +19,9 @@ return [
         'correo' => env('SISTEMA_MARCA_CORREO', 'arqentasystem@gmail.com'),
         // WhatsApp de ventas (solo dígitos, con código de país); vacío para ocultar el botón
         'whatsapp' => preg_replace('/\D+/', '', (string) env('SISTEMA_MARCA_WHATSAPP', '50686913917')),
+        // Quién vende los planes (aparece en las condiciones de contratación y lo exige la venta en línea)
+        'razon_social' => env('SISTEMA_MARCA_RAZON_SOCIAL'),
+        'cedula' => env('SISTEMA_MARCA_CEDULA'),
     ],
 
     // Página comercial con los planes en «/» para visitantes sin sesión. En la instalación de un

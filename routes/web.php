@@ -55,6 +55,7 @@ Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.p
 // «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
 Route::get('/', PaginaInicialController::class)->name('inicio');
 Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
+Route::get('/condiciones-de-contratacion', [LegalController::class, 'contratacion'])->name('legal.contratacion');
 
 // Contratación de planes con pago con tarjeta (ONVO Pay) desde la página comercial
 // Aplicación instalable (PWA): manifiesto con el nombre del restaurante y pantalla «Sin conexión»
