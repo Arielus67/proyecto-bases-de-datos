@@ -112,6 +112,57 @@ final class RespaldoMysql
         } finally {
             fclose($entrada);
         }
+
+        // El respaldo vuelve a crear los procedimientos y MySQL borra sus permisos al hacerlo
+        self::otorgarPermisosRutinas();
+    }
+
+    /**
+     * Vuelve a otorgar los EXECUTE por procedimiento a los roles (mesero, cajero, cocinero).
+     * MySQL los elimina cada vez que un procedimiento se borra y se vuelve a crear (restaurar un
+     * respaldo, reinstalar la programación), y mysqldump no los incluye. Se toman de los scripts
+     * del proyecto (2_RestauranteDB_programacion.sql y las actualizaciones), así hay una sola lista.
+     *
+     * @return int Cantidad de permisos otorgados
+     */
+    public static function otorgarPermisosRutinas(?string $base = null): int
+    {
+        $base ??= self::baseDeDatos();
+        $scripts = [database_path('sql/2_RestauranteDB_programacion.sql'), ...glob(database_path('sql/actualizaciones/*.sql')) ?: []];
+        $permisos = [];
+
+        foreach ($scripts as $script) {
+            preg_match_all('/^\s*GRANT\s+EXECUTE\s+ON\s+(PROCEDURE|FUNCTION)\s+(?:RestauranteDB|\{\{BASE\}\})\.(\w+)\s+TO\s+([\w\s,]+);/mi', (string) @file_get_contents($script), $m, PREG_SET_ORDER);
+
+            foreach ($m as [, $tipo, $rutina, $roles]) {
+                $permisos[strtoupper($tipo) . ' ' . $rutina . ' ' . trim($roles)] = [strtoupper($tipo), $rutina, trim($roles)];
+            }
+        }
+
+        if ($permisos === []) {
+            return 0;
+        }
+
+        // Solo los de rutinas que existen en la base (un GRANT sobre una inexistente falla)
+        $existentes = array_flip(array_map('strtolower', array_filter(explode("\n", str_replace("\r", '', self::ejecutarSql(
+            "SELECT ROUTINE_NAME FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = '" . addslashes($base) . "';"
+        ))))));
+
+        $sql = '';
+        $cantidad = 0;
+
+        foreach ($permisos as [$tipo, $rutina, $roles]) {
+            if (isset($existentes[strtolower($rutina)])) {
+                $sql .= "GRANT EXECUTE ON {$tipo} `{$base}`.`{$rutina}` TO {$roles};\n";
+                $cantidad++;
+            }
+        }
+
+        if ($sql !== '') {
+            self::ejecutarSql($sql);
+        }
+
+        return $cantidad;
     }
 
     /**

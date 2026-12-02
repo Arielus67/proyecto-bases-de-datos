@@ -12,6 +12,10 @@
 - **Comprobante por correo al cliente** cuando Hacienda lo acepta (si dio correo): resumen en el cuerpo y adjuntos el XML firmado y la respuesta de Hacienda. «Enviar/Reenviar al cliente» en el detalle del comprobante.
 - **Situación «sin internet»** (3 en la clave) para los comprobantes generados mientras no hay conexión con Hacienda; se envían solos al volver.
 - El ticket muestra el tipo de comprobante, el consecutivo, la clave numérica y, en pruebas, «sin validez fiscal».
+### Corregido
+- **Los meseros no podían registrar comandas** (ni los cajeros cobrar): al restaurar un respaldo, MySQL vuelve a crear los procedimientos y borra sus permisos `EXECUTE`, que `mysqldump` no guarda. `RespaldoMysql::restaurar` ahora los vuelve a otorgar (`otorgarPermisosRutinas`), tomándolos de los scripts del proyecto.
+
+### Base de datos
 - Actualización 006: `FE_CONFIGURACION` (secretos cifrados con `APP_KEY`, solo legible por el rol administrador), `PRODUCTO.cabys`, `CONSECUTIVO_FE` (consecutivo reservado con bloqueo, sin duplicados entre cajas) y `COMPROBANTE_ELECTRONICO` (con `correo_enviado`). Variable `FE_PROVEEDOR_SISTEMAS`.
 
 ## [Sin publicar] — 2026-11-30 · Correcciones de la auditoría comercial
