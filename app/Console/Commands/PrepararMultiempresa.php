@@ -48,6 +48,7 @@ class PrepararMultiempresa extends Command
         try {
             $this->line("Creando la base central {$central}...");
             RespaldoMysql::ejecutarSql($this->esquemaCentral($central, $usuarioApp));
+            $this->actualizarCentral($central);
 
             $existe = (int) trim(RespaldoMysql::ejecutarSql("SELECT COUNT(*) FROM `{$central}`.EMPRESA_CLIENTE WHERE base_datos = '{$principal}';"));
 
@@ -142,8 +143,86 @@ CREATE TABLE IF NOT EXISTS `{$central}`.BITACORA_PLATAFORMA (
     INDEX IX_BITACORA_PLATAFORMA_Fecha (fecha_hora)
 ) ENGINE = InnoDB;
 
+-- Estado de cada cuenta del personal que no vive en la base del restaurante: bloqueo temporal y
+-- último inicio de sesión. Aparte de CUENTA_EMPRESA, que se reescribe al sincronizar los correos.
+CREATE TABLE IF NOT EXISTS `{$central}`.CUENTA_ESTADO (
+    id_empresa INT NOT NULL,
+    id_empleado INT NOT NULL,
+    bloqueado_hasta DATETIME NULL,
+    motivo_bloqueo VARCHAR(255) NULL,
+    ultimo_acceso DATETIME NULL,
+    ultima_ip VARCHAR(45) NULL,
+
+    PRIMARY KEY (id_empresa, id_empleado),
+    CONSTRAINT FK_CUENTA_ESTADO_Empresa FOREIGN KEY (id_empresa) REFERENCES `{$central}`.EMPRESA_CLIENTE (id_empresa)
+) ENGINE = InnoDB;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON `{$central}`.* TO '{$usuario}'@'localhost';
 SQL;
+    }
+
+    /**
+     * Columnas y reglas que se agregaron después de la primera versión del esquema central.
+     * Idempotente: solo agrega lo que falta. La bitácora queda de solo lectura con disparadores.
+     */
+    private function actualizarCentral(string $central): void
+    {
+        $columnas = fn (string $tabla) => array_map('strtolower', array_filter(preg_split('/\R/', trim(RespaldoMysql::ejecutarSql(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '{$central}' AND TABLE_NAME = '{$tabla}';"
+        )))));
+
+        $faltantes = function (string $tabla, array $definiciones) use ($central, $columnas): void {
+            $existentes = $columnas($tabla);
+            $agregar = array_filter($definiciones, fn ($sql, $columna) => ! in_array(strtolower($columna), $existentes, true), ARRAY_FILTER_USE_BOTH);
+
+            if ($agregar !== []) {
+                RespaldoMysql::ejecutarSql("ALTER TABLE `{$central}`.{$tabla} " . implode(', ', array_map(fn ($sql) => "ADD COLUMN {$sql}", $agregar)) . ';');
+            }
+        };
+
+        // Restaurantes: desactivar, bloquear por un tiempo y eliminar (lógico) sin perder sus datos
+        $faltantes('EMPRESA_CLIENTE', [
+            'motivo_estado' => 'motivo_estado VARCHAR(255) NULL',
+            'bloqueado_hasta' => 'bloqueado_hasta DATETIME NULL',
+            'eliminada_en' => 'eliminada_en DATETIME NULL',
+        ]);
+        RespaldoMysql::ejecutarSql(
+            "ALTER TABLE `{$central}`.EMPRESA_CLIENTE DROP CHECK CK_EMPRESA_CLIENTE_Estado;"
+            . " ALTER TABLE `{$central}`.EMPRESA_CLIENTE ADD CONSTRAINT CK_EMPRESA_CLIENTE_Estado CHECK (estado IN ('CREANDO', 'ACTIVA', 'INACTIVA', 'SUSPENDIDA', 'ELIMINADA'));"
+        );
+
+        // Segundo paso obligatorio para los operadores de la consola
+        $faltantes('OPERADOR_PLATAFORMA', [
+            'dos_pasos_secreto' => 'dos_pasos_secreto TEXT NULL',
+            'dos_pasos_paso' => 'dos_pasos_paso BIGINT NULL',
+            'dos_pasos_desde' => 'dos_pasos_desde DATETIME NULL',
+        ]);
+
+        // Auditoría: entidad afectada y datos antes / después del cambio
+        $faltantes('BITACORA_PLATAFORMA', [
+            'entidad' => 'entidad VARCHAR(20) NULL',
+            'id_entidad' => 'id_entidad VARCHAR(100) NULL',
+            'antes' => 'antes TEXT NULL',
+            'despues' => 'despues TEXT NULL',
+        ]);
+
+        $indices = array_map('strtolower', array_filter(preg_split('/\R/', trim(RespaldoMysql::ejecutarSql(
+            "SELECT DISTINCT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = '{$central}' AND TABLE_NAME = 'BITACORA_PLATAFORMA';"
+        )))));
+
+        if (! in_array('ix_bitacora_plataforma_entidad', $indices, true)) {
+            RespaldoMysql::ejecutarSql("ALTER TABLE `{$central}`.BITACORA_PLATAFORMA ADD INDEX IX_BITACORA_PLATAFORMA_Entidad (entidad, id_entidad, fecha_hora);");
+        }
+
+        // La bitácora no se modifica ni se borra desde la aplicación
+        RespaldoMysql::ejecutarSql(<<<SQL
+DROP TRIGGER IF EXISTS `{$central}`.TR_BITACORA_PLATAFORMA_SinCambios;
+DROP TRIGGER IF EXISTS `{$central}`.TR_BITACORA_PLATAFORMA_SinBorrar;
+CREATE TRIGGER `{$central}`.TR_BITACORA_PLATAFORMA_SinCambios BEFORE UPDATE ON `{$central}`.BITACORA_PLATAFORMA
+    FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La bitácora de la plataforma es de solo lectura.';
+CREATE TRIGGER `{$central}`.TR_BITACORA_PLATAFORMA_SinBorrar BEFORE DELETE ON `{$central}`.BITACORA_PLATAFORMA
+    FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La bitácora de la plataforma es de solo lectura.';
+SQL);
     }
 
     /** La primera vez, CONTRATACION pasa de la base principal a la central (con sus números de orden). */

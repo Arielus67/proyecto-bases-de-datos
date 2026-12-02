@@ -231,24 +231,65 @@ Route::middleware(['auth', 'can:caja.usar', 'rol.sql:cajero'])->group(function (
 |   php artisan plataforma:operador correo@dominio.com --nombre="Nombre"
 */
 Route::prefix('plataforma')->name('plataforma.')->middleware(\App\Http\Middleware\SoloMultiempresa::class)->group(function () {
-    Route::middleware('guest:plataforma')->group(function () {
-        Route::get('/acceso', [\App\Http\Controllers\Plataforma\AccesoController::class, 'create'])->name('acceso');
-        Route::post('/acceso', [\App\Http\Controllers\Plataforma\AccesoController::class, 'store'])->middleware('throttle:10,1')->name('acceso.store');
+    $acceso = \App\Http\Controllers\Plataforma\AccesoController::class;
+    $empresas = \App\Http\Controllers\Plataforma\EmpresasController::class;
+    $personal = \App\Http\Controllers\Plataforma\PersonalController::class;
+
+    // Acceso: contraseña y, después, el código de verificación en dos pasos
+    Route::middleware('guest:plataforma')->group(function () use ($acceso) {
+        Route::get('/acceso', [$acceso, 'create'])->name('acceso');
+        Route::post('/acceso', [$acceso, 'store'])->middleware('throttle:consola-acceso')->name('acceso.store');
+        Route::get('/acceso/codigo', [$acceso, 'desafio'])->name('dos-pasos.desafio');
+        Route::post('/acceso/codigo', [$acceso, 'verificar'])->middleware('throttle:consola-acceso')->name('dos-pasos.verificar');
     });
 
-    Route::middleware('auth:plataforma')->group(function () {
-        Route::post('/salir', [\App\Http\Controllers\Plataforma\AccesoController::class, 'destroy'])->name('salir');
+    // Todo lo demás: operador con sesión, activo, sin inactividad larga y con el segundo paso hecho
+    Route::middleware(['auth:plataforma', \App\Http\Middleware\VerificarOperador::class, 'throttle:consola'])->group(function () use ($acceso, $empresas, $personal) {
+        Route::post('/salir', [$acceso, 'destroy'])->name('salir');
+        Route::get('/seguridad/dos-pasos', [$acceso, 'configurar'])->name('dos-pasos.configurar');
+        Route::post('/seguridad/dos-pasos', [$acceso, 'activar'])->middleware('throttle:consola-acceso')->name('dos-pasos.activar');
 
-        Route::get('/', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'index'])->name('inicio');
-        Route::get('/contrataciones', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'contrataciones'])->name('contrataciones');
-        Route::get('/empresas/nueva', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'create'])->name('empresas.create');
-        Route::post('/empresas', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'store'])->middleware('throttle:10,1')->name('empresas.store');
-        Route::get('/empresas/{empresa}', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'show'])->name('empresas.show');
-        Route::put('/empresas/{empresa}', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'update'])->name('empresas.update');
-        Route::patch('/empresas/{empresa}/estado', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'estado'])->name('empresas.estado');
+        Route::get('/', [\App\Http\Controllers\Plataforma\PanelController::class, 'index'])->name('inicio');
+        Route::get('/buscar', [\App\Http\Controllers\Plataforma\PanelController::class, 'buscar'])->name('buscar');
 
-        Route::post('/empresas/{empresa}/personal', [\App\Http\Controllers\Plataforma\PersonalController::class, 'store'])->name('personal.store');
-        Route::patch('/empresas/{empresa}/personal/{empleado}/activo', [\App\Http\Controllers\Plataforma\PersonalController::class, 'activo'])->whereNumber('empleado')->name('personal.activo');
-        Route::post('/empresas/{empresa}/personal/{empleado}/enlace', [\App\Http\Controllers\Plataforma\PersonalController::class, 'enlace'])->whereNumber('empleado')->middleware('throttle:20,1')->name('personal.enlace');
+        // Restaurantes
+        Route::get('/restaurantes', [$empresas, 'index'])->name('empresas.index');
+        Route::get('/restaurantes/exportar', [$empresas, 'exportar'])->middleware('throttle:consola-exportar')->name('empresas.exportar');
+        Route::get('/restaurantes/nuevo', [$empresas, 'create'])->name('empresas.create');
+        Route::post('/restaurantes', [$empresas, 'store'])->middleware('throttle:consola-cambios')->name('empresas.store');
+        Route::get('/restaurantes/{empresa}', [$empresas, 'show'])->whereNumber('empresa')->name('empresas.show');
+        Route::put('/restaurantes/{empresa}', [$empresas, 'update'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('empresas.update');
+        Route::patch('/restaurantes/{empresa}/estado', [$empresas, 'estado'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('empresas.estado');
+        Route::patch('/restaurantes/{empresa}/bloqueo', [$empresas, 'bloquear'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('empresas.bloquear');
+        Route::delete('/restaurantes/{empresa}/bloqueo', [$empresas, 'desbloquear'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('empresas.desbloquear');
+        Route::post('/restaurantes/{empresa}/sesiones/cerrar', [$empresas, 'cerrarSesiones'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('empresas.sesiones');
+        Route::delete('/restaurantes/{empresa}', [$empresas, 'destroy'])->whereNumber('empresa')->middleware('throttle:consola-critica')->name('empresas.destroy');
+        Route::post('/restaurantes/{empresa}/restaurar', [$empresas, 'restaurar'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('empresas.restaurar');
+
+        // Cuentas del personal de cualquier restaurante
+        Route::post('/restaurantes/{empresa}/usuarios', [$personal, 'store'])->whereNumber('empresa')->middleware('throttle:consola-cambios')->name('personal.store');
+        Route::get('/restaurantes/{empresa}/usuarios/{empleado}', [$personal, 'show'])->whereNumber(['empresa', 'empleado'])->name('personal.show');
+        Route::put('/restaurantes/{empresa}/usuarios/{empleado}', [$personal, 'update'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.update');
+        Route::patch('/restaurantes/{empresa}/usuarios/{empleado}/activo', [$personal, 'activo'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.activo');
+        Route::patch('/restaurantes/{empresa}/usuarios/{empleado}/bloqueo', [$personal, 'bloquear'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.bloquear');
+        Route::delete('/restaurantes/{empresa}/usuarios/{empleado}/bloqueo', [$personal, 'desbloquear'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.desbloquear');
+        Route::post('/restaurantes/{empresa}/usuarios/{empleado}/sesion/cerrar', [$personal, 'cerrarSesion'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.sesion');
+        Route::post('/restaurantes/{empresa}/usuarios/{empleado}/enlace', [$personal, 'enlace'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.enlace');
+        Route::delete('/restaurantes/{empresa}/usuarios/{empleado}', [$personal, 'destroy'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.destroy');
+
+        Route::get('/usuarios', [\App\Http\Controllers\Plataforma\UsuariosController::class, 'index'])->name('usuarios');
+        Route::get('/usuarios/exportar', [\App\Http\Controllers\Plataforma\UsuariosController::class, 'exportar'])->middleware('throttle:consola-exportar')->name('usuarios.exportar');
+
+        Route::get('/sesiones', [\App\Http\Controllers\Plataforma\SesionesController::class, 'index'])->name('sesiones');
+        Route::delete('/sesiones/{empresa}/{sesion}', [\App\Http\Controllers\Plataforma\SesionesController::class, 'destroy'])->whereNumber(['empresa', 'sesion'])->middleware('throttle:consola-cambios')->name('sesiones.destroy');
+
+        Route::get('/planes', [\App\Http\Controllers\Plataforma\PlanesController::class, 'index'])->name('planes');
+        Route::get('/contrataciones', [$empresas, 'contrataciones'])->name('contrataciones');
+
+        Route::get('/auditoria', [\App\Http\Controllers\Plataforma\AuditoriaController::class, 'index'])->name('auditoria');
+        Route::get('/auditoria/exportar', [\App\Http\Controllers\Plataforma\AuditoriaController::class, 'exportar'])->middleware('throttle:consola-exportar')->name('auditoria.exportar');
+
+        Route::get('/operadores', [\App\Http\Controllers\Plataforma\OperadoresController::class, 'index'])->name('operadores');
+        Route::patch('/operadores/{operador}/activo', [\App\Http\Controllers\Plataforma\OperadoresController::class, 'activo'])->whereNumber('operador')->middleware('throttle:consola-cambios')->name('operadores.activo');
     });
 });

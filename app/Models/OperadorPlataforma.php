@@ -23,12 +23,25 @@ class OperadorPlataforma extends Authenticatable
 
     protected $fillable = ['nombre', 'correo', 'contrasena_hash', 'activo', 'ultimo_acceso'];
 
-    protected $hidden = ['contrasena_hash'];
+    protected $hidden = ['contrasena_hash', 'dos_pasos_secreto', 'dos_pasos_paso'];
 
     protected $casts = [
         'activo' => 'boolean',
         'ultimo_acceso' => 'datetime',
+        'dos_pasos_desde' => 'datetime',
+        'fecha_creacion' => 'datetime',
     ];
+
+    public function tieneDosPasos(): bool
+    {
+        return filled($this->dos_pasos_secreto);
+    }
+
+    /** ¿Es el único operador activo? No se puede desactivar ni quitarle el acceso. */
+    public function esElUltimoActivo(): bool
+    {
+        return $this->activo && static::where('activo', 1)->where('id_operador', '<>', $this->id_operador)->doesntExist();
+    }
 
     public function getConnectionName(): ?string
     {

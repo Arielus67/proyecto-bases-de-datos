@@ -40,14 +40,13 @@ class IdentificarEmpresa
 
         $empresa = EmpresaCliente::find($id);
 
-        if (! $empresa || $empresa->estado !== EmpresaCliente::ACTIVA) {
+        // Suspendida, desactivada, eliminada o bloqueada desde la consola: la sesión se corta ya
+        if (! $empresa || ($motivo = $empresa->motivoSinAcceso()) !== null) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'correo' => $empresa?->estado === EmpresaCliente::SUSPENDIDA
-                    ? 'La cuenta de esta empresa está suspendida. Escríbanos para reactivarla.'
-                    : 'La empresa de esta cuenta no está disponible.',
+                'correo' => $motivo ?? 'La empresa de esta cuenta no está disponible.',
             ]);
         }
 

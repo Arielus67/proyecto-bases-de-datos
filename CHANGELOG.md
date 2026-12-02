@@ -1,5 +1,17 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-02 · Consola de superadministración
+
+### Nuevo
+- **Verificación en dos pasos obligatoria** para entrar a la consola, cierre de sesión por inactividad y protección del último operador activo.
+- **Panel** con indicadores de restaurantes, cuentas y suscripciones, alertas (vencidos, en gracia, por vencer, suspendidos, bases sin respuesta, intentos fallidos) y gráficas de crecimiento, cobros, situación y actividad, todo calculado con datos reales.
+- **Restaurantes**: búsqueda por nombre, número, propietario o correo; filtros combinables; exportación CSV; ficha con contacto, registro, última actividad y propietarios; desactivar, suspender o bloquear por horas (con motivo y cierre de sesiones), cambio de plan que advierte de las consecuencias, **eliminación lógica** (conserva la base, los pagos y la auditoría) y restauración.
+- **Usuarios** de todos los restaurantes con filtros por restaurante, rol, estado y fecha de ingreso; ficha con último acceso y sesión; editar datos y rol, bloquear por un tiempo, cerrar su sesión y eliminar (el sistema lo impide si tiene pedidos, turnos o facturas).
+- **Sesiones** abiertas de todos los restaurantes, con cierre real en el servidor; **Planes** con restaurantes por plan y vencimientos; **Auditoría** de solo lectura con antes y después, filtros y CSV; **Operadores**; búsqueda global.
+
+### Seguridad
+- La bitácora de la plataforma no se puede modificar ni borrar (triggers en la base). Límites de peticiones propios para la consola, por operador y por tipo de acción.
+
 ## [Sin publicar] — 2026-12-02 · Plataforma multiempresa
 
 ### Nuevo

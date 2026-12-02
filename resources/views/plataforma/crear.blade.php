@@ -8,7 +8,7 @@
 @endphp
 
 @section('contenido')
-    <a class="volver" href="{{ route('plataforma.inicio') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Restaurantes</a>
+    <a class="volver" href="{{ route('plataforma.empresas.index') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Restaurantes</a>
 
     <header class="encabezado">
         <div>
@@ -85,7 +85,7 @@
 
             <div class="formulario__acciones">
                 <button type="submit" class="boton boton--accion"><i class="ti ti-plus" aria-hidden="true"></i><span>Crear restaurante</span></button>
-                <a href="{{ route('plataforma.inicio') }}" class="boton boton--borde">Cancelar</a>
+                <a href="{{ route('plataforma.empresas.index') }}" class="boton boton--borde">Cancelar</a>
                 <span class="formulario__nota">Crear la base tarda unos segundos.</span>
             </div>
         </form>

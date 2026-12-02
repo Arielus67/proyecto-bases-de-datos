@@ -48,13 +48,12 @@ class AuthController extends Controller
         if (Inquilino::habilitado()) {
             $empresa = Inquilino::empresaDeCorreo($datos['correo']);
 
-            if ($empresa && $empresa->estado === EmpresaCliente::SUSPENDIDA) {
-                throw ValidationException::withMessages([
-                    'correo' => 'La cuenta de esta empresa está suspendida. Escríbanos para reactivarla.',
-                ]);
+            // Suspendida, desactivada o bloqueada por un tiempo desde la consola: se dice por qué
+            if ($empresa && in_array($empresa->estado, [EmpresaCliente::SUSPENDIDA, EmpresaCliente::INACTIVA], true) || $empresa?->bloqueada()) {
+                throw ValidationException::withMessages(['correo' => $empresa->motivoSinAcceso()]);
             }
 
-            if (! $empresa || $empresa->estado !== EmpresaCliente::ACTIVA) {
+            if (! $empresa || $empresa->motivoSinAcceso() !== null) {
                 RateLimiter::hit($llave, 60);
 
                 throw ValidationException::withMessages([
@@ -91,6 +90,11 @@ class AuthController extends Controller
         RateLimiter::clear($llave);
 
         $empleado = Empleado::where('correo', $datos['correo'])->where('activo', 1)->firstOrFail();
+
+        // Cuenta bloqueada desde la consola de la plataforma
+        if ($empresa && ($motivo = \App\Support\Plataforma\EstadoCuenta::motivoBloqueo((int) $empresa->id_empresa, (int) $empleado->id_empleado))) {
+            throw ValidationException::withMessages(['correo' => $motivo]);
+        }
 
         if (DosPasos::activa($empleado)) {
             $request->session()->regenerate();
@@ -152,6 +156,11 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'correo' => SesionUnica::mensajeOcupada(),
             ]);
+        }
+
+        // Último inicio de sesión (consola de la plataforma)
+        if (Inquilino::id()) {
+            \App\Support\Plataforma\EstadoCuenta::registrarAcceso((int) Inquilino::id(), (int) $empleado->id_empleado, $request->ip());
         }
 
         // El cajero no depende del administrador: su turno se abre solo al entrar

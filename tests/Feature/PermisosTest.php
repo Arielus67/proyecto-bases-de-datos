@@ -102,8 +102,21 @@ class PermisosTest extends TestCase
 
             // Consola de la plataforma: guard propio de operadores (no empleados), sin permisos por rol
             if (str_starts_with((string) $ruta->getName(), 'plataforma.')) {
-                $esperado = in_array($ruta->getName(), ['plataforma.acceso', 'plataforma.acceso.store'], true) ? 'guest:plataforma' : 'auth:plataforma';
+                // Acceso (contraseña y código de verificación): solo para quien no entró; lo demás exige
+                // operador con sesión, segundo paso hecho y límite de peticiones
+                $invitado = in_array($ruta->getName(), ['plataforma.acceso', 'plataforma.acceso.store', 'plataforma.dos-pasos.desafio', 'plataforma.dos-pasos.verificar'], true);
+                $esperado = $invitado ? 'guest:plataforma' : 'auth:plataforma';
                 $this->assertContains($esperado, $ruta->gatherMiddleware(), 'La ruta ' . $ruta->uri() . " no exige {$esperado}.");
+
+                if (! $invitado) {
+                    $this->assertContains(\App\Http\Middleware\VerificarOperador::class, $ruta->gatherMiddleware(), 'La ruta ' . $ruta->uri() . ' no verifica al operador (segundo paso e inactividad).');
+                    $this->assertContains('throttle:consola', $ruta->gatherMiddleware(), 'La ruta ' . $ruta->uri() . ' no tiene límite de peticiones.');
+                }
+
+                if (! in_array('GET', $ruta->methods(), true) && ! $invitado && $ruta->getName() !== 'plataforma.salir') {
+                    $this->assertNotEmpty(array_filter($ruta->gatherMiddleware(), fn ($m) => is_string($m) && str_starts_with($m, 'throttle:consola-')),
+                        'La acción ' . $ruta->uri() . ' no tiene un límite propio para acciones delicadas.');
+                }
                 continue;
             }
 

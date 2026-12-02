@@ -19,7 +19,8 @@ class CrearOperadorPlataforma extends Command
     protected $signature = 'plataforma:operador
         {correo : Correo con el que entra a la consola}
         {--nombre= : Nombre para mostrar}
-        {--desactivar : Desactiva la cuenta en lugar de crearla}';
+        {--desactivar : Desactiva la cuenta en lugar de crearla}
+        {--reiniciar-dos-pasos : Quita la verificación en dos pasos (teléfono perdido); se configura de nuevo al entrar}';
 
     protected $description = 'Crea o actualiza una cuenta de la consola de la plataforma (/plataforma)';
 
@@ -27,11 +28,33 @@ class CrearOperadorPlataforma extends Command
     {
         $correo = mb_strtolower(trim((string) $this->argument('correo')));
 
-        if ($this->option('desactivar')) {
-            $cambiadas = OperadorPlataforma::where('correo', $correo)->update(['activo' => false]);
-            $cambiadas ? $this->info('Cuenta desactivada.') : $this->error('No existe esa cuenta.');
+        if ($this->option('desactivar') || $this->option('reiniciar-dos-pasos')) {
+            $operador = OperadorPlataforma::where('correo', $correo)->first();
 
-            return $cambiadas ? self::SUCCESS : self::FAILURE;
+            if (! $operador) {
+                $this->error('No existe esa cuenta.');
+
+                return self::FAILURE;
+            }
+
+            if ($this->option('reiniciar-dos-pasos')) {
+                \App\Support\Plataforma\DosPasosOperador::reiniciar($operador);
+                $this->info('Verificación en dos pasos quitada. Al entrar a /plataforma se pedirá configurarla otra vez.');
+
+                return self::SUCCESS;
+            }
+
+            // Siempre debe quedar al menos un operador activo
+            if ($operador->esElUltimoActivo()) {
+                $this->error('Es el único operador activo: cree otro antes de desactivar este.');
+
+                return self::FAILURE;
+            }
+
+            $operador->update(['activo' => false]);
+            $this->info('Cuenta desactivada.');
+
+            return self::SUCCESS;
         }
 
         $contrasena = (string) $this->secret('Contraseña (mínimo 12 caracteres, con mayúsculas, minúsculas y números)');

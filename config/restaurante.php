@@ -43,6 +43,8 @@ return [
         'dias_gracia' => (int) env('MULTIEMPRESA_DIAS_GRACIA', 7),
         // Días de vigencia del enlace para crear la contraseña del administrador nuevo
         'dias_enlace_bienvenida' => 7,
+        // Minutos sin uso tras los que se cierra la sesión de la consola de la plataforma
+        'minutos_consola' => (int) env('MULTIEMPRESA_MINUTOS_CONSOLA', 30),
     ],
 
     'impersonar_roles_sql' => (bool) env('DB_IMPERSONAR_ROLES', false),

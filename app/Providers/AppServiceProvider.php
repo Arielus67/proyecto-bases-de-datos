@@ -17,6 +17,13 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Límites de la consola de la plataforma, cada uno con su propia clave (operador o IP + nombre
+        // del límite), para que navegar no gaste el cupo de las acciones delicadas.
+        $quien = fn (\Illuminate\Http\Request $r) => 'op:' . (\Illuminate\Support\Facades\Auth::guard('plataforma')->id() ?? $r->ip());
+        foreach (['consola' => 240, 'consola-cambios' => 30, 'consola-exportar' => 10, 'consola-acceso' => 10, 'consola-critica' => 5] as $nombre => $porMinuto) {
+            \Illuminate\Support\Facades\RateLimiter::for($nombre, fn (\Illuminate\Http\Request $r) => \Illuminate\Cache\RateLimiting\Limit::perMinute($porMinuto)->by($nombre . '|' . $quien($r)));
+        }
+
         $proxies = trim((string) config('restaurante.proxies_confiables'));
         if ($proxies !== '') {
             \Illuminate\Http\Middleware\TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
