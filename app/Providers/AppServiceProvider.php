@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
 
         Blade::if('accesible', fn (?string $url, string $metodo = 'GET') => Acceso::permite($url, $metodo));
 
-        Gate::before(fn (Empleado $empleado, string $permiso) => $empleado->tienePermiso($permiso) ?: null);
+        Gate::before(fn ($usuario, string $permiso) => $usuario instanceof Empleado && $usuario->tienePermiso($permiso) ? true : null);
 
         // Contraseñas: una sola política para el formulario de empleados, el restablecimiento y la consola
         Password::defaults(fn () => Password::min(12)->letters()->mixedCase()->numbers()->max(100));

@@ -40,6 +40,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Consola de la plataforma multiempresa (desarrollador), separada de los empleados
+        'plataforma' => [
+            'driver' => 'session',
+            'provider' => 'operadores',
+        ],
     ],
 
     /*
@@ -63,6 +69,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\Empleado::class),
+        ],
+
+        'operadores' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\OperadorPlataforma::class,
         ],
 
         // 'users' => [

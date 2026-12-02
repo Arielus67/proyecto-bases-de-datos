@@ -18,7 +18,7 @@ class BloquearDuranteRestauracion
     {
         $responsable = Restauracion::enCurso();
 
-        if ($responsable !== null && (int) $request->user()?->id_empleado !== $responsable) {
+        if ($responsable !== null && (int) ($request->user() instanceof \App\Models\Empleado ? $request->user()->id_empleado : 0) !== $responsable) {
             $mensaje = 'Se está restaurando un respaldo de la base de datos. Intenta de nuevo en unos minutos.';
 
             return $request->expectsJson()

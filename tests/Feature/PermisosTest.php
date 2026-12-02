@@ -100,6 +100,13 @@ class PermisosTest extends TestCase
                 continue;
             }
 
+            // Consola de la plataforma: guard propio de operadores (no empleados), sin permisos por rol
+            if (str_starts_with((string) $ruta->getName(), 'plataforma.')) {
+                $esperado = in_array($ruta->getName(), ['plataforma.acceso', 'plataforma.acceso.store'], true) ? 'guest:plataforma' : 'auth:plataforma';
+                $this->assertContains($esperado, $ruta->gatherMiddleware(), 'La ruta ' . $ruta->uri() . " no exige {$esperado}.");
+                continue;
+            }
+
             $middleware = $ruta->gatherMiddleware();
             $this->assertContains('auth', $middleware, 'La ruta ' . $ruta->uri() . ' no exige sesión.');
             $this->assertNotEmpty(array_filter($middleware, fn ($m) => is_string($m) && str_starts_with($m, 'can:')), 'La ruta ' . $ruta->uri() . ' no exige permiso.');

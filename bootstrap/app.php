@@ -33,8 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->encryptCookies(except: ['menu_contraido']);
 
-        $middleware->redirectGuestsTo(fn () => route('login'));
-        $middleware->redirectUsersTo(fn () => route('inicio'));
+        // La consola de la plataforma (/plataforma) tiene su propio inicio de sesión
+        $middleware->redirectGuestsTo(fn ($request) => $request->is('plataforma', 'plataforma/*') ? route('plataforma.acceso') : route('login'));
+        $middleware->redirectUsersTo(fn ($request) => $request->is('plataforma', 'plataforma/*') ? route('plataforma.inicio') : route('inicio'));
 
         // Proxies de confianza (Nginx, túnel de Cloudflare...): AppServiceProvider con
         // config('restaurante.proxies_confiables'); con env() aquí se perdían con config:cache.

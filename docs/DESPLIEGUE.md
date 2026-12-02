@@ -156,6 +156,7 @@ Cada restaurante que contrata un plan recibe **su propia base de datos** (`Resta
 3. **El plan manda**: los módulos que el plan no incluye (`config/planes.php` → `restricciones`) desaparecen del menú y responden 403; los empleados activos no pueden pasar de los incluidos por rol más los usuarios extra. **Control → Mi plan** muestra la vigencia y el uso, y permite renovar o cambiar de plan con tarjeta.
 4. **Vencimiento**: 7 días antes aparece un aviso; vencido, siguen 7 días de gracia (`MULTIEMPRESA_DIAS_GRACIA`) y después la empresa queda **solo para consulta** hasta renovar.
 5. Las tareas programadas (respaldos, depuración, Hacienda) corren en cada empresa con `empresas:ejecutar`. Para actualizar el esquema de todas: `php artisan empresas:ejecutar restaurante:actualizar`. Los respaldos de cada empresa van en una subcarpeta `e<id>` de `DB_BACKUP_PATH`.
+6. **Consola de la plataforma** (`/plataforma`): para el equipo que administra todos los restaurantes. Cree su cuenta con `php artisan plataforma:operador correo@dominio.com --nombre="Su nombre"` (pide la contraseña oculta; `--desactivar` la bloquea). Desde ahí: lista de restaurantes con su plan, vigencia, usuarios e ingreso mensual; alta manual de restaurantes sin pago; cambiar plan, usuarios extra y vencimiento; suspender o reactivar; agregar personal a cualquier restaurante (respeta el cupo del plan salvo que se indique), activar o desactivar y generar enlaces de contraseña; y todas las contrataciones. Cada acción queda en `BITACORA_PLATAFORMA`.
 
 ## 6. Primer día
 

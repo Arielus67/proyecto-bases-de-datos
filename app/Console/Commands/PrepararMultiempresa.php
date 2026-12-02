@@ -116,6 +116,32 @@ CREATE TABLE IF NOT EXISTS `{$central}`.CUENTA_EMPRESA (
     CONSTRAINT FK_CUENTA_EMPRESA_Empresa FOREIGN KEY (id_empresa) REFERENCES `{$central}`.EMPRESA_CLIENTE (id_empresa)
 ) ENGINE = InnoDB;
 
+-- Consola de la plataforma: quienes administran todas las empresas (el desarrollador)
+CREATE TABLE IF NOT EXISTS `{$central}`.OPERADOR_PLATAFORMA (
+    id_operador INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    correo VARCHAR(100) NOT NULL,
+    contrasena_hash VARCHAR(255) NOT NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    ultimo_acceso DATETIME NULL,
+    fecha_creacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT UQ_OPERADOR_PLATAFORMA_Correo UNIQUE (correo)
+) ENGINE = InnoDB;
+
+CREATE TABLE IF NOT EXISTS `{$central}`.BITACORA_PLATAFORMA (
+    id_evento BIGINT AUTO_INCREMENT PRIMARY KEY,
+    id_operador INT NULL,
+    id_empresa INT NULL,
+    accion VARCHAR(40) NOT NULL,
+    detalle VARCHAR(500) NOT NULL,
+    direccion_ip VARCHAR(45) NULL,
+    fecha_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX IX_BITACORA_PLATAFORMA_Empresa (id_empresa, fecha_hora),
+    INDEX IX_BITACORA_PLATAFORMA_Fecha (fecha_hora)
+) ENGINE = InnoDB;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON `{$central}`.* TO '{$usuario}'@'localhost';
 SQL;
     }

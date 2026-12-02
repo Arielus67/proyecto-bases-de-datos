@@ -16,7 +16,8 @@ class IdentificarUsuarioSql
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $empleado = $request->user();
+        // Solo empleados de un restaurante (la consola de la plataforma usa otro guard)
+        $empleado = $request->user() instanceof \App\Models\Empleado ? $request->user() : null;
 
         if ($empleado) {
             SesionSql::establecer('id_empleado', (int) $empleado->id_empleado);

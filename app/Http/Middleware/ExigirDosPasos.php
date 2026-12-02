@@ -14,11 +14,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ExigirDosPasos
 {
-    private const PERMITIDAS = ['cuenta.seguridad', 'cuenta.seguridad.*', 'logout', 'sesion.latido', 'legal.*'];
+    private const PERMITIDAS = ['cuenta.seguridad', 'cuenta.seguridad.*', 'logout', 'sesion.latido', 'legal.*', 'plataforma.*'];
 
     public function handle(Request $request, Closure $next): Response
     {
-        $empleado = $request->user();
+        // Solo empleados de un restaurante (la consola de la plataforma usa otro guard)
+        $empleado = $request->user() instanceof \App\Models\Empleado ? $request->user() : null;
 
         if (! $empleado || $request->routeIs(...self::PERMITIDAS)) {
             return $next($request);

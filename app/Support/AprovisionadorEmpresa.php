@@ -107,13 +107,68 @@ final class AprovisionadorEmpresa
             $contratacion->update(['id_empresa' => $empresa->id_empresa]);
         }
 
+        self::instalar($empresa, (string) $contratacion->nombre_contacto, (string) $contratacion->apellido_contacto, $correo);
+
+        Log::info('Empresa creada', ['empresa' => $empresa->id_empresa, 'base' => $empresa->base_datos, 'orden' => $contratacion->numero_orden]);
+
+        return $empresa->refresh();
+    }
+
+    /**
+     * Alta manual desde la consola de la plataforma (sin pago). Si algo falla, se borra lo creado.
+     *
+     * @param  array{nombre: string, plan: string, periodo: string, usuarios_extra: int, vence_en: ?string,
+     *               nombre_admin: string, apellido_admin: string, correo_admin: string}  $datos
+     */
+    public static function crearManual(array $datos): EmpresaCliente
+    {
+        $correo = Str::lower(trim($datos['correo_admin']));
+
+        if (CuentaEmpresa::find($correo)) {
+            throw new \RuntimeException("El correo {$correo} ya pertenece a otra empresa.");
+        }
+
+        $empresa = EmpresaCliente::create([
+            'nombre' => Str::limit(trim($datos['nombre']), 100, ''),
+            'base_datos' => 'pendiente_' . Str::lower(Str::random(12)),
+            'plan' => $datos['plan'],
+            'periodo' => $datos['periodo'],
+            'usuarios_extra' => (int) $datos['usuarios_extra'],
+            'estado' => EmpresaCliente::CREANDO,
+            'vence_en' => $datos['vence_en'] ?: null,
+            'configurada' => false,
+            'fecha_creacion' => now(),
+        ]);
+        $empresa->update(['base_datos' => config('restaurante.multiempresa.prefijo_base', 'RestauranteDB_e') . $empresa->id_empresa]);
+
+        try {
+            self::instalar($empresa, $datos['nombre_admin'], $datos['apellido_admin'], $correo);
+        } catch (\Throwable $e) {
+            try {
+                RespaldoMysql::ejecutarSql("DROP DATABASE IF EXISTS `{$empresa->base_datos}`; DROP DATABASE IF EXISTS `{$empresa->base_datos}_seguridad`;");
+            } finally {
+                CuentaEmpresa::where('id_empresa', $empresa->id_empresa)->delete();
+                $empresa->delete();
+            }
+
+            throw $e;
+        }
+
+        Log::info('Empresa creada a mano', ['empresa' => $empresa->id_empresa, 'base' => $empresa->base_datos]);
+
+        return $empresa->refresh();
+    }
+
+    /** Crea la base, el administrador y registra su correo; deja la empresa ACTIVA. */
+    private static function instalar(EmpresaCliente $empresa, string $nombre, string $apellido, string $correo): void
+    {
         self::crearBase($empresa->base_datos);
 
         $base = $empresa->base_datos;
         RespaldoMysql::ejecutarSql(
             'INSERT INTO EMPLEADO (nombre, apellido, correo, contrasena_hash, id_rol, activo) VALUES ('
-            . self::texto(Str::limit(trim($contratacion->nombre_contacto), 50, '')) . ', '
-            . self::texto(Str::limit(trim($contratacion->apellido_contacto), 50, '')) . ', '
+            . self::texto(Str::limit(trim($nombre), 50, '')) . ', '
+            . self::texto(Str::limit(trim($apellido), 50, '')) . ', '
             . self::texto($correo) . ', '
             . self::texto(Hash::make(Str::random(64))) . ', '
             . "(SELECT id_rol FROM ROL WHERE nombre_rol = 'Administrador'), 1);"
@@ -127,10 +182,6 @@ final class AprovisionadorEmpresa
             CuentaEmpresa::updateOrCreate(['correo' => $correo], ['id_empresa' => $empresa->id_empresa, 'id_empleado' => $idEmpleado]);
             $empresa->update(['estado' => EmpresaCliente::ACTIVA]);
         });
-
-        Log::info('Empresa creada', ['empresa' => $empresa->id_empresa, 'base' => $base, 'orden' => $contratacion->numero_orden]);
-
-        return $empresa->refresh();
     }
 
     /** Renovación o cambio de plan: extiende la vigencia desde el vencimiento actual (o desde hoy si ya venció). */

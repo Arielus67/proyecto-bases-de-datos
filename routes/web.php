@@ -224,3 +224,31 @@ Route::middleware(['auth', 'can:caja.usar', 'rol.sql:cajero'])->group(function (
     Route::get('/caja/turnos/{id}/resumen', [ControllerCaja::class, 'resumenTurno'])->name('caja.turno.resumen');
     Route::post('/caja/turnos/{id}/cerrar', [ControllerCaja::class, 'cerrarTurno'])->name('caja.turno.cerrar');
 });
+
+/*
+| Consola de la plataforma multiempresa (desarrollador): todas las empresas, sus planes y su personal.
+| Guard propio («plataforma»), separado de los empleados de los restaurantes. Cuentas con:
+|   php artisan plataforma:operador correo@dominio.com --nombre="Nombre"
+*/
+Route::prefix('plataforma')->name('plataforma.')->middleware(\App\Http\Middleware\SoloMultiempresa::class)->group(function () {
+    Route::middleware('guest:plataforma')->group(function () {
+        Route::get('/acceso', [\App\Http\Controllers\Plataforma\AccesoController::class, 'create'])->name('acceso');
+        Route::post('/acceso', [\App\Http\Controllers\Plataforma\AccesoController::class, 'store'])->middleware('throttle:10,1')->name('acceso.store');
+    });
+
+    Route::middleware('auth:plataforma')->group(function () {
+        Route::post('/salir', [\App\Http\Controllers\Plataforma\AccesoController::class, 'destroy'])->name('salir');
+
+        Route::get('/', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'index'])->name('inicio');
+        Route::get('/contrataciones', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'contrataciones'])->name('contrataciones');
+        Route::get('/empresas/nueva', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'create'])->name('empresas.create');
+        Route::post('/empresas', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'store'])->middleware('throttle:10,1')->name('empresas.store');
+        Route::get('/empresas/{empresa}', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'show'])->name('empresas.show');
+        Route::put('/empresas/{empresa}', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'update'])->name('empresas.update');
+        Route::patch('/empresas/{empresa}/estado', [\App\Http\Controllers\Plataforma\EmpresasController::class, 'estado'])->name('empresas.estado');
+
+        Route::post('/empresas/{empresa}/personal', [\App\Http\Controllers\Plataforma\PersonalController::class, 'store'])->name('personal.store');
+        Route::patch('/empresas/{empresa}/personal/{empleado}/activo', [\App\Http\Controllers\Plataforma\PersonalController::class, 'activo'])->whereNumber('empleado')->name('personal.activo');
+        Route::post('/empresas/{empresa}/personal/{empleado}/enlace', [\App\Http\Controllers\Plataforma\PersonalController::class, 'enlace'])->whereNumber('empleado')->middleware('throttle:20,1')->name('personal.enlace');
+    });
+});

@@ -19,13 +19,14 @@ class VerificarPlanEmpresa
 {
     private const SIEMPRE_PERMITIDAS = [
         'logout', 'sesion.latido', 'sesion.token', 'legal.*', 'cuenta.seguridad', 'cuenta.seguridad.*',
-        'bienvenida', 'bienvenida.guardar', 'mi-cuenta.plan', 'contratar.*', 'mi-plan', 'mi-plan.*',
+        'bienvenida', 'bienvenida.guardar', 'mi-cuenta.plan', 'contratar.*', 'mi-plan', 'mi-plan.*', 'plataforma.*',
     ];
 
     public function handle(Request $request, Closure $next): Response
     {
         $empresa = Inquilino::actual();
-        $empleado = $request->user();
+        // Solo empleados de un restaurante (la consola de la plataforma usa otro guard)
+        $empleado = $request->user() instanceof \App\Models\Empleado ? $request->user() : null;
 
         if (! $empresa || ! $empleado || $request->routeIs(...self::SIEMPRE_PERMITIDAS)) {
             return $next($request);

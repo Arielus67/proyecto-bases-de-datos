@@ -7,6 +7,7 @@
 - **La empresa se crea al pagar**: base con el esquema completo y los catálogos iniciales (sin datos de demostración) y la cuenta del administrador; la página del resultado y el correo traen «Crear mi contraseña». La primera vez que entra, el administrador escribe el **nombre de su empresa**.
 - **Lo que permite cada plan**: los módulos que el plan no incluye se ocultan del menú y responden 403 (`config/planes.php` → `restricciones`), y los empleados activos se limitan a los incluidos por rol más los usuarios extra. **Control → Mi plan** muestra vigencia, uso y lo que falta, y lleva a renovar o cambiar de plan.
 - **Vencimiento**: aviso 7 días antes, 7 días de gracia y luego solo consulta hasta renovar.
+- **Consola de la plataforma** (`/plataforma`), con su propio inicio de sesión (`php artisan plataforma:operador`): todos los restaurantes con plan, vigencia, usuarios e ingreso mensual recurrente; alta manual sin pago; cambio de plan, usuarios extra y vencimiento; suspender y reactivar (cierra las sesiones); agregar personal a cualquier restaurante, activarlo o desactivarlo y generar su enlace de contraseña; lista de contrataciones; bitácora de cada acción.
 
 ## [Sin publicar] — 2026-12-01 · Factura electrónica de Hacienda (v4.4)
 
