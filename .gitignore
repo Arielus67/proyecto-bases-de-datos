@@ -23,3 +23,4 @@ yarn-error.log
 
 # Logos subidos desde Control → Empresa (datos de cada instalación)
 /public/img/empresa/
+.env.respaldo-*

@@ -12,6 +12,10 @@ return [
     ],
 
     // Marca del software (quien lo desarrolla), distinta del nombre del restaurante que lo usa
+    // Proxies inversos de confianza (TRUSTED_PROXIES, separados por coma, o *): detrás de Nginx o de un
+    // túnel de Cloudflare se usan sus X-Forwarded-* (HTTPS y la IP real de cada dispositivo)
+    'proxies_confiables' => env('TRUSTED_PROXIES'),
+
     'marca' => [
         'nombre' => env('SISTEMA_MARCA', 'Arqenta System'),
         'url' => env('SISTEMA_MARCA_URL'),

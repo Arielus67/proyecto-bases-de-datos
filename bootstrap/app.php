@@ -31,10 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('inicio'));
 
-        // Detrás de un proxy inverso con HTTPS (Nginx, IIS, balanceador) se confía en X-Forwarded-*
-        if (filled(env('TRUSTED_PROXIES'))) {
-            $middleware->trustProxies(at: env('TRUSTED_PROXIES') === '*' ? '*' : explode(',', env('TRUSTED_PROXIES')));
-        }
+        // Proxies de confianza (Nginx, túnel de Cloudflare...): AppServiceProvider con
+        // config('restaurante.proxies_confiables'); con env() aquí se perdían con config:cache.
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Nunca se registran contraseñas en los informes de error

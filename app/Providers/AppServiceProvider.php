@@ -17,6 +17,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        $proxies = trim((string) config('restaurante.proxies_confiables'));
+        if ($proxies !== '') {
+            \Illuminate\Http\Middleware\TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         // En producción nunca se muestran trazas de error, aunque el .env diga APP_DEBUG=true
         if ($this->app->isProduction() && config('app.debug')) {
             config(['app.debug' => false]);
