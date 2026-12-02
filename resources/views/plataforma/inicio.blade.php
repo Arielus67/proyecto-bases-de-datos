@@ -24,8 +24,8 @@
         <div class="indicador"><dt>Activos</dt><dd>{{ $indicadores['activas'] }}</dd></div>
         <div class="indicador {{ $indicadores['atencion'] ? 'indicador--atencion' : '' }}"><dt>Vencidos o en gracia</dt><dd>{{ $indicadores['atencion'] }}</dd></div>
         <div class="indicador"><dt>Suspendidos</dt><dd>{{ $indicadores['suspendidas'] }}</dd></div>
-        <div class="indicador"><dt>Ingreso mensual recurrente</dt><dd>${{ $dinero($indicadores['mensual']) }}<small>USD</small></dd></div>
-        <div class="indicador"><dt>Cobrado en 30 días</dt><dd>${{ $dinero($indicadores['ingresos30']) }}<small>USD</small></dd></div>
+        <div class="indicador"><dt>Ingreso mensual (USD)</dt><dd>${{ $dinero($indicadores['mensual']) }}</dd></div>
+        <div class="indicador"><dt>Cobrado en 30 días (USD)</dt><dd>${{ $dinero($indicadores['ingresos30']) }}</dd></div>
         <div class="indicador"><dt>Usuarios activos</dt><dd>{{ $indicadores['usuarios'] }}</dd></div>
     </dl>
 
@@ -41,7 +41,7 @@
                 <input type="hidden" name="estado" value="{{ $filtros['estado'] }}">
             @endif
             <label class="solo-lectores" for="buscar">Buscar restaurante</label>
-            <input id="buscar" type="search" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="Nombre, base o correo del administrador">
+            <input id="buscar" type="search" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="Nombre, base o correo">
             <label class="solo-lectores" for="plan">Plan</label>
             <select id="plan" name="plan">
                 <option value="">Todos los planes</option>
@@ -82,7 +82,7 @@
                             <td class="numero cifra">{{ $fila['usuarios'] ?? '—' }}<span class="tenue">/{{ $fila['limite'] }}</span></td>
                             <td><span class="tabla__secundario">{{ $fila['admin'] ?? '—' }}</span></td>
                             <td class="numero cifra">{{ $fila['mensual'] > 0 ? '$' . $dinero($fila['mensual']) : '—' }}</td>
-                            <td class="tabla__acciones"><a class="boton-texto" href="{{ route('plataforma.empresas.show', $e) }}">Administrar <i class="ti ti-chevron-right" aria-hidden="true"></i></a></td>
+                            <td><div class="tabla__acciones"><a class="boton-texto boton-texto--accion" href="{{ route('plataforma.empresas.show', $e) }}">Administrar <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div></td>
                         </tr>
                     @empty
                         <tr><td colspan="8"><div class="vacio"><i class="ti ti-building-store" aria-hidden="true"></i>No hay restaurantes con ese filtro.</div></td></tr>
@@ -97,7 +97,7 @@
             <h2 id="bitacora-titulo">Actividad reciente en la consola</h2>
         </header>
         @if ($bitacora->isEmpty())
-            <p class="vacio">Todavía no hay actividad registrada.</p>
+            <p class="vacio">Aquí aparecerán los restaurantes creados, los cambios de plan y el personal agregado desde la consola.</p>
         @else
             <ul class="eventos">
                 @foreach ($bitacora as $evento)

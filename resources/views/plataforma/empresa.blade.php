@@ -14,6 +14,7 @@
     $ep = $errors->personal;
     $extraEnUso = $enUso ? \App\Support\PlanEmpresa::extraEnUso($cliente, $enUso) : 0;
     $rolElegido = (int) old('id_rol', 0);
+    $activos = $empleados->where('empleado.activo', true)->count();
     $grupoTexto = fn ($g) => $gruposPlan[$g]['nombre'] ?? ucfirst($g);
 @endphp
 
@@ -64,12 +65,12 @@
                 <header class="tarjeta__cabecera">
                     <div>
                         <h2 id="personal-titulo">Personal</h2>
-                        <p>{{ $empleados->where('empleado.activo', true)->count() }} activos de {{ $empleados->count() }}</p>
+                        <p>{{ $activos }} {{ $activos === 1 ? 'activo' : 'activos' }} de {{ $empleados->count() }}</p>
                     </div>
                     <a href="#agregar-personal" class="boton boton--borde boton--compacto"><i class="ti ti-user-plus" aria-hidden="true"></i><span>Agregar</span></a>
                 </header>
                 <div class="tabla-envoltura">
-                    <table class="tabla">
+                    <table class="tabla tabla--compacta">
                         <thead>
                             <tr>
                                 <th scope="col">Persona</th>
@@ -85,11 +86,16 @@
                                         <span class="tabla__principal">{{ $persona->nombre }} {{ $persona->apellido }}</span>
                                         <span class="tabla__secundario">{{ $persona->correo }}</span>
                                     </td>
-                                    <td>{{ $persona->rol->nombre_rol ?? '—' }} <span class="tabla__secundario">cuenta como {{ mb_strtolower($grupoTexto($grupo)) }}</span></td>
+                                    <td>
+                                        {{ $persona->rol->nombre_rol ?? '—' }}
+                                        @if (mb_strtolower($persona->rol->nombre_rol ?? '') !== mb_strtolower($grupoTexto($grupo)))
+                                            <span class="tabla__secundario">cuenta como {{ mb_strtolower($grupoTexto($grupo)) }}</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         <span class="estado estado--{{ $persona->activo ? 'activo' : 'inactivo' }}">{{ $persona->activo ? 'Activo' : 'Inactivo' }}</span>
                                         @if ($persona->sesionActiva)
-                                            <span class="tabla__secundario">con sesión abierta</span>
+                                            <span class="tabla__secundario sin-corte">con sesión abierta</span>
                                         @endif
                                     </td>
                                     <td>
@@ -97,7 +103,7 @@
                                             @if ($persona->activo)
                                                 <form method="POST" action="{{ route('plataforma.personal.enlace', [$cliente, $persona->id_empleado]) }}">
                                                     @csrf
-                                                    <button type="submit" class="boton-texto" title="Generar un enlace para crear o cambiar la contraseña"><i class="ti ti-key" aria-hidden="true"></i> Enlace de contraseña</button>
+                                                    <button type="submit" class="boton-texto" title="Generar un enlace para que cree o cambie su contraseña"><i class="ti ti-key" aria-hidden="true"></i> Enlace<span class="solo-lectores"> de contraseña para {{ $persona->nombre }}</span></button>
                                                 </form>
                                                 <form method="POST" action="{{ route('plataforma.personal.activo', [$cliente, $persona->id_empleado]) }}" data-confirmar="¿Desactivar a {{ $persona->nombre }} {{ $persona->apellido }}? Se cerrará su sesión.">
                                                     @csrf @method('PATCH')
@@ -265,7 +271,7 @@
                             <p>Extra en uso: <span class="cifra">{{ $extraEnUso }}</span> de <span class="cifra">{{ $cliente->usuarios_extra }}</span></p>
                         </div>
                     </header>
-                    <ul class="tarjeta__cuerpo uso">
+                    <ul class="uso">
                         @foreach ($incluidos as $grupo => $cantidad)
                             @php
                                 $usados = $enUso[$grupo] ?? 0;
@@ -287,11 +293,11 @@
                 @if ($contrataciones->isEmpty())
                     <p class="vacio">Sin pagos registrados.</p>
                 @else
-                    <ul class="eventos">
+                    <ul class="eventos eventos--apiladas">
                         @foreach ($contrataciones as $c)
                             <li>
                                 <strong><span class="cifra">{{ $c->numero_orden }}</span> · {{ ucfirst($c->plan) }} {{ $c->periodo }}</strong>
-                                <span><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span> · <span class="cifra">${{ number_format((float) $c->total, 2) }}</span> · {{ $c->tipo === 'RENOVACION' ? 'renovación' : 'alta' }} · <span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span></span>
+                                <span class="eventos__meta"><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span> · <span class="cifra">${{ number_format((float) $c->total, 2) }}</span> · {{ $c->tipo === 'RENOVACION' ? 'renovación' : 'alta' }} · <span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span></span>
                             </li>
                         @endforeach
                     </ul>
@@ -301,7 +307,7 @@
             <section class="tarjeta" aria-labelledby="actividad-titulo">
                 <header class="tarjeta__cabecera"><h2 id="actividad-titulo">Actividad en la consola</h2></header>
                 @if ($bitacora->isEmpty())
-                    <p class="vacio">Sin cambios desde la consola.</p>
+                    <p class="vacio">Los cambios que haga aquí quedarán registrados.</p>
                 @else
                     <ul class="eventos">
                         @foreach ($bitacora as $evento)

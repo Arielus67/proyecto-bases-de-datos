@@ -4,7 +4,7 @@
 
 @php
     $filtrosEstado = ['' => 'Todas', 'PAGADA' => 'Pagadas', 'PENDIENTE' => 'Pendientes', 'RECHAZADA' => 'Rechazadas'];
-    $tipos = ['NUEVA' => 'Alta', 'RENOVACION' => 'Renovación', 'PREVIA' => 'Anterior a la plataforma'];
+    $tipos = ['NUEVA' => 'Alta', 'RENOVACION' => 'Renovación', 'PREVIA' => 'Previa'];
 @endphp
 
 @section('contenido')
@@ -41,7 +41,7 @@
                 <tbody>
                     @forelse ($contrataciones as $c)
                         <tr>
-                            <td class="cifra">{{ $c->numero_orden }}</td>
+                            <td class="cifra sin-corte">{{ $c->numero_orden }}</td>
                             <td>
                                 @if ($c->empresa)
                                     <a class="tabla__principal" href="{{ route('plataforma.empresas.show', $c->empresa) }}">{{ $c->empresa->nombre }}</a>
@@ -50,11 +50,11 @@
                                 @endif
                             </td>
                             <td>{{ $c->nombre_contacto }} {{ $c->apellido_contacto }}<span class="tabla__secundario">{{ $c->correo }}</span></td>
-                            <td>{{ $planes[$c->plan]['nombre'] ?? ucfirst($c->plan) }} <span class="tenue">{{ $c->periodo }}@if ($c->usuarios_extra) · +{{ $c->usuarios_extra }}@endif</span></td>
-                            <td>{{ $tipos[$c->tipo ?? 'NUEVA'] ?? $c->tipo }}</td>
+                            <td>{{ $planes[$c->plan]['nombre'] ?? ucfirst($c->plan) }}<span class="tabla__secundario">{{ $c->periodo }}@if ($c->usuarios_extra) · {{ $c->usuarios_extra }} {{ $c->usuarios_extra === 1 ? 'usuario extra' : 'usuarios extra' }}@endif</span></td>
+                            <td @if (($c->tipo ?? '') === 'PREVIA') title="Pagada antes de que existiera la plataforma multiempresa" @endif>{{ $tipos[$c->tipo ?? 'NUEVA'] ?? $c->tipo }}</td>
                             <td><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span></td>
                             <td class="numero cifra">${{ number_format((float) $c->total, 2, '.', ',') }}</td>
-                            <td class="numero cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y H:i') }}</td>
+                            <td class="numero"><span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span><span class="tabla__secundario cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('H:i') }}</span></td>
                         </tr>
                     @empty
                         <tr><td colspan="8"><div class="vacio"><i class="ti ti-receipt" aria-hidden="true"></i>No hay contrataciones con ese filtro.</div></td></tr>

@@ -17,7 +17,7 @@
         </div>
     </header>
 
-    <section class="tarjeta">
+    <section class="tarjeta tarjeta--formulario">
         <form method="POST" action="{{ route('plataforma.empresas.store') }}" class="tarjeta__cuerpo formulario" data-envio-lento="Creando la base…">
             @csrf
 
@@ -84,7 +84,7 @@
             </div>
 
             <div class="formulario__acciones">
-                <button type="submit" class="boton boton--accion"><i class="ti ti-building-plus" aria-hidden="true"></i><span>Crear restaurante</span></button>
+                <button type="submit" class="boton boton--accion"><i class="ti ti-plus" aria-hidden="true"></i><span>Crear restaurante</span></button>
                 <a href="{{ route('plataforma.inicio') }}" class="boton boton--borde">Cancelar</a>
                 <span class="formulario__nota">Crear la base tarda unos segundos.</span>
             </div>

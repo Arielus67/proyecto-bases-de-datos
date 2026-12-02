@@ -27,6 +27,7 @@ final class BitacoraPlataforma
     }
 
     /** Últimos eventos, con el nombre del operador y de la empresa. */
+    /** Últimos cambios hechos desde la consola; los inicios y cierres de sesión quedan guardados pero no se listan. */
     public static function recientes(int $limite = 12, ?int $idEmpresa = null): \Illuminate\Support\Collection
     {
         try {
@@ -34,6 +35,7 @@ final class BitacoraPlataforma
                 ->leftJoin('OPERADOR_PLATAFORMA as o', 'o.id_operador', '=', 'b.id_operador')
                 ->leftJoin('EMPRESA_CLIENTE as e', 'e.id_empresa', '=', 'b.id_empresa')
                 ->when($idEmpresa, fn ($q) => $q->where('b.id_empresa', $idEmpresa))
+                ->whereNotIn('b.accion', ['acceso', 'salida'])
                 ->orderByDesc('b.id_evento')
                 ->limit($limite)
                 ->get(['b.*', 'o.nombre as operador', 'e.nombre as empresa']);
