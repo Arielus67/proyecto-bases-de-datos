@@ -28,8 +28,11 @@ if (-not $admin -and -not $SoloGenerar) { throw 'Ejecute esta PowerShell como ad
 
 if ($Quitar) {
     if (Get-Service $servicio -ErrorAction SilentlyContinue) { & $httpd -k stop -n $servicio; & $httpd -k uninstall -n $servicio }
+    Stop-ScheduledTask -TaskName $tarea -ErrorAction SilentlyContinue
     Unregister-ScheduledTask -TaskName $tarea -Confirm:$false -ErrorAction SilentlyContinue
-    Get-Process php-cgi -ErrorAction SilentlyContinue | Stop-Process -Force
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*php-fastcgi.ps1*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-Process php-cgi -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Resolve-Path $Php).Path } | Stop-Process -Force
     Write-Host 'Servidor del restaurante desinstalado.'
     return
 }
@@ -54,6 +57,13 @@ if ($SoloGenerar) { return }
 $ocupado = Get-NetTCPConnection -State Listen -LocalPort $Puerto -ErrorAction SilentlyContinue | Where-Object { (Get-Process -Id $_.OwningProcess).ProcessName -ne 'httpd' }
 if ($ocupado) { throw "El puerto $Puerto está ocupado por $((Get-Process -Id $ocupado[0].OwningProcess).ProcessName). Deténgalo (por ejemplo, el Apache del panel de XAMPP) o use -Puerto." }
 
+# Si ya estaba instalado: se detienen el supervisor anterior y sus procesos de PHP
+Stop-ScheduledTask -TaskName $tarea -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*php-fastcgi.ps1*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-Process php-cgi -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Resolve-Path $Php).Path } | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 1
+
 # Procesos de PHP: tarea al encender la PC, como SYSTEM, que los mantiene vivos
 $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$PSScriptRoot\php-fastcgi.ps1`" -Php `"$Php`" -Procesos $Procesos"
 $disparador = New-ScheduledTaskTrigger -AtStartup
@@ -66,7 +76,9 @@ if (-not (Get-Service $servicio -ErrorAction SilentlyContinue)) { & $httpd -k in
 Set-Service $servicio -StartupType Automatic
 Restart-Service $servicio
 
-Start-Sleep -Seconds 3
+Start-Sleep -Seconds 5
+$cantidad = @(Get-Process php-cgi -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq (Resolve-Path $Php).Path }).Count
+Write-Host "Procesos de PHP: $cantidad (deben ser $Procesos)."
 try {
     $r = Invoke-WebRequest "http://127.0.0.1:$Puerto/up" -UseBasicParsing -TimeoutSec 15
     Write-Host "Listo: el sistema responde en http://localhost:$Puerto (código $($r.StatusCode))."
