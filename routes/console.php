@@ -9,17 +9,22 @@ use Illuminate\Support\Facades\Schedule;
 | o dejar abierto: php artisan schedule:work
 */
 
-Schedule::command('restaurante:respaldar')
+// Plataforma multiempresa: las tareas de cada restaurante corren en la base de cada empresa
+$porEmpresa = fn (string $comando) => config('restaurante.multiempresa.activa')
+    ? Schedule::command('empresas:ejecutar', [$comando])
+    : Schedule::command($comando);
+
+$porEmpresa('restaurante:respaldar')
     ->dailyAt((string) config('restaurante.respaldos.hora_automatica', '03:00'))
     ->withoutOverlapping(60)
     ->onOneServer();
 
-Schedule::command('restaurante:depurar')
+$porEmpresa('restaurante:depurar')
     ->dailyAt('03:45')
     ->withoutOverlapping(30);
 
 // Factura electrónica: envío a Hacienda y consulta de respuestas
-Schedule::command('fe:procesar')
+$porEmpresa('fe:procesar')
     ->everyMinute()
     ->withoutOverlapping(10);
 

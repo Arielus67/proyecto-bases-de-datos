@@ -21,6 +21,12 @@ class AsignarContrasena extends Command
     {
         $correo = (string) $this->argument('correo');
 
+        // Plataforma multiempresa: la cuenta está en la base de la empresa del correo
+        if (\App\Support\Inquilino::habilitado() && ($empresa = \App\Support\Inquilino::empresaDeCorreo($correo))) {
+            \App\Support\Inquilino::activar($empresa);
+            $this->line('Empresa: ' . $empresa->nombre);
+        }
+
         $empleado = Empleado::where('correo', $correo)->first();
 
         if (! $empleado) {

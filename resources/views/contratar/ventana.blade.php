@@ -17,11 +17,17 @@
     ])->values();
     $wa = $whatsapp ? 'https://wa.me/' . $whatsapp . '?text=' . rawurlencode("Hola, quiero contratar {$marca}.") : null;
     $error = fn (string $campo) => $errors->first($campo);
+    // Renovación desde «Mi plan» (administrador con sesión): datos de la empresa ya escritos
+    $prellenado = $prellenado ?? [];
+    $previo = fn (string $campo) => old($campo, $prellenado[$campo] ?? '');
 @endphp
 <form class="pago" method="POST" action="{{ route('contratar.crear') }}" data-pago
     data-planes="{{ $datosPlanes->toJson() }}" data-simbolo="{{ $simbolo }}" data-iva="{{ $iva }}" data-moneda="{{ $moneda }}"
     aria-labelledby="{{ $titulo }}">
     @csrf
+    @if (! empty($renovacion))
+        <input type="hidden" name="renovar" value="1">
+    @endif
 
     {{-- ============================== Resumen --}}
     <div class="pago__resumen">
@@ -114,7 +120,7 @@
                 <div class="campo {{ $clase }}">
                     <label for="{{ $titulo }}-{{ $campo }}">{{ $etiqueta }}</label>
                     <input id="{{ $titulo }}-{{ $campo }}" name="{{ $campo }}" type="{{ $tipo }}" autocomplete="{{ $auto }}" maxlength="{{ $max }}"
-                        value="{{ old($campo) }}" required @if ($tipo === 'tel') inputmode="tel" @endif
+                        value="{{ $previo($campo) }}" required @if ($tipo === 'tel') inputmode="tel" @endif
                         @if ($error($campo)) aria-invalid="true" aria-describedby="{{ $titulo }}-{{ $campo }}-error" @endif>
                     <p class="campo__error" id="{{ $titulo }}-{{ $campo }}-error" @if (! $error($campo)) hidden @endif>{{ $error($campo) }}</p>
                 </div>
@@ -124,9 +130,9 @@
                 <label for="{{ $titulo }}-provincia">Provincia</label>
                 <select id="{{ $titulo }}-provincia" name="provincia" autocomplete="address-level1" required
                     @if ($error('provincia')) aria-invalid="true" aria-describedby="{{ $titulo }}-provincia-error" @endif>
-                    <option value="" disabled @selected(! old('provincia'))>Elija una</option>
+                    <option value="" disabled @selected(! $previo('provincia'))>Elija una</option>
                     @foreach ($provincias as $codigo => [$nombre])
-                        <option value="{{ $codigo }}" @selected(old('provincia') === $codigo)>{{ $nombre }}</option>
+                        <option value="{{ $codigo }}" @selected($previo('provincia') === $codigo)>{{ $nombre }}</option>
                     @endforeach
                 </select>
                 <p class="campo__error" id="{{ $titulo }}-provincia-error" @if (! $error('provincia')) hidden @endif>{{ $error('provincia') }}</p>
@@ -135,7 +141,7 @@
             <div class="campo campo--ancho">
                 <label for="{{ $titulo }}-direccion">Dirección</label>
                 <input id="{{ $titulo }}-direccion" name="direccion" type="text" autocomplete="street-address" maxlength="150"
-                    value="{{ old('direccion') }}" required placeholder="Cantón, distrito y señas"
+                    value="{{ $previo('direccion') }}" required placeholder="Cantón, distrito y señas"
                     @if ($error('direccion')) aria-invalid="true" aria-describedby="{{ $titulo }}-direccion-error" @endif>
                 <p class="campo__error" id="{{ $titulo }}-direccion-error" @if (! $error('direccion')) hidden @endif>{{ $error('direccion') }}</p>
             </div>

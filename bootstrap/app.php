@@ -20,11 +20,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\CabecerasSeguridad::class);
 
         $middleware->web(append: [
+            \App\Http\Middleware\IdentificarEmpresa::class,
             \App\Http\Middleware\BloquearDuranteRestauracion::class,
             \App\Http\Middleware\IdentificarUsuarioSql::class,
             \App\Http\Middleware\VerificarSesionUnica::class,
             \App\Http\Middleware\ExigirDosPasos::class,
+            \App\Http\Middleware\VerificarPlanEmpresa::class,
         ]);
+
+        // La empresa se elige apenas hay sesión: antes de autenticar y de resolver los modelos de la ruta
+        $middleware->appendToPriorityList(\Illuminate\Session\Middleware\StartSession::class, \App\Http\Middleware\IdentificarEmpresa::class);
 
         $middleware->encryptCookies(except: ['menu_contraido']);
 

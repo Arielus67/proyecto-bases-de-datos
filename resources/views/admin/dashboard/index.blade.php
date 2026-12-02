@@ -351,6 +351,8 @@
                     @endif
                 </article>
 
+                {{-- Inventario: solo si el plan lo incluye (alertas e insumos) --}}
+                @can('alertas.ver')
                 <article class="panel" aria-labelledby="titulo-inventario">
                     <header class="panel__cabecera">
                         <div>
@@ -380,6 +382,7 @@
                         <div class="vacio vacio--ok"><i class="ti ti-circle-check"></i><p>Todo el inventario está sobre el mínimo.</p></div>
                     @endif
                 </article>
+                @endcan
             </div>
         </section>
     </div>

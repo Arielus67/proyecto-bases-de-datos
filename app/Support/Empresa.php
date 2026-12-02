@@ -46,6 +46,18 @@ final class Empresa
         }
     }
 
+    /** Olvida solo la copia en memoria (al cambiar de empresa en la plataforma multiempresa). */
+    public static function reiniciarMemoria(): void
+    {
+        self::$memoria = null;
+    }
+
+    /** Sin empresa (visitante de la plataforma): valores por defecto con el nombre indicado. */
+    public static function usarNombre(string $nombre): void
+    {
+        self::$memoria = (object) (['nombre_comercial' => $nombre] + self::porDefecto());
+    }
+
     public static function nombre(): string
     {
         return (string) self::datos()->nombre_comercial;

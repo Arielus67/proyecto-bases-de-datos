@@ -15,7 +15,27 @@
                 @include('inicio.icono', ['n' => $estado === 'PAGADA' ? 'check' : ($estado === 'RECHAZADA' ? 'cerrar' : 'reloj')])
             </span>
 
-            @if ($estado === 'PAGADA')
+            @if ($estado === 'PAGADA' && ($contratacion->tipo ?? null) === 'RENOVACION')
+                <h1 id="resultado-titulo">Pago recibido. ¡Plan renovado!</h1>
+                <p class="resultado-pago__bajada">
+                    @if (! empty($empresaCliente?->vence_en))
+                        {{ $empresaCliente->nombre }} queda con el plan {{ $nombrePlan }} vigente hasta el <strong>{{ $empresaCliente->vence_en->format('d/m/Y') }}</strong>.
+                    @else
+                        Estamos aplicando la renovación a su empresa; en unos minutos se verá en «Mi plan».
+                    @endif
+                </p>
+            @elseif ($estado === 'PAGADA' && ! empty($empresaCliente))
+                <h1 id="resultado-titulo">Pago recibido. ¡Bienvenido a {{ $marca }}!</h1>
+                <p class="resultado-pago__bajada">
+                    @if (! empty($enlaceAcceso))
+                        Su sistema ya está listo. Cree la contraseña de su cuenta de administrador
+                        (<strong>{{ $contratacion->correo }}</strong>) y empiece a configurarlo.
+                    @else
+                        Estamos preparando su sistema. En unos minutos le llegará a <strong>{{ $contratacion->correo }}</strong>
+                        el enlace para crear su contraseña; si no, escríbanos.
+                    @endif
+                </p>
+            @elseif ($estado === 'PAGADA')
                 <h1 id="resultado-titulo">Pago recibido. ¡Bienvenido a {{ $marca }}!</h1>
                 <p class="resultado-pago__bajada">
                     Le escribiremos a <strong>{{ $contratacion->correo }}</strong> en el próximo día hábil para crear su
@@ -60,6 +80,10 @@
                     <a class="boton boton--accion boton--grande" href="{{ route('contratar.formulario', ['plan' => $contratacion->plan, 'periodo' => $contratacion->periodo, 'extra' => $contratacion->usuarios_extra]) }}">Intentar de nuevo</a>
                 @elseif ($estado === 'PENDIENTE')
                     <a class="boton boton--accion boton--grande" href="{{ route('contratar.retorno', ['order' => $contratacion->numero_orden]) }}">Volver a revisar</a>
+                @elseif (! empty($enlaceAcceso))
+                    <a class="boton boton--accion boton--grande" href="{{ $enlaceAcceso }}">Crear mi contraseña</a>
+                @elseif (($contratacion->tipo ?? null) === 'RENOVACION' && auth()->check())
+                    <a class="boton boton--accion boton--grande" href="{{ route('mi-cuenta.plan') }}">Volver a mi plan</a>
                 @else
                     <a class="boton boton--accion boton--grande" href="{{ route('mi-plan') }}">Ver mi plan</a>
                 @endif

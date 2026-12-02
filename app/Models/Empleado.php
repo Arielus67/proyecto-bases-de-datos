@@ -76,7 +76,10 @@ class Empleado extends Authenticatable
 
     public function tienePermiso(string $clave): bool
     {
-        return (bool) $this->activo && in_array($clave, $this->permisos(), true);
+        // El permiso tiene que estar en el rol y en el plan contratado por la empresa
+        return (bool) $this->activo
+            && in_array($clave, $this->permisos(), true)
+            && \App\Support\PlanEmpresa::permite($clave);
     }
 
     public function rutaInicio(): ?string

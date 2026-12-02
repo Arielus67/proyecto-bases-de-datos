@@ -41,6 +41,11 @@
             ['admin.fe.edit', 'ti-receipt-tax', 'Facturación electrónica', 'admin.fe.edit'],
         ],
     ];
+
+    // Plataforma multiempresa: el plan contratado de la empresa
+    if (\App\Support\Inquilino::actual()) {
+        $grupos['Control'][] = ['mi-cuenta.plan', 'ti-crown', 'Mi plan', 'mi-cuenta.plan'];
+    }
 @endphp
 
 <aside class="lateral {{ request()->cookie('menu_contraido') === '1' ? 'lateral--contraida' : '' }}" id="menu-lateral" aria-label="Menú principal">

@@ -99,6 +99,26 @@ return [
         ],
     ],
 
+    // Lo que cada plan NO incluye, como permisos del sistema (se admite el comodín «modulo.*»).
+    // Un permiso bloqueado no aparece en el menú ni deja entrar a su pantalla, aunque el rol lo tenga.
+    // Debe coincidir con la tabla «comparacion» de abajo.
+    'restricciones' => [
+        'esencial' => [
+            'insumos.*', 'recetas.*', 'alertas.*',          // Inventario y recetas
+            'turnos.*',                                     // Turnos de caja con supervisión
+            'clientes.*',                                   // Clientes frecuentes
+            'reportes.*',                                   // Reportes por período y producto
+            'roles.crear', 'roles.editar', 'roles.eliminar', // Roles y permisos a la medida
+            'auditoria.*',                                  // Bitácora de auditoría
+            'respaldos.restaurar',                          // Restauración asistida
+        ],
+        'profesional' => [
+            'auditoria.*',
+            'respaldos.restaurar',
+        ],
+        'premium' => [],
+    ],
+
     // Tabla comparativa: [texto, esencial, profesional, premium]; true/false o un texto
     'comparacion' => [
         ['Pedidos por mesa, caja y cocina', true, true, true],

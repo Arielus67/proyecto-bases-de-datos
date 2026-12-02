@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Empleado;
+use App\Models\EmpresaCliente;
+use App\Support\Inquilino;
 use App\Support\SesionUnica;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -31,13 +33,22 @@ class RestablecerContrasenaController extends Controller
     {
         $datos = $request->validate(['correo' => ['required', 'email', 'max:100']]);
 
+        // Plataforma multiempresa: la cuenta está en la base de la empresa del correo
+        $empresa = Inquilino::habilitado() ? Inquilino::empresaDeCorreo($datos['correo']) : null;
+
+        if (Inquilino::habilitado() && ($empresa === null || $empresa->estado !== EmpresaCliente::ACTIVA)) {
+            return redirect()->route('login')->with('success',
+                'Si el correo pertenece a una cuenta activa, te enviamos un enlace para restablecer la contraseña. Vence en ' . self::MINUTOS_VIGENCIA . ' minutos.');
+        }
+
+        if ($empresa) {
+            Inquilino::activar($empresa);
+        }
+
         $empleado = Empleado::where('correo', $datos['correo'])->where('activo', 1)->first();
 
         if ($empleado && filled($empleado->contrasena_hash)) {
-            $enlace = URL::temporarySignedRoute('contrasena.restablecer', now()->addMinutes(self::MINUTOS_VIGENCIA), [
-                'empleado' => $empleado->id_empleado,
-                'huella' => self::huella($empleado),
-            ]);
+            $enlace = self::enlace($empleado, now()->addMinutes(self::MINUTOS_VIGENCIA));
 
             try {
                 Mail::send('correos.restablecer-contrasena', [
@@ -65,7 +76,7 @@ class RestablecerContrasenaController extends Controller
             'accion' => URL::temporarySignedRoute('contrasena.guardar', now()->addMinutes(self::MINUTOS_VIGENCIA), [
                 'empleado' => $empleado,
                 'huella' => $huella,
-            ]),
+            ] + self::parametroEmpresa()),
         ]);
     }
 
@@ -94,6 +105,24 @@ class RestablecerContrasenaController extends Controller
         }
 
         return $empleado;
+    }
+
+    /**
+     * Enlace firmado para (re)establecer la contraseña del empleado de la empresa activa. También
+     * sirve de bienvenida al administrador de una empresa recién creada (con más días de vigencia).
+     */
+    public static function enlace(Empleado $empleado, \DateTimeInterface $vence): string
+    {
+        return URL::temporarySignedRoute('contrasena.restablecer', $vence, [
+            'empleado' => $empleado->id_empleado,
+            'huella' => self::huella($empleado),
+        ] + self::parametroEmpresa());
+    }
+
+    /** En la plataforma multiempresa el enlace dice en qué base está la cuenta. */
+    private static function parametroEmpresa(): array
+    {
+        return Inquilino::id() ? ['empresa' => Inquilino::id()] : [];
     }
 
     private static function huella(Empleado $empleado): string

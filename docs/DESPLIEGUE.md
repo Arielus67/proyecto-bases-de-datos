@@ -143,6 +143,20 @@ La página comercial (`/`) vende los planes y cobra con ONVO. Para cobrar de ver
 
 Si el cliente cierra el navegador después de pagar y el webhook no llega, `onvo:conciliar` (cada 5 minutos, con `schedule:run`) consulta el cobro en ONVO y confirma la contratación. Los planes **no se renuevan solos**: cada periodo es un pago aparte que el cliente hace desde «Mi plan».
 
+## 5c. Plataforma multiempresa (varios restaurantes en el mismo servidor)
+
+Cada restaurante que contrata un plan recibe **su propia base de datos** (`RestauranteDB_e2`, `RestauranteDB_e3`…, con su esquema `_seguridad` y su llave de cédulas). Ninguna empresa ve datos de otra. La base **central** (`DB_CENTRAL_DATABASE`, por defecto `RestauranteCentral`) guarda las empresas, su plan y vencimiento, a qué empresa pertenece cada correo y las contrataciones.
+
+1. Una sola vez, con `DB_BACKUP_USERNAME` (root) configurado:
+   ```
+   php artisan empresas:preparar
+   ```
+   Crea la base central, registra la base actual (`DB_DATABASE`) como **empresa 1** (plan Premium, sin vencimiento), pasa las contrataciones a la central y escribe `MULTIEMPRESA=true` en el `.env`.
+2. Desde ahí, **cada pago aprobado crea la empresa** (base, catálogos iniciales y la cuenta de administrador con el correo del contacto). La página de resultado del pago y el correo traen el enlace **«Crear mi contraseña»** (vence en 7 días). Al entrar por primera vez, el administrador escribe el nombre de su empresa. Si la creación falla, `onvo:conciliar` la reintenta cada 5 minutos.
+3. **El plan manda**: los módulos que el plan no incluye (`config/planes.php` → `restricciones`) desaparecen del menú y responden 403; los empleados activos no pueden pasar de los incluidos por rol más los usuarios extra. **Control → Mi plan** muestra la vigencia y el uso, y permite renovar o cambiar de plan con tarjeta.
+4. **Vencimiento**: 7 días antes aparece un aviso; vencido, siguen 7 días de gracia (`MULTIEMPRESA_DIAS_GRACIA`) y después la empresa queda **solo para consulta** hasta renovar.
+5. Las tareas programadas (respaldos, depuración, Hacienda) corren en cada empresa con `empresas:ejecutar`. Para actualizar el esquema de todas: `php artisan empresas:ejecutar restaurante:actualizar`. Los respaldos de cada empresa van en una subcarpeta `e<id>` de `DB_BACKUP_PATH`.
+
 ## 6. Primer día
 
 1. Entre como administrador: el sistema le pedirá activar la **verificación en dos pasos** (escanee el QR con Google/Microsoft Authenticator y guarde los 8 códigos de respaldo impresos o en un gestor de contraseñas).

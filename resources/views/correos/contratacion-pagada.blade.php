@@ -66,6 +66,12 @@
                             </ol>
                         </td>
                     </tr>
+                    @if (! empty($enlaceAcceso))
+                        <tr><td style="padding:20px 32px 0;">
+                            <a href="{{ $enlaceAcceso }}" style="display:inline-block;padding:12px 20px;background:#077a56;color:#ffffff;border-radius:8px;text-decoration:none;font-weight:bold;font-size:15px;">Crear mi contraseña</a>
+                            <p style="margin:8px 0 0;font-size:13px;color:#6b8280;">Su sistema ya está listo. Entre con {{ $contratacion->correo }} después de crear la contraseña. El enlace vence en {{ config('restaurante.multiempresa.dias_enlace_bienvenida', 7) }} días.</p>
+                        </td></tr>
+                    @endif
                     @if (! empty($enlace))
                         <tr>
                             <td style="padding:20px 32px 0;">

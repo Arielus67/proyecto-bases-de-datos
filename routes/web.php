@@ -26,6 +26,7 @@ use App\Http\Controllers\MesaController;
 use App\Http\Controllers\MetodoPagoController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PedidoController;
+use App\Http\Controllers\PlanEmpresaController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\RecetaController;
 use App\Http\Controllers\ReporteVentasController;
@@ -89,6 +90,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/cuenta/seguridad/activar', [DosPasosController::class, 'activar'])->middleware('throttle:10,1')->name('cuenta.seguridad.activar');
     Route::post('/cuenta/seguridad/codigos', [DosPasosController::class, 'regenerarCodigos'])->middleware('throttle:5,1')->name('cuenta.seguridad.codigos');
     Route::delete('/cuenta/seguridad', [DosPasosController::class, 'desactivar'])->middleware('throttle:5,1')->name('cuenta.seguridad.desactivar');
+
+    // Plataforma multiempresa: nombre de la empresa la primera vez y el plan contratado
+    Route::middleware('can:empresa.configurar')->group(function () {
+        Route::get('/bienvenida', [PlanEmpresaController::class, 'bienvenida'])->name('bienvenida');
+        Route::post('/bienvenida', [PlanEmpresaController::class, 'guardarBienvenida'])->name('bienvenida.guardar');
+        Route::get('/admin/mi-plan', [PlanEmpresaController::class, 'plan'])->name('mi-cuenta.plan');
+    });
 
     Route::get('/sesion/latido', fn () => response()->noContent())->name('sesion.latido');
     // Token vigente para enviar lo que se guardó sin conexión (la página guardada puede tener uno vencido)

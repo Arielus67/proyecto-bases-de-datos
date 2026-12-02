@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Empleado;
 use App\Models\Estacion;
 use App\Models\Rol;
+use App\Support\Inquilino;
+use App\Support\PlanEmpresa;
 use App\Support\SesionUnica;
 use App\Support\Sp;
 use Illuminate\Http\Request;
@@ -59,6 +61,10 @@ class EmpleadoController extends Controller
     {
         [$datos, $tipo, $extra] = $this->validar($request);
 
+        if ($request->boolean('activo') && ($motivo = PlanEmpresa::motivoSinCupo(Rol::with('permisos')->find($datos['id_rol'])))) {
+            return back()->withInput()->with('error', $motivo);
+        }
+
         return $this->intentar(function () use ($request, $datos, $tipo, $extra) {
             $campos = [
                 'nombre'          => $datos['nombre'],
@@ -72,6 +78,7 @@ class EmpleadoController extends Controller
             if (Sp::disponibles()) {
                 // El procedimiento crea el empleado y su subclase en una sola transacción
                 Sp::insertar('sp_empleado_insertar', $campos + $this->parametrosPuesto($tipo, $extra), 'id_empleado');
+                $this->registrarCuentas();
 
                 return;
             }
@@ -95,6 +102,10 @@ class EmpleadoController extends Controller
         $empleado = Empleado::findOrFail($id);
         [$datos, $tipo, $extra] = $this->validar($request, $id);
 
+        if ($request->boolean('activo') && ($motivo = PlanEmpresa::motivoSinCupo(Rol::with('permisos')->find($datos['id_rol']), (int) $empleado->id_empleado))) {
+            return back()->withInput()->with('error', $motivo);
+        }
+
         // Si cambia la contraseña, el rol o se desactiva, las sesiones abiertas de esa persona se cierran
         $cambiaAcceso = filled($datos['contrasena'] ?? null)
             || (int) $datos['id_rol'] !== (int) $empleado->id_rol
@@ -113,6 +124,7 @@ class EmpleadoController extends Controller
 
             if (Sp::disponibles()) {
                 Sp::ejecutar('sp_empleado_actualizar', ['id_empleado' => $empleado->id_empleado] + $campos + $this->parametrosPuesto($tipo, $extra));
+                $this->registrarCuentas();
 
                 return;
             }
@@ -137,10 +149,23 @@ class EmpleadoController extends Controller
     public function destroy($id)
     {
         return $this->intentar(
-            fn () => Sp::ejecutar('sp_empleado_eliminar', ['id_empleado' => (int) $id]),
+            function () use ($id) {
+                Sp::ejecutar('sp_empleado_eliminar', ['id_empleado' => (int) $id]);
+                $this->registrarCuentas();
+            },
             'Empleado eliminado correctamente.',
             'admin.empleados.index'
         );
+    }
+
+    /** Plataforma multiempresa: los correos de la empresa quedan registrados en la base central. */
+    private function registrarCuentas(): void
+    {
+        try {
+            Inquilino::sincronizarCuentas();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('No se pudieron registrar los correos de la empresa en la base central', ['error' => $e->getMessage()]);
+        }
     }
 
     private function catalogos(): array
@@ -164,7 +189,12 @@ class EmpleadoController extends Controller
         $datos = $request->validate([
             'nombre'     => ['required', 'string', 'max:50'],
             'apellido'   => ['required', 'string', 'max:50'],
-            'correo'     => ['required', 'email', 'max:100', Rule::unique('EMPLEADO', 'correo')->ignore($id, 'id_empleado')],
+            'correo'     => ['required', 'email', 'max:100', Rule::unique('EMPLEADO', 'correo')->ignore($id, 'id_empleado'), function (string $atributo, mixed $valor, \Closure $fallar) {
+                // El correo identifica la cuenta en toda la plataforma (inicio de sesión multiempresa)
+                if (Inquilino::correoEnOtraEmpresa((string) $valor)) {
+                    $fallar('Ese correo ya se usa en otra cuenta. Use un correo distinto.');
+                }
+            }],
             'contrasena' => [$id ? 'nullable' : 'required', 'string', \Illuminate\Validation\Rules\Password::defaults()],
             'id_rol'     => ['required', 'integer', 'exists:ROL,id_rol'],
         ]);

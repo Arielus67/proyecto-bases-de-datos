@@ -59,6 +59,8 @@
                                 </div>
                             </div>
 
+                            @include('layouts.partials.aviso-plan')
+
                             <div class="w-full max-w-none">
                                 @yield('contenido')
                             </div>

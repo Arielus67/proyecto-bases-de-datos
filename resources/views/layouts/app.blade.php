@@ -74,6 +74,7 @@
                             </div>
 
                             {{-- Mensajes flash (éxito / error / validación) --}}
+                            @include('layouts.partials.aviso-plan')
                             <x-admin.flash />
 
                             {{-- Contenido de cada vista --}}

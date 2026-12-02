@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\BitacoraEvento;
 use App\Models\Contratacion;
+use App\Models\CuentaEmpresa;
+use App\Support\AprovisionadorEmpresa;
+use App\Support\Inquilino;
 use App\Support\Cotizacion;
 use App\Support\Onvo;
 use App\Support\VerificadorCorreo;
@@ -60,8 +63,12 @@ class ContratacionController extends Controller
             ? max(0, min(Cotizacion::MAX_EXTRA, (int) $request->query('extra')))
             : Cotizacion::usuariosExtraPara($clave, $request->only(['mesero', 'cajero', 'cocina']));
 
+        $renovacion = $request->boolean('renovar') && self::puedeRenovar($request);
+
         return view('contratar.pagina', self::datosVentana() + [
             'seleccion' => ['plan' => $clave, 'periodo' => $periodo, 'extra' => $extra],
+            'renovacion' => $renovacion,
+            'prellenado' => $renovacion ? self::datosRenovacion($request) : [],
         ]);
     }
 
@@ -107,6 +114,16 @@ class ContratacionController extends Controller
             return back()->withInput()->with('pago_error', 'El pago con tarjeta todavía no está disponible. Escríbanos por correo o WhatsApp y le ayudamos a contratar.');
         }
 
+        // Plataforma multiempresa: un administrador con sesión renueva (o cambia) el plan de su empresa;
+        // cualquier otro pago crea una empresa nueva, y su correo no puede pertenecer ya a otra cuenta
+        $renovacion = self::puedeRenovar($request) && $request->boolean('renovar');
+
+        if (Inquilino::habilitado() && ! $renovacion && CuentaEmpresa::find(Str::lower(trim($datos['correo'])))) {
+            return back()->withInput()->withErrors([
+                'correo' => 'Ese correo ya tiene una cuenta en el sistema. Inicie sesión y renueve o cambie su plan desde «Mi plan», o use otro correo para un restaurante nuevo.',
+            ]);
+        }
+
         $cotizacion = Cotizacion::calcular($datos['plan'], $datos['periodo'], (int) $datos['usuarios_extra']);
         $orden = 'ARQ-' . now()->format('ymd') . '-' . Str::upper(Str::random(8));
 
@@ -128,7 +145,10 @@ class ContratacionController extends Controller
             'direccion' => trim($datos['direccion']),
             'estado' => Contratacion::PENDIENTE,
             'fecha_creacion' => now(),
-        ]);
+        ] + (Inquilino::habilitado() ? [
+            'tipo' => $renovacion ? Contratacion::RENOVACION : Contratacion::NUEVA,
+            'id_empresa' => $renovacion ? Inquilino::id() : null,
+        ] : []));
 
         // Solo quien inició la contratación puede ver su resultado
         $request->session()->push('contrataciones', $orden);
@@ -259,6 +279,8 @@ class ContratacionController extends Controller
         return view('contratar.resultado', self::datosVentana() + [
             'contratacion' => $contratacion,
             'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+            'empresaCliente' => $contratacion->estado === Contratacion::PAGADA && Inquilino::habilitado() ? $contratacion->empresa : null,
+            'enlaceAcceso' => $contratacion->estado === Contratacion::PAGADA ? self::enlaceAcceso($contratacion) : null,
         ]);
     }
 
@@ -284,7 +306,64 @@ class ContratacionController extends Controller
     {
         if ($contratacion->estado === Contratacion::PENDIENTE && $contratacion->sesion_pasarela && Onvo::configurado()) {
             $this->confirmar($contratacion, request());
+        } elseif ($contratacion->estado === Contratacion::PAGADA) {
+            // Pagada pero la empresa no se terminó de crear (o la renovación no se aplicó): se reintenta
+            self::aprovisionar($contratacion);
         }
+    }
+
+    /** Crea la empresa de la contratación pagada o le aplica la renovación. Si falla, se reintenta al conciliar. */
+    private static function aprovisionar(Contratacion $contratacion): void
+    {
+        try {
+            AprovisionadorEmpresa::procesar($contratacion);
+        } catch (Throwable $e) {
+            Log::critical('No se pudo crear o renovar la empresa de una contratación pagada', [
+                'orden' => $contratacion->numero_orden, 'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /** Enlace para que el administrador de la empresa recién creada cree su contraseña. */
+    private static function enlaceAcceso(Contratacion $contratacion): ?string
+    {
+        if (! Inquilino::habilitado() || ($contratacion->tipo ?? null) !== Contratacion::NUEVA || ! $contratacion->id_empresa) {
+            return null;
+        }
+
+        $empresa = $contratacion->empresa;
+
+        try {
+            return $empresa ? AprovisionadorEmpresa::enlaceBienvenida($empresa, Str::lower(trim($contratacion->correo))) : null;
+        } catch (Throwable $e) {
+            Log::warning('No se pudo generar el enlace de acceso de la empresa nueva', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+
+            return null;
+        }
+    }
+
+    /** Datos de la última contratación de la empresa (o del administrador) para no volver a escribirlos. */
+    private static function datosRenovacion(Request $request): array
+    {
+        $empresa = Inquilino::actual();
+        $ultima = Contratacion::where('id_empresa', $empresa->id_empresa)->where('estado', Contratacion::PAGADA)->latest('fecha_pago')->first();
+        $empleado = $request->user();
+
+        return [
+            'nombre_restaurante' => $empresa->nombre,
+            'nombre_contacto' => $ultima->nombre_contacto ?? $empleado->nombre,
+            'apellido_contacto' => $ultima->apellido_contacto ?? $empleado->apellido,
+            'correo' => $ultima->correo ?? $empleado->correo,
+            'telefono' => $ultima->telefono ?? '',
+            'provincia' => $ultima->provincia ?? '',
+            'direccion' => $ultima->direccion ?? '',
+        ];
+    }
+
+    /** Un administrador con sesión en una empresa de la plataforma puede renovar o cambiar su plan. */
+    public static function puedeRenovar(Request $request): bool
+    {
+        return Inquilino::actual() !== null && (bool) $request->user()?->can('empresa.configurar');
     }
 
     private function confirmar(Contratacion $contratacion, Request $request): void
@@ -333,7 +412,7 @@ class ContratacionController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($contratacion, $resultado, $pagada) {
+        DB::connection(Inquilino::conexionCentral())->transaction(function () use ($contratacion, $resultado, $pagada) {
             // Un pago confirmado gana aunque antes se haya marcado rechazada (canceló y luego pagó)
             $actualizadas = Contratacion::whereKey($contratacion->getKey())
                 ->whereIn('estado', $pagada ? [Contratacion::PENDIENTE, Contratacion::RECHAZADA] : [Contratacion::PENDIENTE])
@@ -354,8 +433,11 @@ class ContratacionController extends Controller
             $contratacion->refresh();
 
             if ($pagada) {
-                BitacoraEvento::registrar('contratacion_pagada', "Orden {$contratacion->numero_orden}: plan {$contratacion->plan} ({$contratacion->periodo}), {$contratacion->moneda} {$contratacion->total}, {$contratacion->nombre_restaurante}.");
-                DB::afterCommit(function () use ($contratacion) {
+                $detalle = "Orden {$contratacion->numero_orden}: plan {$contratacion->plan} ({$contratacion->periodo}), {$contratacion->moneda} {$contratacion->total}, {$contratacion->nombre_restaurante}.";
+                // En la plataforma multiempresa la bitácora es de cada restaurante: la venta va al log
+                Inquilino::habilitado() ? Log::info('Contratación pagada. ' . $detalle) : BitacoraEvento::registrar('contratacion_pagada', $detalle);
+                DB::connection(Inquilino::conexionCentral())->afterCommit(function () use ($contratacion) {
+                    self::aprovisionar($contratacion);
                     $this->enviarComprobante($contratacion);
                     $this->avisarVentas($contratacion);
                 });
@@ -384,6 +466,7 @@ class ContratacionController extends Controller
                 'whatsapp' => $datos['whatsapp'],
                 'correoVentas' => $datos['correoVentas'],
                 'enlace' => self::enlaceMiPlan($contratacion),
+                'enlaceAcceso' => self::enlaceAcceso($contratacion),
             ], function ($mensaje) use ($contratacion, $plan, $datos) {
                 $mensaje->to($contratacion->correo, $contratacion->nombre_contacto . ' ' . $contratacion->apellido_contacto)
                     ->subject("{$contratacion->nombre_restaurante}: su plan {$plan['nombre']} está activo · {$datos['marca']}");

@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Http\Controllers\ContratacionController;
 use App\Models\Contratacion;
+use App\Models\EmpresaCliente;
+use App\Support\Inquilino;
 use App\Support\Onvo;
 use Illuminate\Console\Command;
 use Throwable;
@@ -21,6 +23,8 @@ class ConciliarPagosOnvo extends Command
 
     public function handle(ContratacionController $controlador): int
     {
+        $this->reintentarEmpresas($controlador);
+
         if (! Onvo::configurado()) {
             $this->line('ONVO no está configurado; no hay nada que conciliar.');
 
@@ -48,5 +52,28 @@ class ConciliarPagosOnvo extends Command
         $this->info($pendientes->count() . ' contratación(es) revisada(s).');
 
         return self::SUCCESS;
+    }
+
+    /** Pagadas cuya empresa no se terminó de crear, o cuya renovación no se aplicó. */
+    private function reintentarEmpresas(ContratacionController $controlador): void
+    {
+        if (! Inquilino::habilitado()) {
+            return;
+        }
+
+        $sinTerminar = Contratacion::where('estado', Contratacion::PAGADA)
+            ->where(function ($q) {
+                $q->where(fn ($n) => $n->where('tipo', Contratacion::NUEVA)->where(fn ($e) => $e->whereNull('id_empresa')
+                    ->orWhereIn('id_empresa', EmpresaCliente::where('estado', EmpresaCliente::CREANDO)->select('id_empresa'))))
+                    ->orWhere(fn ($r) => $r->where('tipo', Contratacion::RENOVACION)->whereNull('fecha_aplicacion'));
+            })
+            ->orderBy('fecha_pago')
+            ->limit(10)
+            ->get();
+
+        foreach ($sinTerminar as $contratacion) {
+            $controlador->conciliar($contratacion);
+            $this->line("{$contratacion->numero_orden}: empresa " . ($contratacion->refresh()->empresa?->estado ?? 'sin crear'));
+        }
     }
 }

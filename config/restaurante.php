@@ -32,6 +32,19 @@ return [
     // restaurante puede apagarse (false) para que «/» lleve directo al inicio de sesión.
     'pagina_comercial' => (bool) env('PAGINA_COMERCIAL', true),
 
+    // Plataforma multiempresa: cada empresa cliente tiene su propia base (RestauranteDB_e<id>)
+    // registrada en la base central (DB_CENTRAL_DATABASE). Con false, el sistema atiende a un
+    // solo restaurante, la base de DB_DATABASE, como antes.
+    'multiempresa' => [
+        'activa' => (bool) env('MULTIEMPRESA', false),
+        // Prefijo de las bases nuevas: RestauranteDB_e2, RestauranteDB_e3...
+        'prefijo_base' => env('MULTIEMPRESA_PREFIJO_BASE', 'RestauranteDB_e'),
+        // Días que se sigue operando con normalidad después del vencimiento del plan
+        'dias_gracia' => (int) env('MULTIEMPRESA_DIAS_GRACIA', 7),
+        // Días de vigencia del enlace para crear la contraseña del administrador nuevo
+        'dias_enlace_bienvenida' => 7,
+    ],
+
     'impersonar_roles_sql' => (bool) env('DB_IMPERSONAR_ROLES', false),
 
     // Genera todos los enlaces con https:// (servidor detrás de un proxy con TLS)

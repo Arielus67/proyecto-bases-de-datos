@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\VerificarSesionUnica;
 use App\Models\Empleado;
+use App\Models\EmpresaCliente;
 use App\Support\DosPasos;
+use App\Support\Inquilino;
 use App\Support\SesionUnica;
 use App\Support\TurnoAutomatico;
 use Illuminate\Database\QueryException;
@@ -41,6 +43,28 @@ class AuthController extends Controller
             ]);
         }
 
+        // Plataforma multiempresa: la cuenta se busca en la base de la empresa a la que pertenece el correo
+        $empresa = null;
+        if (Inquilino::habilitado()) {
+            $empresa = Inquilino::empresaDeCorreo($datos['correo']);
+
+            if ($empresa && $empresa->estado === EmpresaCliente::SUSPENDIDA) {
+                throw ValidationException::withMessages([
+                    'correo' => 'La cuenta de esta empresa está suspendida. Escríbanos para reactivarla.',
+                ]);
+            }
+
+            if (! $empresa || $empresa->estado !== EmpresaCliente::ACTIVA) {
+                RateLimiter::hit($llave, 60);
+
+                throw ValidationException::withMessages([
+                    'correo' => 'El correo o la contraseña no son correctos, o el usuario está inactivo.',
+                ]);
+            }
+
+            Inquilino::activar($empresa);
+        }
+
         $credenciales = [
             'correo' => $datos['correo'],
             'password' => $datos['contrasena'],
@@ -70,6 +94,7 @@ class AuthController extends Controller
 
         if (DosPasos::activa($empleado)) {
             $request->session()->regenerate();
+            $this->recordarEmpresa($request, $empresa);
             $request->session()->put(DosPasosController::PENDIENTE, [
                 'id' => $empleado->id_empleado,
                 'huella' => DosPasosController::huellaCuenta($empleado),
@@ -79,7 +104,17 @@ class AuthController extends Controller
             return redirect()->route('dos-pasos.desafio');
         }
 
+        $this->recordarEmpresa($request, $empresa);
+
         return $this->completarInicio($request, $empleado);
+    }
+
+    /** La empresa queda en la sesión: las siguientes peticiones usan su base. */
+    private function recordarEmpresa(Request $request, ?EmpresaCliente $empresa): void
+    {
+        if ($empresa) {
+            $request->session()->put(Inquilino::SESION, $empresa->id_empresa);
+        }
     }
 
     /** Abre la sesión una vez comprobadas la contraseña y, si aplica, el segundo paso. */

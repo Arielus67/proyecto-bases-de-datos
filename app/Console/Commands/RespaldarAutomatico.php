@@ -101,7 +101,8 @@ class RespaldarAutomatico extends Command
             throw new \RuntimeException('Para exportar la llave se requieren DB_BACKUP_COPIA_EXTERNA y DB_BACKUP_FRASE.');
         }
 
-        $sql = RespaldoMysql::ejecutarSql('SELECT HEX(llave) FROM RestauranteDB_seguridad.LLAVE_CIFRADO WHERE id_llave = 1;');
+        // Cada base tiene su esquema de seguridad: RestauranteDB_seguridad, RestauranteDB_e2_seguridad...
+        $sql = RespaldoMysql::ejecutarSql('SELECT HEX(llave) FROM `' . RespaldoMysql::baseDeDatos() . '_seguridad`.LLAVE_CIFRADO WHERE id_llave = 1;');
         $temporal = tempnam(sys_get_temp_dir(), 'llave_');
         file_put_contents($temporal, trim($sql));
 

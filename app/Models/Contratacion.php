@@ -16,6 +16,14 @@ class Contratacion extends Model
 
     public const RECHAZADA = 'RECHAZADA';
 
+    /** Contratación de una empresa nueva o renovación (o cambio de plan) de una existente */
+    public const NUEVA = 'NUEVA';
+
+    public const RENOVACION = 'RENOVACION';
+
+    /** Pagada antes de la plataforma multiempresa: no crea empresa */
+    public const PREVIA = 'PREVIA';
+
     protected $table = 'CONTRATACION';
 
     protected $primaryKey = 'id_contratacion';
@@ -26,7 +34,7 @@ class Contratacion extends Model
         'numero_orden', 'plan', 'periodo', 'usuarios_extra', 'moneda', 'subtotal', 'iva', 'total',
         'nombre_restaurante', 'nombre_contacto', 'apellido_contacto', 'correo', 'telefono', 'provincia', 'direccion',
         'estado', 'autorizacion', 'id_transaccion', 'ultimos_digitos', 'respuesta_pasarela', 'entorno_pasarela', 'sesion_pasarela',
-        'fecha_creacion', 'fecha_pago',
+        'fecha_creacion', 'fecha_pago', 'tipo', 'id_empresa',
     ];
 
     protected $casts = [
@@ -36,5 +44,17 @@ class Contratacion extends Model
         'total' => 'decimal:2',
         'fecha_creacion' => 'datetime',
         'fecha_pago' => 'datetime',
+        'id_empresa' => 'integer',
     ];
+
+    /** Vive en la base central: la ven igual la página comercial y cualquier empresa. */
+    public function getConnectionName(): ?string
+    {
+        return \App\Support\Inquilino::conexionCentral();
+    }
+
+    public function empresa(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(EmpresaCliente::class, 'id_empresa', 'id_empresa');
+    }
 }

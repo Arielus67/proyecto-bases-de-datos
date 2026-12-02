@@ -1,5 +1,13 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-02 · Plataforma multiempresa
+
+### Nuevo
+- **Multiempresa con una base por empresa**: cada restaurante tiene su propia base (`RestauranteDB_e<id>`) y la base central `RestauranteCentral` guarda empresas, planes, contrataciones y a qué empresa pertenece cada correo. El inicio de sesión, la recuperación de contraseña, la caché, los respaldos y las tareas programadas usan la base de la empresa. `php artisan empresas:preparar` convierte la instalación actual en la empresa 1.
+- **La empresa se crea al pagar**: base con el esquema completo y los catálogos iniciales (sin datos de demostración) y la cuenta del administrador; la página del resultado y el correo traen «Crear mi contraseña». La primera vez que entra, el administrador escribe el **nombre de su empresa**.
+- **Lo que permite cada plan**: los módulos que el plan no incluye se ocultan del menú y responden 403 (`config/planes.php` → `restricciones`), y los empleados activos se limitan a los incluidos por rol más los usuarios extra. **Control → Mi plan** muestra vigencia, uso y lo que falta, y lleva a renovar o cambiar de plan.
+- **Vencimiento**: aviso 7 días antes, 7 días de gracia y luego solo consulta hasta renovar.
+
 ## [Sin publicar] — 2026-12-01 · Factura electrónica de Hacienda (v4.4)
 
 ### Nuevo
