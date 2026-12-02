@@ -12,12 +12,14 @@ comprobantes legalmente válidos.
 > XAdES-EPES en PHP, envío/consulta al API, reintentos (`fe:procesar`), panel de
 > comprobantes, configuración, CABYS con buscador, correo al cliente y situación
 > «sin internet». Actualización 006. Verificado con pruebas (XSD + firma) y sobre
-> facturas reales con Hacienda simulada.
+> facturas reales con Hacienda simulada. Las pruebas validan contra dos juegos de XSD:
+> `resources/xsd/v4.4` (revisión con los códigos agregados después) y
+> `resources/xsd/v4.4-atv` (la publicada en el ATV, `docs/esquemas/2024/v4.4/`, más
+> estricta en el teléfono, la clave y la cantidad de firmas). El XML cumple ambos.
 >
 > **Pendiente (requiere al restaurante o al proveedor):** credenciales del sandbox
 > del ATV y llave .p12 para la prueba real; `FE_PROVEEDOR_SISTEMAS` (cédula de
-> Arqenta); comparar `resources/xsd/v4.4` con los XSD publicados en el ATV
-> (`docs/esquemas/2024/v4.4/`); revisión de un contador de la leyenda y de los CABYS
+> Arqenta); revisión de un contador de la leyenda y de los CABYS
 > de cada menú. No se implementó la contingencia en papel (situación 2), que se
 > usa solo cuando el emisor no puede generar comprobantes.
 

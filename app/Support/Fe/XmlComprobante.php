@@ -147,7 +147,8 @@ final class XmlComprobante
 
     private function telefono(DOMElement $padre, ?string $telefono): void
     {
-        $digitos = preg_replace('/\D/', '', (string) $telefono);
+        // Sin ceros a la izquierda: Hacienda exige NumTelefono ≥ 10000000
+        $digitos = ltrim((string) preg_replace('/\D/', '', (string) $telefono), '0');
 
         // Se quita el 506 inicial si viene con código de país
         if (strlen($digitos) === 11 && str_starts_with($digitos, '506')) {

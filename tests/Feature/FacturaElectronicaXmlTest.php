@@ -68,13 +68,17 @@ class FacturaElectronicaXmlTest extends TestCase
         $doc = new DOMDocument();
         $doc->loadXML($xml);
 
-        libxml_use_internal_errors(true);
-        libxml_clear_errors();
-        $valido = $doc->schemaValidate(resource_path("xsd/v4.4/{$archivo}.xsd"));
-        $errores = array_map(fn ($e) => trim($e->message) . ' (línea ' . $e->line . ')', libxml_get_errors());
-        libxml_clear_errors();
+        // v4.4: revisión con los códigos agregados después; v4.4-atv: la publicada en el ATV
+        // (docs/esquemas/2024/v4.4), más estricta en algunos campos. Tiene que cumplir ambas.
+        foreach (['v4.4', 'v4.4-atv'] as $carpeta) {
+            libxml_use_internal_errors(true);
+            libxml_clear_errors();
+            $valido = $doc->schemaValidate(resource_path("xsd/{$carpeta}/{$archivo}.xsd"));
+            $errores = array_map(fn ($e) => trim($e->message) . ' (línea ' . $e->line . ')', libxml_get_errors());
+            libxml_clear_errors();
 
-        $this->assertTrue($valido, "El XML no cumple el XSD v4.4:\n" . implode("\n", $errores));
+            $this->assertTrue($valido, "El XML no cumple el XSD {$carpeta}:\n" . implode("\n", $errores));
+        }
     }
 
     public function test_la_clave_tiene_50_digitos_en_el_orden_de_hacienda(): void
