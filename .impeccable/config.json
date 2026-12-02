@@ -1,0 +1,13 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "tabler-icons",
+        "createdAt": "2026-12-02T20:57:35.515Z"
+      }
+    ]
+  }
+}
