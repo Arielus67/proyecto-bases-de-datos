@@ -30,7 +30,7 @@
 
     {{-- Indicadores: tres grupos en una sola banda, sin tarjetas sueltas --}}
     <section class="resumen" aria-label="Indicadores">
-        <dl class="resumen__grupo">
+        <dl class="resumen__grupo resumen__grupo--amplio">
             <dt class="resumen__titulo"><a href="{{ route('plataforma.empresas.index') }}">Restaurantes</a></dt>
             <dd>
                 <dl class="resumen__cifras">
@@ -69,6 +69,15 @@
         </dl>
     </section>
 
+    {{-- Cuerpo: las gráficas a la izquierda; en el riel, lo que pide acción y lo último que pasó --}}
+    <div class="tablero">
+    <div class="graficas">
+        @foreach (['restaurantes', 'usuarios', 'ingresos', 'situacion', 'actividad'] as $clave)
+            @include('plataforma.partes.grafica')
+        @endforeach
+    </div>
+
+    <div class="riel">
     @if ($alertas)
         <section class="tarjeta alertas" aria-labelledby="alertas-titulo">
             <header class="tarjeta__cabecera"><h2 id="alertas-titulo">Requiere atención</h2></header>
@@ -102,57 +111,15 @@
         </section>
     @endif
 
-    <div class="graficas">
-        @foreach (['restaurantes', 'usuarios', 'ingresos', 'situacion', 'actividad'] as $clave)
-            @php
-                $vacia = ($clave === 'ingresos' && $sinIngresos) || ($clave === 'actividad' && $sinActividad) || collect($graficas[$clave]['valores'])->isEmpty();
-            @endphp
-            <section @class(['tarjeta', 'grafica', 'grafica--ancha' => in_array($clave, ['actividad'], true)]) aria-labelledby="g-{{ $clave }}">
-                <header class="tarjeta__cabecera">
-                    <div>
-                        <h2 id="g-{{ $clave }}">{{ $tablaGrafica[$clave][0] }}</h2>
-                        <p>
-                            @switch($clave)
-                                @case('restaurantes') Últimos 12 meses, por fecha de alta (incluye eliminados) @break
-                                @case('usuarios') Últimos 12 meses, por fecha de ingreso de cada cuenta @break
-                                @case('ingresos') Contrataciones pagadas, por fecha de pago @break
-                                @case('actividad') Últimos 30 días: accesos y cambios hechos desde la consola @break
-                                @case('situacion') Situación actual de cada restaurante @break
-                            @endswitch
-                        </p>
-                    </div>
-                </header>
-                <div class="tarjeta__cuerpo">
-                    @if ($vacia)
-                        <p class="vacio"><i class="ti ti-chart-bar-off" aria-hidden="true"></i>{{ $clave === 'ingresos' ? 'Todavía no hay contrataciones pagadas en estos 12 meses.' : 'Sin datos en este periodo.' }}</p>
-                    @else
-                        <div class="grafica__lienzo"><canvas data-grafica="{{ $clave }}" role="img" aria-label="{{ $tablaGrafica[$clave][0] }}"></canvas></div>
-                        <details class="grafica__datos">
-                            <summary>Ver los datos</summary>
-                            <div class="tabla-envoltura">
-                                <table class="tabla tabla--compacta">
-                                    <thead><tr><th scope="col">{{ $clave === 'situacion' ? 'Situación' : ($clave === 'actividad' ? 'Día' : 'Mes') }}</th><th scope="col" class="numero">{{ $tablaGrafica[$clave][1] }}</th></tr></thead>
-                                    <tbody>
-                                        @foreach ($graficas[$clave]['etiquetas'] as $n => $etiqueta)
-                                            <tr><td>{{ $etiqueta }}</td><td class="numero cifra">{{ $clave === 'ingresos' ? $dinero($graficas[$clave]['valores'][$n]) : $graficas[$clave]['valores'][$n] }}</td></tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </details>
-                    @endif
-                </div>
-            </section>
-        @endforeach
-    </div>
-
-    <section class="tarjeta" aria-labelledby="bitacora-titulo">
+    <section class="tarjeta bitacora" aria-labelledby="bitacora-titulo">
         <header class="tarjeta__cabecera">
-            <h2 id="bitacora-titulo">Actividad reciente en la consola</h2>
+            <h2 id="bitacora-titulo">Actividad reciente</h2>
             <a class="boton-texto boton-texto--accion" href="{{ route('plataforma.auditoria') }}">Toda la auditoría <i class="ti ti-chevron-right" aria-hidden="true"></i></a>
         </header>
         @include('plataforma.partes.eventos', ['eventos' => $bitacora, 'vacio' => 'Aquí aparecerán los accesos y los cambios hechos desde la consola.'])
     </section>
+    </div>
+    </div>
 @endsection
 
 @push('scripts')
