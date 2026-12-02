@@ -4,7 +4,7 @@
 @section('area', 'Caja')
 
 @push('css')
-    <link rel="stylesheet" href="{{ asset('css/modulos/caja.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/modulos/caja.css') }}?v={{ @filemtime(public_path('css/modulos/caja.css')) }}">
 @endpush
 
 @section('contenido')
@@ -79,13 +79,60 @@
                         @endforeach
                     </select>
 
-                    <label class="cobro-label" for="cobro-cliente">Cliente (opcional)</label>
-                    <select id="cobro-cliente" class="cobro-input">
-                        <option value="">Sin cliente</option>
-                        @foreach ($clientes as $cl)
-                            <option value="{{ $cl->id_cliente }}">{{ $cl->nombre }}</option>
-                        @endforeach
-                    </select>
+                    {{-- Cliente: buscar por nombre o cédula, o registrar uno nuevo con la cédula del padrón (js/modulos/clientes-caja.js) --}}
+                    <div class="cliente-caja" data-cliente-caja
+                        data-buscar="{{ route('caja.clientes.buscar') }}"
+                        data-padron="{{ route('caja.clientes.padron', '__CEDULA__') }}"
+                        data-crear="{{ route('caja.clientes.store') }}">
+                        <input type="hidden" id="cobro-cliente" value="">
+                        <label class="cobro-label" for="cliente-buscar">Cliente (opcional, para factura electrónica)</label>
+
+                        <div class="cliente-caja__elegido" data-elegido hidden>
+                            <i class="ti ti-user-check" aria-hidden="true"></i>
+                            <div class="cliente-caja__datos">
+                                <strong data-elegido-nombre></strong>
+                                <span class="gris" data-elegido-detalle></span>
+                            </div>
+                            <button type="button" class="cliente-caja__quitar" data-quitar aria-label="Quitar el cliente"><i class="ti ti-x"></i></button>
+                        </div>
+
+                        <div data-buscador>
+                            <div class="cliente-caja__fila">
+                                <input type="search" id="cliente-buscar" class="cobro-input cliente-caja__texto" data-texto
+                                    placeholder="Nombre o cédula" autocomplete="off" maxlength="100">
+                                <button type="button" class="cliente-caja__boton" data-buscar aria-label="Buscar cliente"><i class="ti ti-search"></i></button>
+                            </div>
+                            <ul class="cliente-caja__lista" data-lista></ul>
+                            <button type="button" class="cliente-caja__nuevo" data-abrir-nuevo><i class="ti ti-user-plus"></i> Registrar cliente nuevo</button>
+                        </div>
+
+                        <div class="cliente-caja__form" data-nuevo hidden>
+                            <label class="cobro-label" for="cliente-cedula">Cédula</label>
+                            <div class="cliente-caja__fila">
+                                <input type="text" id="cliente-cedula" class="cobro-input cliente-caja__texto" data-campo="cedula"
+                                    inputmode="numeric" maxlength="20" placeholder="Ej.: 112340567" autocomplete="off">
+                                <button type="button" class="cliente-caja__boton cliente-caja__boton--texto" data-consultar><i class="ti ti-id"></i> Consultar</button>
+                            </div>
+                            <label class="cobro-label" for="cliente-nombre">Nombre</label>
+                            <input type="text" id="cliente-nombre" class="cobro-input" data-campo="nombre" maxlength="50" autocomplete="off">
+                            <label class="cobro-label" for="cliente-apellido">Apellidos</label>
+                            <input type="text" id="cliente-apellido" class="cobro-input" data-campo="apellido" maxlength="50" autocomplete="off">
+                            <label class="cobro-label" for="cliente-correo">Correo (recibe la factura)</label>
+                            <input type="email" id="cliente-correo" class="cobro-input" data-campo="correo" maxlength="100" autocomplete="off">
+                            <label class="cobro-label" for="cliente-telefono">Teléfono (opcional)</label>
+                            <input type="tel" id="cliente-telefono" class="cobro-input" data-campo="telefono" maxlength="20" autocomplete="off">
+                            <label class="cliente-caja__acepta">
+                                <input type="checkbox" data-campo="acepta_privacidad" value="1">
+                                <span>El cliente acepta el <a href="{{ route('legal.privacidad') }}" target="_blank" rel="noopener">aviso de privacidad</a></span>
+                            </label>
+                            <div class="cliente-caja__fila cliente-caja__acciones">
+                                <button type="button" class="cliente-caja__guardar" data-guardar><i class="ti ti-device-floppy"></i> Guardar y usar</button>
+                                <button type="button" class="cliente-caja__cancelar" data-cancelar>Cancelar</button>
+                            </div>
+                        </div>
+
+                        <p class="cliente-caja__estado" data-estado role="status" aria-live="polite"></p>
+                    </div>
 
                     <label class="cobro-label" for="cobro-descuento">Descuento (%)</label>
                     <input type="number" id="cobro-descuento" class="cobro-input" min="0" max="100"
@@ -169,4 +216,5 @@
     @endphp
     <script type="application/json" id="datos-caja">@json($datosCaja)</script>
     <script src="{{ asset('js/modulos/caja.js') }}"></script>
+    <script src="{{ asset('js/modulos/clientes-caja.js') }}?v={{ @filemtime(public_path('js/modulos/clientes-caja.js')) }}"></script>
 @endpush

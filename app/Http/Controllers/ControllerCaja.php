@@ -67,15 +67,9 @@ class ControllerCaja extends Controller
 
         $metodos = MetodoPago::orderBy('nombre_metodo')->get(['id_metodo_pago', 'nombre_metodo']);
 
-        $clientes = $sql->table('CLIENTE')
-            ->orderBy('apellido')->orderBy('nombre')
-            ->select('id_cliente', 'nombre', 'apellido')
-            ->get()
-            ->map(fn ($c) => (object) ['id_cliente' => $c->id_cliente, 'nombre' => trim($c->nombre . ' ' . $c->apellido)]);
-
         $supervisaCajas = $empleado->can('caja.supervisar');
 
-        return view('cajero.facturas.index', compact('pedidos', 'pedidosJs', 'cajeros', 'metodos', 'clientes', 'supervisaCajas'));
+        return view('cajero.facturas.index', compact('pedidos', 'pedidosJs', 'cajeros', 'metodos', 'supervisaCajas'));
     }
 
     /** El cajero abre su propio turno (por ejemplo, después de cerrar el anterior) sin pedírselo al administrador. */

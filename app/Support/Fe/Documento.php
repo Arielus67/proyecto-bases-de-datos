@@ -113,7 +113,8 @@ final class Documento
 
         return match (true) {
             strlen($digitos) === 9 && $digitos[0] !== '0' => '01',
-            strlen($digitos) === 10 && $digitos[0] === '3' => '02',
+            // Jurídicas: 2 (Gobierno Central), 3 (personas jurídicas), 4 (instituciones autónomas)
+            strlen($digitos) === 10 && in_array($digitos[0], ['2', '3', '4'], true) => '02',
             in_array(strlen($digitos), [11, 12], true) => '03',
             strlen($digitos) === 10 => '04',
             default => null,

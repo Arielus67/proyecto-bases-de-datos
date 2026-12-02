@@ -95,6 +95,8 @@ class FacturaElectronicaXmlTest extends TestCase
     {
         $this->assertSame('01', Documento::tipoIdentificacionPorNumero('1-1234-0567'));
         $this->assertSame('02', Documento::tipoIdentificacionPorNumero('3101123456'));
+        $this->assertSame('02', Documento::tipoIdentificacionPorNumero('4-000-042139'), 'Institución autónoma (ICE)');
+        $this->assertSame('02', Documento::tipoIdentificacionPorNumero('2100042005'), 'Gobierno Central');
         $this->assertSame('03', Documento::tipoIdentificacionPorNumero('155812345678'));
         $this->assertNull(Documento::tipoIdentificacionPorNumero('123'));
 

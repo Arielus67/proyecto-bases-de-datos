@@ -59,4 +59,13 @@ return [
     // Carpeta dentro de public/ donde se guardan las fotos de los productos
     'carpeta_fotos' => 'img/productos',
 
+    // Consulta de cédulas al registrar clientes en la caja (App\Support\Padron). GoMeta carga el
+    // padrón del TSE; sin llave permite 20 consultas cada 5 minutos por IP (llave gratuita en
+    // https://apis.gometa.org/cedulas/signup). Hacienda es la fuente de respaldo.
+    'padron' => [
+        'gometa_url' => env('PADRON_GOMETA_URL', 'https://apis.gometa.org/cedulas'),
+        'gometa_llave' => env('PADRON_GOMETA_LLAVE', ''),
+        'hacienda_url' => env('PADRON_HACIENDA_URL', 'https://api.hacienda.go.cr/fe/ae'),
+    ],
+
 ];

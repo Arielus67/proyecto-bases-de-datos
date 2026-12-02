@@ -5,6 +5,7 @@ use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\ClientesCajaController;
 use App\Http\Controllers\ControllerCaja;
 use App\Http\Controllers\ControllerCocina;
 use App\Http\Controllers\ControllerMesa;
@@ -203,6 +204,10 @@ Route::middleware(['auth', 'can:caja.usar', 'rol.sql:cajero'])->group(function (
     Route::get('/caja/facturas', [ControllerCaja::class, 'facturas'])->name('caja.facturas');
     Route::post('/caja/cobrar/{id}', [ControllerCaja::class, 'cobrar'])->name('caja.cobrar');
     Route::get('/caja/ticket/{numero}', [ControllerCaja::class, 'ticket'])->name('caja.ticket');
+    // Clientes desde el cobro: buscar, consultar la cédula en el padrón y registrar
+    Route::get('/caja/clientes', [ClientesCajaController::class, 'buscar'])->middleware('throttle:60,1')->name('caja.clientes.buscar');
+    Route::get('/caja/clientes/padron/{cedula}', [ClientesCajaController::class, 'padron'])->middleware('throttle:20,1')->name('caja.clientes.padron');
+    Route::post('/caja/clientes', [ClientesCajaController::class, 'store'])->middleware('throttle:20,1')->name('caja.clientes.store');
     Route::post('/caja/turnos/abrir', [ControllerCaja::class, 'abrirTurno'])->name('caja.turno.abrir');
     Route::get('/caja/turnos/{id}/resumen', [ControllerCaja::class, 'resumenTurno'])->name('caja.turno.resumen');
     Route::post('/caja/turnos/{id}/cerrar', [ControllerCaja::class, 'cerrarTurno'])->name('caja.turno.cerrar');
