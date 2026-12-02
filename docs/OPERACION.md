@@ -20,6 +20,24 @@
 3. `storage/logs/laravel-AAAA-MM-DD.log` no muestra errores `CRITICAL` ni `ERROR` repetidos.
 4. Espacio libre en disco del servidor y de la carpeta de respaldos.
 
+## Si se cae el internet
+
+Meseros, cocina y caja siguen trabajando en los dispositivos que ya tenían su pantalla abierta (o la abrieron al menos una vez con internet desde que iniciaron sesión):
+
+| Pantalla | Sin internet | Al volver la conexión |
+|---|---|---|
+| **Mesero** | Toma comandas con el menú guardado, agrega rondas y marca entregas. La mesa muestra «Comanda por enviar». | Se envían solas, en orden, a cocina. Si la mesa ya tenía un pedido abierto, se agregan como ronda de ese pedido. |
+| **Cocina** | Ve las comandas que ya tenía y las marca en preparación o listas («por enviar»). | Los cambios se envían en orden. Las comandas tomadas sin internet en otros dispositivos aparecen cuando esos dispositivos las envían. |
+| **Caja** | Cobra **solo en efectivo** los pedidos que ya veía, e imprime un **comprobante provisional**. Tarjeta y SINPE necesitan internet. | Se registra el cobro y se emite la factura (y el comprobante electrónico) con la hora del envío. |
+
+- Abajo al centro aparece el aviso «Sin conexión · N por enviar». Tocándolo se ve la lista.
+- **No cierre la sesión** mientras haya operaciones por enviar: quedan guardadas a nombre de quien las hizo y solo se envían cuando esa persona vuelve a entrar en el mismo dispositivo.
+- Si al volver la conexión la sesión venció, el aviso pide «Inicie sesión de nuevo»: al entrar, se envía todo.
+- Lo que el servidor rechace (por ejemplo, un cobro cuyo pedido cambió mientras no había internet) queda **«con error»**: en el aviso se ve el motivo y se puede **Reintentar** (después de corregirlo) o **Descartar**. Un cobro en efectivo con error significa que el dinero se recibió pero la factura no se emitió: cóbrelo de nuevo con internet y revise el cierre de turno.
+- Nada se registra dos veces: cada operación lleva una clave única y el servidor reconoce los reintentos.
+- Cada operación hecha sin internet queda en la **bitácora** («OPERACION_SIN_CONEXION») con la hora en que se hizo y la hora en que llegó.
+- No funcionan sin internet: abrir o cerrar turnos, buscar o registrar clientes, reportes y administración.
+
 ## Recuperación
 
 ### A. Se borraron o dañaron datos (el servidor funciona)

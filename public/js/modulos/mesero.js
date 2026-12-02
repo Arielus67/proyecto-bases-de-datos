@@ -25,6 +25,71 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'token-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11);
     }
 
+    const CLAVE_MENU = 'restaurante-menu-mesero';
+
+    function guardarMenu(html) {
+        try { localStorage.setItem(CLAVE_MENU, html); } catch (error) { /* almacenamiento lleno o bloqueado */ }
+    }
+
+    function leerMenu() {
+        try { return localStorage.getItem(CLAVE_MENU); } catch (error) { return null; }
+    }
+
+    /** Envía con la cola sin conexión si está disponible (y si no, como antes). */
+    async function enviarOperacion(op) {
+        if (window.SinConexion) return SinConexion.enviar(op);
+
+        const respuesta = await fetch(op.url, {
+            method: op.metodo,
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
+            body: op.cuerpo ? JSON.stringify(op.cuerpo) : undefined
+        });
+        return { estado: 'enviado', respuesta, resultado: await respuesta.json() };
+    }
+
+    /** Marca en las mesas y las entregas lo que está guardado en el dispositivo y aún no llegó al servidor. */
+    async function marcarPendientes() {
+        if (!window.SinConexion) return;
+        const pendientes = await SinConexion.pendientes();
+        const comandas = new Map();
+        const entregas = new Set();
+
+        pendientes.forEach(e => {
+            if ((e.tipo === 'comanda' || e.tipo === 'ronda') && e.datos.mesa) comandas.set(String(e.datos.mesa), (comandas.get(String(e.datos.mesa)) || 0) + 1);
+            if (e.tipo === 'entrega' && e.datos.pedido) entregas.add(String(e.datos.pedido));
+        });
+
+        document.querySelectorAll('.mesa-card').forEach(card => {
+            let marca = card.querySelector('.pendiente-envio');
+            const cantidad = comandas.get(card.dataset.mesaId);
+            if (!cantidad) { if (marca) marca.remove(); return; }
+            if (!marca) {
+                marca = document.createElement('span');
+                marca.className = 'pendiente-envio';
+                card.appendChild(marca);
+            }
+            marca.innerHTML = '<i class="ti ti-cloud-upload" aria-hidden="true"></i> ';
+            marca.append(cantidad === 1 ? 'Comanda por enviar' : cantidad + ' comandas por enviar');
+        });
+
+        document.querySelectorAll('.btn-entregar').forEach(boton => {
+            const tarjeta = boton.closest('.entrega-card');
+            if (tarjeta) tarjeta.hidden = entregas.has(boton.dataset.id);
+        });
+    }
+
+    document.addEventListener('sin-conexion:cambio', marcarPendientes);
+    document.addEventListener('sin-conexion:enviado', evento => {
+        const e = evento.detail.entrada;
+        if (e.tipo === 'comanda' || e.tipo === 'ronda') {
+            Restaurante.notificar(e.descripcion + ': enviada a cocina' + (evento.detail.resultado.id_pedido ? ' (pedido #' + evento.detail.resultado.id_pedido + ')' : '') + '.', 'exito', 5000);
+        }
+        if (sondeo) sondeo.ahora();
+    });
+    document.addEventListener('sin-conexion:fallido', evento => {
+        Restaurante.notificar(evento.detail.entrada.descripcion + ': ' + evento.detail.entrada.error, 'error', 8000);
+    });
+
     const textoBoton = () => mesaActual && mesaActual.pedido
         ? 'Agregar al pedido #' + mesaActual.pedido
         : 'Registrar comanda';
@@ -136,14 +201,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error('Error HTTP ' + respuesta.status);
                 }
 
-                contenidoMenu.innerHTML = await respuesta.text();
+                const html = await respuesta.text();
+                contenidoMenu.innerHTML = html;
+                guardarMenu(html);
                 actualizarContador();
 
                 const buscador = document.getElementById('menu-buscar');
                 if (buscador) buscador.focus();
 
             } catch (error) {
-                contenidoMenu.innerHTML = '<div class="menu-cargando menu-cargando--error"><i class="ti ti-wifi-off"></i> No se pudo cargar el menú. Inténtalo nuevamente.</div>';
+                // Sin internet: el menú guardado la última vez que se abrió (precios de ese momento;
+                // el servidor cobra con los precios vigentes al recibir la comanda)
+                const guardado = leerMenu();
+                if (guardado) {
+                    contenidoMenu.innerHTML = guardado;
+                    const etiqueta = contenidoMenu.querySelector('.menu__mesa');
+                    if (etiqueta) etiqueta.textContent = 'Mesa ' + mesaActual.numero + ' · sin conexión';
+                    actualizarContador();
+                } else {
+                    contenidoMenu.innerHTML = '<div class="menu-cargando menu-cargando--error"><i class="ti ti-wifi-off"></i> No se pudo cargar el menú. Inténtalo nuevamente.</div>';
+                }
                 console.error(error);
             }
 
@@ -357,18 +434,35 @@ document.addEventListener('DOMContentLoaded', () => {
             detalles: detalles
         };
 
+        const unidades = detalles.reduce((t, d) => t + d.cantidad, 0);
+
         try {
-            const respuesta = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrf,
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(payload)
+            const envio = await enviarOperacion({
+                url: url,
+                metodo: 'POST',
+                cuerpo: payload,
+                tipo: agregando ? 'ronda' : 'comanda',
+                descripcion: (agregando ? 'Ronda para el pedido #' + mesaActual.pedido : 'Comanda de la mesa ' + mesaActual.numero) +
+                    ' (' + unidades + (unidades === 1 ? ' producto)' : ' productos)'),
+                datos: {
+                    mesa: mesaActual.id,
+                    pedido: mesaActual.pedido,
+                    urlAgregar: config.urlPedidos + '/__ID__/agregar'
+                }
             });
 
-            const resultado = await respuesta.json();
+            if (envio.estado === 'encolado') {
+                Restaurante.notificar('Sin conexión: la comanda quedó guardada en este dispositivo y se enviará a cocina en cuanto vuelva el internet.', 'aviso', 7000);
+                vaciarMesaActual();
+                marcarPendientes();
+                enviando = false;
+                etiquetaMesa();
+                renderTicket();
+                return;
+            }
+
+            const respuesta = envio.respuesta;
+            const resultado = envio.resultado;
 
             if (respuesta.ok && resultado.success) {
                 Restaurante.notificar(agregando ?
@@ -404,15 +498,23 @@ document.addEventListener('DOMContentLoaded', () => {
         entregando++;
 
         try {
-            const respuesta = await fetch(config.urlPedidos + '/' + boton.dataset.id + '/entregar', {
-                    method: 'PATCH',
-                    headers: {
-                        'X-CSRF-TOKEN': csrf,
-                        'Accept': 'application/json'
-                    }
-                });
+            const envio = await enviarOperacion({
+                url: config.urlPedidos + '/' + boton.dataset.id + '/entregar',
+                metodo: 'PATCH',
+                tipo: 'entrega',
+                descripcion: 'Entrega del pedido #' + boton.dataset.id,
+                datos: { pedido: boton.dataset.id }
+            });
 
-            const resultado = await respuesta.json();
+            if (envio.estado === 'encolado') {
+                Restaurante.notificar('Sin conexión: la entrega del pedido #' + boton.dataset.id + ' se registrará al volver el internet.', 'aviso');
+                marcarPendientes();
+                entregando--;
+                return;
+            }
+
+            const respuesta = envio.respuesta;
+            const resultado = envio.resultado;
 
             if (!(respuesta.ok && resultado.success)) {
                 Restaurante.notificar('No se pudo marcar como entregado: ' + (resultado.error || 'Error desconocido'), 'error');
@@ -506,6 +608,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 contenedorEstado.classList.add('refrescado');
                 setTimeout(() => contenedorEstado.classList.remove('refrescado'), 700);
             }
+
+            marcarPendientes();
 
             if (!mesaActual) return;
 

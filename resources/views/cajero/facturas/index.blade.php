@@ -162,6 +162,18 @@
 
     </div>
 
+    {{-- Comprobante provisional: se imprime cuando se cobra en efectivo sin internet (caja.js) --}}
+    <section id="ticket-provisional" class="ticket-provisional" aria-hidden="true">
+        <p class="ticket-provisional__empresa">{{ \App\Support\Empresa::datos()->nombre_comercial ?? config('app.name') }}</p>
+        <p class="ticket-provisional__titulo">COMPROBANTE PROVISIONAL</p>
+        <p class="ticket-provisional__aviso">Cobro registrado sin conexión a internet. La factura se emitirá en cuanto vuelva la conexión.</p>
+        <p data-tp="pedido"></p>
+        <p data-tp="fecha"></p>
+        <ul class="ticket-provisional__items" data-tp="items"></ul>
+        <dl class="ticket-provisional__totales" data-tp="totales"></dl>
+        <p class="ticket-provisional__ref" data-tp="referencia"></p>
+    </section>
+
     <div id="turno-overlay" class="turno-overlay" aria-hidden="true">
         <div class="turno-modal" role="dialog" aria-modal="true" aria-label="Cierre de turno">
             <div class="turno-header">
@@ -207,6 +219,8 @@
     @php
         $datosCaja = [
             'metodos' => $metodos,
+            // Sin internet solo se cobra en efectivo (tarjeta y SINPE necesitan conexión)
+            'metodosEfectivo' => $metodos->filter(fn ($m) => stripos($m->nombre_metodo, 'efectivo') !== false)->pluck('id_metodo_pago')->map(fn ($id) => (int) $id)->values(),
             'hayCajero' => $cajeros->isNotEmpty(),
             'urlCobrar' => url('/caja/cobrar'),
             'urlTurnos' => url('/caja/turnos'),

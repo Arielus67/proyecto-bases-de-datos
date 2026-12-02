@@ -643,3 +643,33 @@
 .cliente-caja__estado { min-height: 1.25em; margin: var(--esp-1) 0 0; font-size: var(--texto-xs); color: var(--texto-suave); }
 .cliente-caja__estado:empty { display: none; }
 .cliente-caja__estado--error { color: var(--peligro-600); }
+
+/* Comprobante provisional (cobro en efectivo sin internet): solo existe al imprimir */
+.ticket-provisional { display: none; }
+
+@media print {
+    body.imprimiendo-provisional * { visibility: hidden; }
+    body.imprimiendo-provisional .ticket-provisional,
+    body.imprimiendo-provisional .ticket-provisional * { visibility: visible; }
+    body.imprimiendo-provisional .ticket-provisional {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 72mm;
+        padding: 2mm;
+        color: #000;
+        font: 11pt/1.35 ui-monospace, Consolas, monospace;
+    }
+    .ticket-provisional p { margin: 0 0 2mm; }
+    .ticket-provisional__empresa, .ticket-provisional__titulo { text-align: center; font-weight: 700; }
+    .ticket-provisional__aviso { font-size: 9pt; text-align: center; }
+    .ticket-provisional__items { margin: 2mm 0; padding: 2mm 0; list-style: none; border-block: 1px dashed #000; }
+    .ticket-provisional__items li, .ticket-provisional__totales div { display: flex; justify-content: space-between; gap: 2mm; }
+    .ticket-provisional__totales { margin: 0 0 2mm; }
+    .ticket-provisional__totales dt, .ticket-provisional__totales dd { margin: 0; }
+    .ticket-provisional__ref { font-size: 9pt; text-align: center; }
+}
+
+/* Pedido cobrado sin internet que todavía no llegó al servidor */
+.pedido-card--cobrado-sin-enviar { display: none; }

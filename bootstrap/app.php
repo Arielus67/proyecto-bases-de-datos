@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'rol.sql' => \App\Http\Middleware\AplicarRolSql::class,
+            'idempotente' => \App\Http\Middleware\Idempotente::class,
+            'sin.conexion' => \App\Http\Middleware\PaginaSinConexion::class,
         ]);
 
         $middleware->append(\App\Http\Middleware\CabecerasSeguridad::class);

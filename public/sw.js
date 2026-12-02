@@ -1,10 +1,14 @@
 // Service worker del sistema (aplicación instalable).
 // - Guarda solo archivos estáticos (estilos, scripts, fuentes, imágenes) y la pantalla «Sin conexión».
-// - Las pantallas del sistema siempre se piden a la red: tienen pedidos, cuentas y existencias
-//   que no pueden mostrarse desactualizados. Sin red, se muestra «Sin conexión».
+// - Las pantallas del sistema siempre se piden primero a la red. Las de trabajo (mesero, cocina y
+//   caja, marcadas por el servidor con X-Guardar-Sin-Conexion) se guardan al abrirlas para poder
+//   usarlas sin internet: lo que se haga se guarda en el dispositivo y se envía al volver la red
+//   (js/sistema/sin-conexion.js). Las demás muestran «Sin conexión».
+// - Las páginas guardadas se borran al cerrar sesión.
 // - Nunca intercepta envíos de formularios (POST) ni otros sitios.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const ESTATICOS = 'estaticos-' + VERSION;
+const PAGINAS = 'paginas-' + VERSION;
 const SIN_CONEXION = '/sin-conexion';
 const PRECARGA = [
     SIN_CONEXION,
@@ -29,7 +33,7 @@ self.addEventListener('activate', function (evento) {
     evento.waitUntil(
         caches.keys()
             .then(function (claves) {
-                return Promise.all(claves.filter(function (clave) { return clave !== ESTATICOS; }).map(function (clave) { return caches.delete(clave); }));
+                return Promise.all(claves.filter(function (clave) { return clave !== ESTATICOS && clave !== PAGINAS; }).map(function (clave) { return caches.delete(clave); }));
             })
             .then(function () { return self.registration.navigationPreload ? self.registration.navigationPreload.enable() : null; })
             .then(function () { return self.clients.claim(); })
@@ -48,13 +52,25 @@ self.addEventListener('fetch', function (evento) {
     }
 
     if (peticion.mode === 'navigate') {
+        // Las páginas se guardan por ruta, sin parámetros
+        var clavePagina = url.origin + url.pathname;
         evento.respondWith(
             Promise.resolve(evento.preloadResponse)
                 .then(function (precargada) { return precargada || fetch(peticion); })
+                .then(function (respuesta) {
+                    if (respuesta.ok && !respuesta.redirected && respuesta.headers.get('X-Guardar-Sin-Conexion') === '1') {
+                        var copia = respuesta.clone();
+                        caches.open(PAGINAS).then(function (cache) { cache.put(clavePagina, copia); });
+                    }
+                    return respuesta;
+                })
                 .catch(function () {
-                    return caches.match(SIN_CONEXION, { ignoreSearch: true }).then(function (respuesta) {
-                        return respuesta || new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-                    });
+                    return caches.open(PAGINAS)
+                        .then(function (cache) { return cache.match(clavePagina); })
+                        .then(function (guardada) { return guardada || caches.match(SIN_CONEXION, { ignoreSearch: true }); })
+                        .then(function (respuesta) {
+                            return respuesta || new Response('Sin conexión', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+                        });
                 })
         );
         return;
@@ -105,4 +121,11 @@ self.addEventListener('fetch', function (evento) {
             });
         })
     );
+});
+
+// Al cerrar sesión se borran las pantallas guardadas (tienen datos del restaurante y del empleado)
+self.addEventListener('message', function (evento) {
+    if (evento.data && evento.data.tipo === 'limpiar-paginas') {
+        evento.waitUntil(caches.delete(PAGINAS));
+    }
 });

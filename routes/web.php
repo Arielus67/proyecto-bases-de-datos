@@ -91,6 +91,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('/cuenta/seguridad', [DosPasosController::class, 'desactivar'])->middleware('throttle:5,1')->name('cuenta.seguridad.desactivar');
 
     Route::get('/sesion/latido', fn () => response()->noContent())->name('sesion.latido');
+    // Token vigente para enviar lo que se guardó sin conexión (la página guardada puede tener uno vencido)
+    Route::get('/sesion/token', fn () => response()->json(['csrf' => csrf_token(), 'usuario' => auth()->id()])
+        ->header('Cache-Control', 'no-store'))->name('sesion.token');
 
     // Buscador del catálogo CABYS de Hacienda (formulario de productos)
     Route::get('api/cabys', [FacturacionElectronicaController::class, 'buscarCabys'])->middleware(['can:productos.ver', 'throttle:60,1'])->name('api.cabys');
@@ -188,22 +191,22 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'can:mesero.usar', 'rol.sql:mesero'])->group(function () {
-    Route::get('/mesero', [ControllerMesa::class, 'index'])->name('mesero.index');
+    Route::get('/mesero', [ControllerMesa::class, 'index'])->middleware('sin.conexion')->name('mesero.index');
     Route::get('/mesero/mesas/{id}/productos', [ControllerMesa::class, 'productosMesa'])->name('mesero.mesas.productos');
-    Route::post('/mesero/guardar-pedido', [ControllerMesa::class, 'store'])->name('mesero.guardar');
-    Route::post('/mesero/pedidos/{id}/agregar', [ControllerMesa::class, 'agregar'])->name('mesero.agregar');
-    Route::patch('/mesero/pedidos/{id}/entregar', [ControllerMesa::class, 'entregar'])->name('mesero.entregar');
+    Route::post('/mesero/guardar-pedido', [ControllerMesa::class, 'store'])->middleware('idempotente')->name('mesero.guardar');
+    Route::post('/mesero/pedidos/{id}/agregar', [ControllerMesa::class, 'agregar'])->middleware('idempotente')->name('mesero.agregar');
+    Route::patch('/mesero/pedidos/{id}/entregar', [ControllerMesa::class, 'entregar'])->middleware('idempotente')->name('mesero.entregar');
 });
 
 Route::middleware(['auth', 'can:cocina.usar', 'rol.sql:cocinero'])->group(function () {
-    Route::get('/cocina', [ControllerCocina::class, 'index'])->name('cocina.index');
-    Route::put('/cocina/actualizar-estado/{id}', [ControllerCocina::class, 'update'])->name('cocina.actualizar');
+    Route::get('/cocina', [ControllerCocina::class, 'index'])->middleware('sin.conexion')->name('cocina.index');
+    Route::put('/cocina/actualizar-estado/{id}', [ControllerCocina::class, 'update'])->middleware('idempotente')->name('cocina.actualizar');
 });
 
 Route::middleware(['auth', 'can:caja.usar', 'rol.sql:cajero'])->group(function () {
-    Route::get('/caja', [ControllerCaja::class, 'index'])->name('caja.index');
+    Route::get('/caja', [ControllerCaja::class, 'index'])->middleware('sin.conexion')->name('caja.index');
     Route::get('/caja/facturas', [ControllerCaja::class, 'facturas'])->name('caja.facturas');
-    Route::post('/caja/cobrar/{id}', [ControllerCaja::class, 'cobrar'])->name('caja.cobrar');
+    Route::post('/caja/cobrar/{id}', [ControllerCaja::class, 'cobrar'])->middleware('idempotente')->name('caja.cobrar');
     Route::get('/caja/ticket/{numero}', [ControllerCaja::class, 'ticket'])->name('caja.ticket');
     // Clientes desde el cobro: buscar, consultar la cédula en el padrón y registrar
     Route::get('/caja/clientes', [ClientesCajaController::class, 'buscar'])->middleware('throttle:60,1')->name('caja.clientes.buscar');

@@ -1,6 +1,7 @@
 (function () {
     const config = Restaurante.datos('datos-caja');
     const metodos = config.metodos || [];
+    const metodosEfectivo = (config.metodosEfectivo || []).map(String);
     const hayCajero = Boolean(config.hayCajero);
 
     const el = id => document.getElementById(id);
@@ -175,18 +176,41 @@
             }))
         };
 
-        try {
-            const respuesta = await fetch(config.urlCobrar + '/' + actual.id, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': config.csrf,
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
+        const soloEfectivo = metodosEfectivo.length > 0 && pagos.every(p => metodosEfectivo.includes(String(p.id_metodo_pago)));
 
-            const resultado = await respuesta.json();
+        try {
+            const op = {
+                url: config.urlCobrar + '/' + actual.id,
+                metodo: 'POST',
+                cuerpo: payload,
+                tipo: 'cobro',
+                descripcion: 'Cobro del pedido #' + actual.id + ' (mesa ' + actual.mesa + ', ' + crc(total) + ')',
+                datos: { pedido: String(actual.id), total: total },
+                // Sin internet solo se guarda un cobro en efectivo
+                encolable: soloEfectivo
+            };
+            const envio = window.SinConexion ? await SinConexion.enviar(op) : await (async () => {
+                const r = await fetch(op.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': config.csrf, 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                return { estado: 'enviado', respuesta: r, resultado: await r.json() };
+            })();
+
+            if (envio.estado === 'encolado') {
+                imprimirProvisional(envio.entrada);
+                ocultarCobradosSinEnviar();
+                Restaurante.notificar('Sin conexión: el cobro quedó guardado y la factura se emitirá al volver el internet. Entregue el comprobante provisional.', 'aviso', 8000);
+                procesando = false;
+                Restaurante.cargando(botonCobrar, false);
+                textoCobrar.textContent = 'Cobrar y emitir factura';
+                limpiarCobro();
+                return;
+            }
+
+            const respuesta = envio.respuesta;
+            const resultado = envio.resultado;
 
             if (respuesta.ok && resultado.success) {
                 textoCobrar.textContent = 'Factura emitida';
@@ -198,8 +222,10 @@
 
             Restaurante.notificar('No se pudo cobrar: ' + (resultado.error || resultado.message || 'Error desconocido'), 'error', 6000);
         } catch (error) {
-            console.error(error);
-            Restaurante.notificar('Ocurrió un error de red al comunicarse con el servidor.', 'error', 6000);
+            if (!error.sinConexion) console.error(error);
+            Restaurante.notificar(error.sinConexion
+                ? 'Sin conexión: solo se puede cobrar en efectivo. Tarjeta y SINPE necesitan internet.'
+                : 'Ocurrió un error de red al comunicarse con el servidor.', 'error', 7000);
         }
 
         procesando = false;
@@ -342,6 +368,80 @@
         boton.disabled = false;
     }
 
+    /** Comprobante para el cliente cuando se cobra sin internet (la factura llega después). */
+    function imprimirProvisional(entrada) {
+        const ticket = el('ticket-provisional');
+        const campo = nombre => ticket.querySelector('[data-tp="' + nombre + '"]');
+        const pagado = r2(pagos.reduce((s, p) => s + (Number(p.monto) || 0), 0));
+
+        campo('pedido').textContent = 'Pedido #' + actual.id + ' · Mesa ' + actual.mesa;
+        campo('fecha').textContent = new Date(entrada.creado).toLocaleString('es-CR', { hour12: false });
+        campo('items').replaceChildren(...actual.items.map(i => {
+            const li = document.createElement('li');
+            const nombre = document.createElement('span');
+            nombre.textContent = i.cantidad + ' × ' + i.nombre;
+            const monto = document.createElement('span');
+            monto.textContent = crc(i.cantidad * i.precio);
+            li.append(nombre, monto);
+            return li;
+        }));
+
+        const filas = [
+            ['Subtotal', el('r-subtotal').textContent],
+            ['Descuento', el('r-descuento').textContent],
+            ['IVA', el('r-iva').textContent],
+            ['Servicio', el('r-servicio').textContent],
+            ['TOTAL', crc(total)],
+            ['Efectivo', crc(pagado)],
+            ['Vuelto', crc(Math.max(0, r2(pagado - total)))]
+        ];
+        campo('totales').replaceChildren(...filas.map(([nombre, valor]) => {
+            const fila = document.createElement('div');
+            const dt = document.createElement('dt');
+            dt.textContent = nombre;
+            const dd = document.createElement('dd');
+            dd.textContent = valor;
+            fila.append(dt, dd);
+            return fila;
+        }));
+        campo('referencia').textContent = 'Referencia: ' + entrada.id.slice(0, 8).toUpperCase();
+
+        document.body.classList.add('imprimiendo-provisional');
+        const terminar = () => {
+            document.body.classList.remove('imprimiendo-provisional');
+            window.removeEventListener('afterprint', terminar);
+        };
+        window.addEventListener('afterprint', terminar);
+        setTimeout(() => window.print(), 50);
+    }
+
+    /** Los pedidos cobrados sin internet no se vuelven a ofrecer mientras el cobro no llegue al servidor. */
+    async function ocultarCobradosSinEnviar() {
+        if (!window.SinConexion) return;
+        const cobrados = new Set((await SinConexion.pendientes('cobro'))
+            .filter(e => e.estado === 'pendiente')
+            .map(e => String(e.datos.pedido)));
+
+        document.querySelectorAll('.pedido-card').forEach(card => {
+            card.classList.toggle('pedido-card--cobrado-sin-enviar', cobrados.has(String(card.dataset.id)));
+        });
+        if (actual && cobrados.has(String(actual.id))) limpiarCobro();
+    }
+
+    document.addEventListener('sin-conexion:cambio', ocultarCobradosSinEnviar);
+    document.addEventListener('sin-conexion:enviado', evento => {
+        const e = evento.detail.entrada;
+        if (e.tipo === 'cobro' && evento.detail.resultado.numero_factura) {
+            Restaurante.notificar(e.descripcion + ': enviado. Factura ' + evento.detail.resultado.numero_factura + '.', 'exito', 7000);
+        }
+    });
+    document.addEventListener('sin-conexion:fallido', evento => {
+        const e = evento.detail.entrada;
+        if (e.tipo === 'cobro') {
+            Restaurante.notificar(e.descripcion + ' no se pudo registrar: ' + e.error + ' Toque el aviso «con error» abajo para reintentarlo o descartarlo.', 'error', 10000);
+        }
+    });
+
     const textoEstado = el('caja-estado').textContent;
 
     function limpiarCobro() {
@@ -360,6 +460,7 @@
             const anteriores = new Set(Object.keys(pedidos));
             el('caja-grid').innerHTML = html;
             pedidos = leerPedidos();
+            ocultarCobradosSinEnviar();
 
             document.querySelectorAll('.pedido-card').forEach(c => {
                 if (!anteriores.has(c.dataset.id)) c.classList.add('pedido-card--nuevo');

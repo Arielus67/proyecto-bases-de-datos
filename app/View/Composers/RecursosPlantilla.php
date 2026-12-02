@@ -19,6 +19,7 @@ class RecursosPlantilla
             'css/sistema/plantilla.css',
             'css/sistema/menu-lateral.css',
             'css/sistema/superficies.css',
+            'css/sistema/sin-conexion.css',
         ];
 
         if ($bienvenida) {
@@ -39,6 +40,13 @@ class RecursosPlantilla
         $scripts .= '<script src="' . e(asset('js/sistema/validacion.js')) . '?v=' . @filemtime(public_path('js/sistema/validacion.js')) . '"></script>';
         $scripts .= '<script src="' . e(asset('js/sistema/app.js')) . '?v=' . @filemtime(public_path('js/sistema/app.js')) . '"></script>';
         $scripts .= '<script src="' . e(asset('js/sistema/menu-movil.js')) . '?v=' . @filemtime(public_path('js/sistema/menu-movil.js')) . '"></script>';
+
+        // Trabajo sin internet: cola de operaciones en el dispositivo (js/sistema/sin-conexion.js)
+        if (auth()->check()) {
+            $scripts .= '<div class="sin-conexion" id="sin-conexion" hidden data-usuario="' . e((string) auth()->id()) . '"'
+                . ' data-token="' . e(route('sesion.token')) . '" data-csrf="' . e(csrf_token()) . '"></div>';
+            $scripts .= '<script src="' . e(asset('js/sistema/sin-conexion.js')) . '?v=' . @filemtime(public_path('js/sistema/sin-conexion.js')) . '"></script>';
+        }
 
         $fabrica->startPrepend('scripts', $scripts);
     }
