@@ -78,7 +78,12 @@
                     @if (\App\Support\Empresa::identificacionTexto())<p class="ticket__suave ticket__centro">{{ \App\Support\Empresa::identificacionTexto() }}</p>@endif
                     @if (\App\Support\Empresa::direccionTexto())<p class="ticket__suave ticket__centro">{{ \App\Support\Empresa::direccionTexto() }}</p>@endif
                     @if ($empresa->telefono)<p class="ticket__suave ticket__centro">Tel. {{ $empresa->telefono }}</p>@endif
-                    <p class="ticket__suave ticket__centro">COMPROBANTE INTERNO</p>
+                    @if ($comprobante)
+                        <p class="ticket__suave ticket__centro">{{ mb_strtoupper(\App\Support\Fe\Documento::nombre($comprobante->tipo)) }}</p>
+                        @if ($comprobante->ambiente === 'sandbox')<p class="ticket__suave ticket__centro">PRUEBAS · SIN VALIDEZ FISCAL</p>@endif
+                    @else
+                        <p class="ticket__suave ticket__centro">COMPROBANTE INTERNO</p>
+                    @endif
 
                     <div class="ticket__linea"></div>
 
@@ -108,6 +113,10 @@
 
                     <dl class="ticket__datos">
                         <dt>Comprobante</dt><dd>{{ $factura->numero_factura }}</dd>
+                        @if ($comprobante)
+                            <dt>Consecutivo</dt><dd>{{ $comprobante->consecutivo }}</dd>
+                            @if ($comprobante->receptor_nombre)<dt>Cliente</dt><dd>{{ $comprobante->receptor_nombre }}</dd>@endif
+                        @endif
                         <dt>Mesa</dt><dd>{{ $factura->numero_mesa }}</dd>
                         <dt>Cajero</dt><dd>{{ $factura->cajero }}</dd>
                         @foreach ($pagos as $p)
@@ -125,7 +134,13 @@
                         <span>{{ $textoCodigo }}</span>
                     </div>
 
-                    <p class="ticket__aviso">Este documento no es un comprobante electrónico de Hacienda.</p>
+                    @if ($comprobante)
+                        <p class="ticket__aviso">Clave numérica</p>
+                        <p class="ticket__clave">{{ $comprobante->clave }}</p>
+                        <p class="ticket__aviso">Emitido conforme a la resolución MH-DGT-RES-0027-2024 del Ministerio de Hacienda.</p>
+                    @else
+                        <p class="ticket__aviso">Este documento no es un comprobante electrónico de Hacienda.</p>
+                    @endif
                     @if ($empresa->mensaje_ticket)<p class="ticket__gracias">{{ $empresa->mensaje_ticket }}</p>@endif
                     @if (config('restaurante.marca.nombre'))<p class="ticket__aviso">Sistema: {{ config('restaurante.marca.nombre') }}</p>@endif
                 </article>

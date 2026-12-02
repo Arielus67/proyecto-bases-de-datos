@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BitacoraEvento;
+use App\Support\Fe\Emisor;
 use App\Support\Sp;
 use App\Models\MetodoPago;
 use App\Support\TurnoAutomatico;
@@ -153,6 +154,11 @@ class ControllerCaja extends Controller
             ], 409);
         }
 
+        // Con factura electrónica activa, cada producto debe tener su código CABYS
+        if ($error = Emisor::validarPedido($idPedido)) {
+            return response()->json(['success' => false, 'error' => $error], 422);
+        }
+
         $pagos = collect($datos['pagos'])->map(fn ($p) => [
             'id_metodo_pago' => (int) $p['id_metodo_pago'],
             'monto'          => (float) $p['monto'],
@@ -179,11 +185,34 @@ class ControllerCaja extends Controller
 
         BitacoraEvento::registrar('PEDIDO_FACTURADO', 'Pedido #' . $idPedido . ' cobrado. Factura ' . $numeroFactura);
 
+        $this->emitirComprobante($numeroFactura);
+
         return response()->json([
             'success'        => true,
             'numero_factura' => $numeroFactura,
             'ticket_url'     => route('caja.ticket', $numeroFactura),
         ]);
+    }
+
+    /**
+     * Comprobante electrónico de la factura recién cobrada. El cobro ya quedó hecho: un fallo
+     * aquí solo deja el comprobante en ERROR para reprocesarlo desde el panel. El envío a
+     * Hacienda va después de responder a la caja (y, si falla, lo reintenta fe:procesar).
+     */
+    private function emitirComprobante(string $numeroFactura): void
+    {
+        try {
+            $idFactura = (int) DB::connection()->table('FACTURA')->where('numero_factura', $numeroFactura)->value('id_factura');
+            $idComprobante = $idFactura ? Emisor::emitirVenta($idFactura) : null;
+        } catch (\Throwable $e) {
+            Log::error('Factura electrónica: no se pudo crear el comprobante', ['factura' => $numeroFactura, 'error' => $e->getMessage()]);
+
+            return;
+        }
+
+        if ($idComprobante) {
+            Emisor::enviarDespues($idComprobante);
+        }
     }
 
     public function ticket(Request $request, string $numero)
@@ -217,7 +246,26 @@ class ControllerCaja extends Controller
             ->select('mp.nombre_metodo', 'pg.monto', 'pg.referencia')
             ->get();
 
-        return view('cajero.facturas.ticket', compact('factura', 'items', 'pagos'));
+        $comprobante = $this->comprobanteDeVenta($numero);
+
+        return view('cajero.facturas.ticket', compact('factura', 'items', 'pagos', 'comprobante'));
+    }
+
+    /** Comprobante electrónico de venta de la factura (si se emitió y no quedó en ERROR). */
+    private function comprobanteDeVenta(string $numeroFactura): ?object
+    {
+        try {
+            return DB::connection()->table('COMPROBANTE_ELECTRONICO as c')
+                ->join('FACTURA as f', 'f.id_factura', '=', 'c.id_factura')
+                ->where('f.numero_factura', $numeroFactura)
+                ->whereIn('c.tipo', ['01', '04'])
+                ->where('c.estado', '<>', 'ERROR')
+                ->select('c.tipo', 'c.clave', 'c.consecutivo', 'c.estado', 'c.receptor_nombre', 'c.ambiente')
+                ->first();
+        } catch (\Throwable) {
+            // Base sin la actualización 006
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------

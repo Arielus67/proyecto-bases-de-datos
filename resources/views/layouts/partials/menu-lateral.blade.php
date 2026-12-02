@@ -12,6 +12,7 @@
         'Ventas' => [
             ['admin.pedidos.index', 'ti-receipt', 'Pedidos', 'admin.pedidos.*'],
             ['admin.facturas.index', 'ti-file-invoice', 'Facturas', 'admin.facturas.*'],
+            ['admin.fe.index', 'ti-file-certificate', 'Comprobantes electrónicos', ['admin.fe.index', 'admin.fe.show']],
             ['admin.pagos.index', 'ti-cash', 'Pagos', 'admin.pagos.*'],
             ['admin.metodos-pago.index', 'ti-credit-card', 'Métodos de pago', 'admin.metodos-pago.*'],
             ['admin.turnos.index', 'ti-clock-hour-4', 'Turnos de caja', 'admin.turnos.*'],
@@ -37,6 +38,7 @@
             ['admin.alertas.index', 'ti-alert-triangle', 'Alertas de stock', 'admin.alertas.*'],
             ['admin.respaldos.index', 'ti-database-export', 'Respaldos', 'admin.respaldos.*'],
             ['admin.empresa.edit', 'ti-building-store', 'Empresa', 'admin.empresa.*'],
+            ['admin.fe.edit', 'ti-receipt-tax', 'Facturación electrónica', 'admin.fe.edit'],
         ],
     ];
 @endphp

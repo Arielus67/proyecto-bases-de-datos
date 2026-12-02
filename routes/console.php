@@ -17,3 +17,8 @@ Schedule::command('restaurante:respaldar')
 Schedule::command('restaurante:depurar')
     ->dailyAt('03:45')
     ->withoutOverlapping(30);
+
+// Factura electrónica: envío a Hacienda y consulta de respuestas
+Schedule::command('fe:procesar')
+    ->everyMinute()
+    ->withoutOverlapping(10);

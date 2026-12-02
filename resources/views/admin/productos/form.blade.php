@@ -14,6 +14,21 @@
         <x-admin.select name="id_categoria" label="Categoría" :options="$categorias" :value="$item->id_categoria ?? null" required />
         <x-admin.select name="id_estacion" label="Estación de cocina" :options="$estaciones" :value="$item->id_estacion ?? null" required />
         <x-admin.checkbox name="activo" label="Producto activo" :checked="$item->activo ?? true" />
+        <div>
+            <x-admin.input name="cabys" label="Código CABYS (factura electrónica)" :value="$item->cabys ?? null" maxlength="13" inputmode="numeric" pattern="[0-9]{13}" placeholder="13 dígitos" />
+            <p class="mt-1 text-xs text-gray-500">Código del catálogo de bienes y servicios de Hacienda. Obligatorio para cobrar este producto con la factura electrónica activa.</p>
+        </div>
+        {{-- Buscador del catálogo (se muestra con JavaScript; sin él, el código se escribe a mano) --}}
+        <div class="cabys-buscador md:col-span-2" data-cabys data-api="{{ route('api.cabys') }}" hidden>
+            <label for="cabys-texto" class="block text-sm font-medium mb-1">Buscar en el catálogo CABYS</label>
+            <div class="flex flex-wrap gap-3">
+                <input type="search" id="cabys-texto" data-cabys-texto maxlength="80" placeholder="Ej.: servicio de restaurante, café, bebidas naturales"
+                       class="cabys-buscador__texto rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
+                <button type="button" data-cabys-buscar class="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"><i class="ti ti-search"></i> Buscar</button>
+            </div>
+            <p class="mt-1 text-xs text-gray-500" data-cabys-estado role="status" aria-live="polite"></p>
+            <ul class="cabys-buscador__lista" data-cabys-lista></ul>
+        </div>
 
         @php
             $urlImagen = $item?->url_imagen;
@@ -53,4 +68,9 @@
 
 @push('scripts')
     <script src="{{ asset('js/modulos/productos.js') }}"></script>
+    <script src="{{ asset('js/modulos/cabys.js') }}?v={{ @filemtime(public_path('js/modulos/cabys.js')) }}"></script>
+@endpush
+
+@push('css')
+    <link rel="stylesheet" href="{{ asset('css/modulos/facturacion-electronica.css') }}?v={{ @filemtime(public_path('css/modulos/facturacion-electronica.css')) }}">
 @endpush

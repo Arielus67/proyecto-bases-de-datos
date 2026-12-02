@@ -1,5 +1,19 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-01 · Factura electrónica de Hacienda (v4.4)
+
+### Nuevo
+- **Comprobantes electrónicos v4.4** emitidos desde la caja: tiquete electrónico (04) en cada cobro, o factura electrónica (01) si el cliente tiene cédula; **nota de crédito** (03) al anular una factura cuyo comprobante no fue rechazado. El servicio del 10 % va como «otro cargo» (código 06), el descuento se reparte por línea y los medios de pago (efectivo, tarjeta, SINPE Móvil) se descuentan del vuelto. Los totales del XML cuadran exactos con la caja (verificado sobre 13 334 facturas).
+- **Firma XAdES-EPES en PHP puro** (`App\Support\Fe\Firmador`, openssl + DOM) con la política de Hacienda: no requiere Java ni Node. Los XML firmados se validan en las pruebas contra los **XSD oficiales v4.4** (`resources/xsd/v4.4`).
+- **Envío y consulta al API de Hacienda** (`App\Support\Fe\Hacienda`): token OAuth del ATV en caché, `POST /recepcion` y consulta del estado con el MensajeHacienda. `fe:procesar` corre cada minuto y reintenta con espera creciente si Hacienda no responde. Con PHP-FPM el envío se intenta además justo después de responder a la caja. La caja nunca se detiene por Hacienda.
+- **Control → Facturación electrónica**: ambiente (pruebas/producción), sucursal y terminal, usuario y contraseña del ATV, llave .p12 y PIN (se valida al subirla y se muestra su titular y vencimiento), «Probar conexión». Solo se activa con los datos del emisor completos.
+- **Ventas → Comprobantes electrónicos**: estado de cada comprobante (pendiente, enviado, aceptado, rechazado, error), motivo del rechazo, descarga del XML firmado y de la respuesta de Hacienda, y «Procesar ahora» o «Volver a firmar y enviar».
+- **Código CABYS** en Productos, con **buscador del catálogo de Hacienda** (API pública, a través del servidor y en caché); con la emisión activa la caja no cobra productos sin CABYS. El menú de ejemplo trae sus códigos.
+- **Comprobante por correo al cliente** cuando Hacienda lo acepta (si dio correo): resumen en el cuerpo y adjuntos el XML firmado y la respuesta de Hacienda. «Enviar/Reenviar al cliente» en el detalle del comprobante.
+- **Situación «sin internet»** (3 en la clave) para los comprobantes generados mientras no hay conexión con Hacienda; se envían solos al volver.
+- El ticket muestra el tipo de comprobante, el consecutivo, la clave numérica y, en pruebas, «sin validez fiscal».
+- Actualización 006: `FE_CONFIGURACION` (secretos cifrados con `APP_KEY`, solo legible por el rol administrador), `PRODUCTO.cabys`, `CONSECUTIVO_FE` (consecutivo reservado con bloqueo, sin duplicados entre cajas) y `COMPROBANTE_ELECTRONICO` (con `correo_enviado`). Variable `FE_PROVEEDOR_SISTEMAS`.
+
 ## [Sin publicar] — 2026-11-30 · Correcciones de la auditoría comercial
 
 ### Nuevo

@@ -1,0 +1,17 @@
+/* Facturación electrónica: configuración y panel de comprobantes */
+
+.fe-estado { margin-bottom: 1rem; padding: .75rem 1rem; border: 1px solid #e5e7eb; border-left-width: 4px; border-radius: .5rem; background: #f9fafb; color: #374151; font-size: .875rem; }
+.fe-estado--activa { border-color: #bfe3cf; border-left-color: #0e9f6e; background: #f0fbf5; color: #14532d; }
+.fe-lista { margin: .25rem 0 0; padding-left: 1.25rem; list-style: disc; }
+.fe-clave { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; word-break: break-all; }
+.fe-detalle { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Buscador CABYS en el formulario de productos */
+.cabys-buscador__texto { flex: 1 1 18rem; min-width: 0; }
+.cabys-buscador__lista { margin: .5rem 0 0; padding: 0; list-style: none; max-height: 18rem; overflow-y: auto; border-radius: .375rem; }
+.cabys-buscador__lista:empty { display: none; }
+.cabys-buscador__lista li + li { border-top: 1px solid #eef2f1; }
+.cabys-opcion { display: flex; gap: .75rem; width: 100%; min-height: 44px; padding: .5rem .75rem; text-align: left; font-size: .875rem; background: #f9fafb; border: 0; cursor: pointer; }
+.cabys-opcion:hover, .cabys-opcion:focus-visible { background: #f0fbf5; }
+.cabys-opcion:focus-visible { outline: 2px solid #0e9f6e; outline-offset: -2px; }
+.cabys-opcion__codigo { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; color: #0f3b3a; }

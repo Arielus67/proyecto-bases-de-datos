@@ -535,3 +535,13 @@
     text-transform: uppercase;
     letter-spacing: .02em;
 }
+
+/* Clave numérica de Hacienda: 50 dígitos que se parten en cualquier punto en papel angosto */
+.ticket__clave {
+    margin: 2px 0 0;
+    text-align: center;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+}

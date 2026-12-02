@@ -7,7 +7,9 @@ use App\Models\Estacion;
 use App\Models\Producto;
 use App\Support\Sp;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -37,8 +39,10 @@ class ProductoController extends Controller
         $datos['activo'] = $request->boolean('activo');
         $datos['foto'] = $this->guardarFoto($request);
 
+        $cabys = $this->extraerCabys($datos);
+
         return $this->intentar(
-            fn () => Sp::insertar('sp_producto_insertar', $datos, 'id_producto'),
+            fn () => $this->guardarCabys(Sp::insertar('sp_producto_insertar', $datos, 'id_producto'), $cabys),
             'Producto creado correctamente.',
             'admin.productos.index'
         );
@@ -54,13 +58,15 @@ class ProductoController extends Controller
         $producto = Producto::findOrFail($id);
         $datos = $this->validar($request, $id);
         $datos['activo'] = $request->boolean('activo');
+        $cabys = $this->extraerCabys($datos);
 
         // Foto nueva, quitar la foto, o dejar la que tenía
         $datos['foto'] = $this->guardarFoto($request)
             ?? ($request->boolean('quitar_imagen') ? null : $producto->foto);
 
-        return $this->intentar(function () use ($producto, $datos) {
+        return $this->intentar(function () use ($producto, $datos, $cabys) {
             Sp::ejecutar('sp_producto_actualizar', ['id_producto' => $producto->id_producto] + $datos);
+            $this->guardarCabys((int) $producto->id_producto, $cabys);
 
             if ($producto->foto !== $datos['foto']) {
                 $this->borrarFoto($producto->foto);
@@ -106,7 +112,9 @@ class ProductoController extends Controller
             'id_categoria'    => ['required', 'integer', 'exists:CATEGORIA,id_categoria'],
             'id_estacion'     => ['required', 'integer', 'exists:ESTACION,id_estacion'],
             'imagen'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'cabys'           => ['nullable', 'string', 'regex:/^\d{13}$/'],
         ], [
+            'cabys.regex'  => 'El código CABYS tiene 13 dígitos, sin espacios ni guiones.',
             'imagen.image' => 'El archivo debe ser una imagen.',
             'imagen.mimes' => 'La imagen debe ser JPG, PNG o WEBP.',
             'imagen.max'   => 'La imagen no puede pesar más de 2 MB.',
@@ -115,6 +123,25 @@ class ProductoController extends Controller
         unset($datos['imagen']);   // el archivo no va al procedimiento; solo su ruta (foto)
 
         return $datos;
+    }
+
+    /** El CABYS no lo recibe el procedimiento del producto: se guarda aparte. */
+    private function extraerCabys(array &$datos): ?string
+    {
+        $cabys = $datos['cabys'] ?? null;
+        unset($datos['cabys']);
+
+        return filled($cabys) ? $cabys : null;
+    }
+
+    // ---------- Código CABYS (factura electrónica, actualización 006) ----------
+    private function guardarCabys(int $idProducto, ?string $cabys): void
+    {
+        if (! Schema::hasColumn('PRODUCTO', 'cabys')) {
+            return;
+        }
+
+        DB::connection()->table('PRODUCTO')->where('id_producto', $idProducto)->update(['cabys' => $cabys]);
     }
 
     // ---------- Guarda la imagen subida en public/img/productos y devuelve su ruta ----------

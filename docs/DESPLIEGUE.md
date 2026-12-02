@@ -107,14 +107,21 @@ Ejecute `php artisan schedule:run` **cada minuto**:
 
 Comprobar: `php artisan schedule:list`.
 
+Con la factura electrónica activa, `fe:procesar` (cada minuto) envía a Hacienda los comprobantes, consulta su respuesta y, al aceptarse, se los envía por correo al cliente (configure `MAIL_*`; con `MAIL_MAILER=log` el correo solo queda en el registro). Si `schedule:run` no corre, los tiquetes se emiten y firman pero **no llegan a Hacienda**.
+
 ## 6. Primer día
 
 1. Entre como administrador: el sistema le pedirá activar la **verificación en dos pasos** (escanee el QR con Google/Microsoft Authenticator y guarde los 8 códigos de respaldo impresos o en un gestor de contraseñas).
 2. **Control → Empresa**: razón social, cédula jurídica, dirección, teléfono, logo, tasas de IVA y servicio, responsable de datos personales.
 3. **Personal → Empleados**: cree las cuentas reales (contraseñas de 12+ caracteres).
 4. **Menú**: productos, recetas e insumos; reemplace las fotos de ejemplo por fotos propias.
-5. Genere un respaldo manual y verifique que llegó a la copia externa.
-6. Revise `/privacidad` y `/terminos` con un abogado y ajústelos (`resources/views/legal/`).
+5. **Control → Facturación electrónica** (si el restaurante factura electrónicamente):
+   - En **Empresa** complete cédula, razón social, código de actividad económica de 6 dígitos, provincia/cantón/distrito, dirección y correo.
+   - En **Productos** agregue el código CABYS (13 dígitos) de cada producto. Con la emisión activa, la caja no cobra productos sin CABYS.
+   - Cargue la llave criptográfica (.p12) y su PIN, y el usuario y la contraseña del API del ATV. Pruebe la conexión.
+   - Empiece en **Pruebas (sandbox)**: haga un cobro y confirme en **Ventas → Comprobantes electrónicos** que quede «Aceptado». Después cambie a **Producción** con las credenciales de producción.
+6. Genere un respaldo manual y verifique que llegó a la copia externa.
+7. Revise `/privacidad` y `/terminos` con un abogado y ajústelos (`resources/views/legal/`).
 
 ## 7. Actualizar a una versión nueva
 
@@ -138,6 +145,8 @@ php artisan up
 - [ ] `schedule:run` corre cada minuto y hay un respaldo de hoy en la copia externa
 - [ ] Llave de cifrado exportada (`php artisan restaurante:respaldar --llave`) y guardada aparte
 - [ ] Cuentas de prueba desactivadas
+- [ ] `APP_KEY` guardada aparte: si cambia, hay que volver a cargar la llave .p12 y la contraseña del ATV (están cifradas con ella)
+- [ ] Con factura electrónica: ambiente en **Producción**, conexión probada y los comprobantes del día en «Aceptado»
 - [ ] Datos de la empresa completos
 - [ ] Textos legales revisados
 - [ ] `SEGURIDAD_2FA_OBLIGATORIA=administradores` y todos los administradores con la 2FA activa

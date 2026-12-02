@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BitacoraEvento;
 use App\Models\Factura;
+use App\Support\Fe\Emisor;
 use App\Support\Sp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ class FacturaController extends Controller
 
             $this->registrarAnulacionEnBitacora($factura, $datos['motivo_anulacion']);
 
-            return redirect()->route('admin.facturas.show', $factura->id_factura)->with('success', 'Factura anulada correctamente.');
+            return redirect()->route('admin.facturas.show', $factura->id_factura)->with('success', $this->emitirNotaCredito($factura, $datos['motivo_anulacion']));
         }
 
         // Pruebas automáticas (SQLite, sin procedimientos): misma regla con un UPDATE condicionado
@@ -90,7 +91,30 @@ class FacturaController extends Controller
 
         $this->registrarAnulacionEnBitacora($factura, $datos['motivo_anulacion']);
 
-        return redirect()->route('admin.facturas.show', $factura->id_factura)->with('success', 'Factura anulada correctamente.');
+        return redirect()->route('admin.facturas.show', $factura->id_factura)->with('success', $this->emitirNotaCredito($factura, $datos['motivo_anulacion']));
+    }
+
+    /**
+     * Si la factura tenía comprobante electrónico, la anulación ante Hacienda es una nota de
+     * crédito. Se emite aquí y se envía después de responder; devuelve el mensaje para el usuario.
+     */
+    private function emitirNotaCredito(Factura $factura, string $motivo): string
+    {
+        try {
+            $idNota = Emisor::emitirNotaCredito((int) $factura->id_factura, $motivo);
+        } catch (\Throwable $e) {
+            Log::error('Factura electrónica: no se pudo crear la nota de crédito', ['factura' => $factura->numero_factura, 'error' => $e->getMessage()]);
+
+            return 'Factura anulada. No se pudo crear la nota de crédito electrónica: revísela en Facturación electrónica.';
+        }
+
+        if (! $idNota) {
+            return 'Factura anulada correctamente.';
+        }
+
+        Emisor::enviarDespues($idNota);
+
+        return 'Factura anulada. Se emitió la nota de crédito electrónica y se enviará a Hacienda.';
     }
 
     // ---------- Evento en la bitácora ----------

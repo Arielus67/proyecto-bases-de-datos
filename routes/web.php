@@ -19,6 +19,7 @@ use App\Http\Controllers\ContratacionController;
 use App\Http\Controllers\RestablecerContrasenaController;
 use App\Http\Controllers\EstacionController;
 use App\Http\Controllers\FacturaController;
+use App\Http\Controllers\FacturacionElectronicaController;
 use App\Http\Controllers\InsumoController;
 use App\Http\Controllers\MesaController;
 use App\Http\Controllers\MetodoPagoController;
@@ -89,6 +90,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/sesion/latido', fn () => response()->noContent())->name('sesion.latido');
 
+    // Buscador del catálogo CABYS de Hacienda (formulario de productos)
+    Route::get('api/cabys', [FacturacionElectronicaController::class, 'buscarCabys'])->middleware(['can:productos.ver', 'throttle:60,1'])->name('api.cabys');
+
     // API interna de ubicaciones (listas en cascada país → provincia → cantón → distrito)
     Route::prefix('api/ubicaciones')->name('api.ubicaciones.')->middleware(['can:empresa.configurar', 'throttle:120,1'])->group(function () {
         Route::get('paises', [UbicacionController::class, 'paises'])->name('paises');
@@ -150,6 +154,22 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         Route::get('facturas/{factura}', [FacturaController::class, 'show'])->name('facturas.show');
     });
     Route::patch('facturas/{factura}/anular', [FacturaController::class, 'anular'])->middleware('can:facturas.anular')->name('facturas.anular');
+
+    // Factura electrónica de Hacienda: configuración (credenciales y llave) y panel de comprobantes
+    Route::prefix('facturacion-electronica')->name('fe.')->group(function () {
+        Route::middleware('can:empresa.configurar')->group(function () {
+            Route::get('configuracion', [FacturacionElectronicaController::class, 'edit'])->name('edit');
+            Route::put('configuracion', [FacturacionElectronicaController::class, 'update'])->name('update');
+            Route::post('configuracion/probar', [FacturacionElectronicaController::class, 'probar'])->middleware('throttle:10,1')->name('probar');
+            Route::post('comprobantes/{comprobante}/reintentar', [FacturacionElectronicaController::class, 'reintentar'])->middleware('throttle:30,1')->name('reintentar');
+            Route::post('comprobantes/{comprobante}/correo', [FacturacionElectronicaController::class, 'reenviarCorreo'])->middleware('throttle:10,1')->name('correo');
+        });
+        Route::middleware('can:facturas.ver')->group(function () {
+            Route::get('comprobantes', [FacturacionElectronicaController::class, 'index'])->name('index');
+            Route::get('comprobantes/{comprobante}', [FacturacionElectronicaController::class, 'show'])->name('show');
+            Route::get('comprobantes/{comprobante}/xml/{documento}', [FacturacionElectronicaController::class, 'xml'])->whereIn('documento', ['firmado', 'respuesta'])->name('xml');
+        });
+    });
 
     Route::get('pagos', [PagoController::class, 'index'])->middleware('can:pagos.ver')->name('pagos.index');
     Route::get('reportes/ventas', [ReporteVentasController::class, 'index'])->middleware('can:reportes.ver')->name('reportes.ventas');
