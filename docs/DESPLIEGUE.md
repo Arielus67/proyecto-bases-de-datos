@@ -102,7 +102,7 @@ El instalador crea las bases, aplica las actualizaciones, genera una contraseña
 
 Ejecute `php artisan schedule:run` **cada minuto**:
 
-- **Windows:** Programador de tareas → acción `C:\php\php.exe`, argumentos `artisan schedule:run`, iniciar en la carpeta del proyecto, repetir cada 1 minuto.
+- **Windows:** `powershell -ExecutionPolicy Bypass -File deploy\windows\programar-tareas.ps1 -Php C:\php\php.exe` (registra la tarea «Restaurante - schedule:run» cada minuto, sin ventana). A mano: Programador de tareas → acción `C:\php\php.exe`, argumentos `artisan schedule:run`, iniciar en la carpeta del proyecto, repetir cada 1 minuto.
 - **Linux:** `* * * * * cd /ruta/del/proyecto && php artisan schedule:run >> /dev/null 2>&1`
 
 Comprobar: `php artisan schedule:list`.
