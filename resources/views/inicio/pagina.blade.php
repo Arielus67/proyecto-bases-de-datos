@@ -188,7 +188,11 @@
                         <p class="resultado__alternativa" data-resultado="alternativa"></p>
                         <input type="hidden" name="plan" value="{{ $inicial['plan']['clave'] }}" data-resultado="clave">
                         <button type="submit" class="boton boton--accion boton--grande boton--ancho" data-abrir-pago data-desde-armador>
-                            @include('inicio.icono', ['n' => 'tarjeta']) Pagar con tarjeta
+                            @if ($pagoDisponible)
+                                @include('inicio.icono', ['n' => 'tarjeta']) Pagar con tarjeta
+                            @else
+                                @include('inicio.icono', ['n' => 'whatsapp']) Contratar este plan
+                            @endif
                         </button>
                         <a class="resultado__enlace" data-resultado="enlace" href="#plan-{{ $inicial['plan']['clave'] }}">Ver qué incluye el plan <span data-resultado="nombre">{{ $inicial['plan']['nombre'] }}</span></a>
                     </div>
@@ -318,7 +322,11 @@
                     </div>
                 </details>
 
-                <p class="planes__seguridad">@include('inicio.icono', ['n' => 'candado']) Pago con tarjeta en el formulario seguro de ONVO. Los datos de su tarjeta nunca pasan por nuestro sistema.</p>
+                @if ($pagoDisponible)
+                    <p class="planes__seguridad">@include('inicio.icono', ['n' => 'candado']) Pago con tarjeta en el formulario seguro de ONVO. Los datos de su tarjeta nunca pasan por nuestro sistema.</p>
+                @else
+                    <p class="planes__seguridad">@include('inicio.icono', ['n' => 'whatsapp']) Elija su plan y envíelo a nuestro equipo por WhatsApp: le ayudamos a activarlo el mismo día.</p>
+                @endif
             </div>
         </section>
 
@@ -345,11 +353,11 @@
             <div class="contenedor cierre__rejilla">
                 <div>
                     <h2 id="contacto-titulo">Su restaurante en orden desde la primera semana</h2>
-                    <p>Contrate hoy con tarjeta o escríbanos: le ayudamos a elegir el plan y a cargar su menú.</p>
+                    <p>{{ $pagoDisponible ? 'Contrate hoy con tarjeta o escríbanos' : 'Escríbanos con el plan que eligió' }}: le ayudamos a elegir el plan y a cargar su menú.</p>
                 </div>
                 <div class="cierre__acciones">
                     <a class="boton boton--claro boton--grande" href="{{ $contratar($destacado['clave']) }}" data-abrir-pago data-plan="{{ $destacado['clave'] }}" data-periodo="mensual">
-                        @include('inicio.icono', ['n' => 'tarjeta']) Contratar {{ $destacado['nombre'] }}
+                        @include('inicio.icono', ['n' => $pagoDisponible ? 'tarjeta' : 'whatsapp']) Contratar {{ $destacado['nombre'] }}
                     </a>
                     @if ($whatsapp)
                         <a class="boton boton--transparente boton--grande" href="{{ $wa("Hola, quiero empezar con {$marca}.") }}" target="_blank" rel="noopener">
@@ -391,7 +399,7 @@
         <div class="dialogo-pago__cabeza">
             <div>
                 <h2 id="pago-titulo">Contratar {{ $marca }}</h2>
-                <p>Revise su plan y pague con tarjeta en el formulario seguro de ONVO.</p>
+                <p>{{ $pagoDisponible ? 'Revise su plan y pague con tarjeta en el formulario seguro de ONVO.' : 'Revise su plan y envíelo a nuestro equipo por WhatsApp o correo.' }}</p>
             </div>
             <button type="button" class="dialogo-pago__cerrar" data-cerrar-pago aria-label="Cerrar la ventana de pago">@include('inicio.icono', ['n' => 'cerrar'])</button>
         </div>

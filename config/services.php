@@ -31,6 +31,9 @@ return [
     // Pasarela de pago con tarjeta de la página comercial (ONVO Pay, Costa Rica).
     // La llave secreta decide el modo: onvo_test_secret_key_… (pruebas) u onvo_live_secret_key_….
     'onvo' => [
+        // Interruptor general: con false no se ofrece el pago con tarjeta (ni el simulado) aunque haya
+        // llaves, y la contratación se coordina por WhatsApp o correo (p. ej. mientras ONVO aprueba la cuenta)
+        'activo' => (bool) env('ONVO_ACTIVO', true),
         'secret_key' => env('ONVO_SECRET_KEY'),
         // Llave pública: la usa el formulario de ONVO en el navegador
         'public_key' => env('ONVO_PUBLIC_KEY'),

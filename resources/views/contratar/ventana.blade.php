@@ -15,11 +15,25 @@
         'clave' => $p['clave'], 'nombre' => $p['nombre'], 'mensual' => $p['mensual'], 'anual' => $p['anual'],
         'extra' => $p['usuario_extra'], 'incluidos' => $p['total_usuarios'],
     ])->values();
-    $wa = $whatsapp ? 'https://wa.me/' . $whatsapp . '?text=' . rawurlencode("Hola, quiero contratar {$marca}.") : null;
     $error = fn (string $campo) => $errors->first($campo);
     // Renovación desde «Mi plan» (administrador con sesión): datos de la empresa ya escritos
     $prellenado = $prellenado ?? [];
     $previo = fn (string $campo) => old($campo, $prellenado[$campo] ?? '');
+
+    // Sin pago con tarjeta: el plan elegido se envía al equipo de ventas por WhatsApp o correo.
+    // Mismo texto que mensajeContacto() en public/js/paginas/pago.js, que lo actualiza al cambiar la selección.
+    $restauranteContacto = ! empty($renovacion) ? trim((string) ($prellenado['nombre_restaurante'] ?? '')) : '';
+    $mensajeContacto = implode("\n", array_filter([
+        ! empty($renovacion)
+            ? "Hola, quiero renovar o cambiar mi plan de {$marca}" . ($restauranteContacto !== '' ? " ({$restauranteContacto})" : '') . '.'
+            : "Hola, quiero contratar {$marca}.",
+        "Plan: {$plan['nombre']}, pago " . ($periodo === 'anual' ? 'anual (12 meses)' : 'mensual'),
+        $extra > 0 ? 'Usuarios extra: ' . $extra : null,
+        'Total: ' . $simbolo . $dinero($cotizacion->total) . ' ' . $moneda . ' (IVA incluido)',
+    ]));
+    $wa = $whatsapp ? 'https://wa.me/' . $whatsapp . '?text=' . rawurlencode($mensajeContacto) : null;
+    $asuntoCorreo = $marca . ': quiero contratar el plan ' . $plan['nombre'];
+    $mailto = $correoVentas ? 'mailto:' . $correoVentas . '?subject=' . rawurlencode($asuntoCorreo) . '&body=' . rawurlencode($mensajeContacto) : null;
 @endphp
 <form class="pago" method="POST" action="{{ route('contratar.crear') }}" data-pago
     data-planes="{{ $datosPlanes->toJson() }}" data-simbolo="{{ $simbolo }}" data-iva="{{ $iva }}" data-moneda="{{ $moneda }}"
@@ -99,6 +113,42 @@
         </p>
     </div>
 
+    @if (! $pagoDisponible)
+        {{-- ============================== Contratar con el equipo de ventas (sin pago con tarjeta) --}}
+        <div class="pago__datos" data-contacto data-marca="{{ $marca }}" data-restaurante="{{ $restauranteContacto }}"
+            data-renovar="{{ empty($renovacion) ? '0' : '1' }}" data-asunto="{{ $marca }}: quiero contratar el plan">
+            <h3 class="pago__subtitulo">Contrate con nuestro equipo</h3>
+
+            @if (session('pago_error'))
+                <p class="aviso aviso--error" role="alert">@include('inicio.icono', ['n' => 'alerta']) {{ session('pago_error') }}</p>
+            @endif
+
+            <p class="pago__ayuda">
+                Envíenos el plan que eligió y le ayudamos a activarlo: le confirmamos el pago, creamos su cuenta
+                y le acompañamos con la configuración del menú.
+            </p>
+
+            @if ($wa || $mailto)
+                <div class="pago__contacto">
+                    @if ($wa)
+                        <a class="boton boton--accion boton--grande boton--ancho" href="{{ $wa }}" target="_blank" rel="noopener"
+                            data-contacto-whatsapp data-numero="{{ $whatsapp }}">
+                            @include('inicio.icono', ['n' => 'whatsapp'])
+                            <span>Enviar mi plan por WhatsApp</span><span class="solo-lectores"> (se abre en otra pestaña)</span>
+                        </a>
+                    @endif
+                    @if ($mailto)
+                        <a class="boton boton--borde boton--ancho" href="{{ $mailto }}" data-contacto-correo data-correo="{{ $correoVentas }}">
+                            @include('inicio.icono', ['n' => 'correo']) Enviar por correo
+                        </a>
+                    @endif
+                </div>
+                <p class="pago__seguridad">El mensaje ya incluye el plan, la forma de pago, los usuarios extra y el total. Puede agregar el nombre de su restaurante antes de enviarlo.</p>
+            @else
+                <p class="aviso">Escríbanos para contratar: pronto tendremos el pago en línea.</p>
+            @endif
+        </div>
+    @else
     {{-- ============================== Datos del restaurante --}}
     <div class="pago__datos">
         <h3 class="pago__subtitulo">Datos del restaurante</h3>
@@ -154,28 +204,17 @@
             <p class="campo__error" id="{{ $titulo }}-acepto-error" @if (! $error('acepto')) hidden @endif>{{ $error('acepto') }}</p>
         </div>
 
-        @if ($pagoDisponible)
-            <button type="submit" class="boton boton--accion boton--grande boton--ancho pago__enviar">
-                @include('inicio.icono', ['n' => 'candado'])
-                <span>Pagar <span class="cifra" data-pago-texto="total-boton">{{ $simbolo }}{{ $dinero($cotizacion->total) }}</span> con tarjeta</span>
-            </button>
-            <p class="pago__seguridad">
-                Pago seguro con ONVO. Los datos de su tarjeta se escriben en el formulario de ONVO:
-                {{ $marca }} nunca los ve ni los guarda.
-            </p>
-            @if ($pagoSimulado)
-                <p class="aviso aviso--prueba">Modo de prueba: el pago se simula y no se cobra nada.</p>
-            @endif
-        @else
-            <p class="aviso">El pago con tarjeta estará disponible muy pronto. Mientras tanto, contrate con nuestro equipo de ventas:</p>
-            <div class="pago__contacto">
-                @if ($wa)
-                    <a class="boton boton--accion boton--ancho" href="{{ $wa }}" target="_blank" rel="noopener">@include('inicio.icono', ['n' => 'whatsapp']) WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span></a>
-                @endif
-                @if ($correoVentas)
-                    <a class="boton boton--borde boton--ancho" href="mailto:{{ $correoVentas }}?subject={{ rawurlencode($marca . ': quiero contratar') }}">@include('inicio.icono', ['n' => 'correo']) Correo</a>
-                @endif
-            </div>
+        <button type="submit" class="boton boton--accion boton--grande boton--ancho pago__enviar">
+            @include('inicio.icono', ['n' => 'candado'])
+            <span>Pagar <span class="cifra" data-pago-texto="total-boton">{{ $simbolo }}{{ $dinero($cotizacion->total) }}</span> con tarjeta</span>
+        </button>
+        <p class="pago__seguridad">
+            Pago seguro con ONVO. Los datos de su tarjeta se escriben en el formulario de ONVO:
+            {{ $marca }} nunca los ve ni los guarda.
+        </p>
+        @if ($pagoSimulado)
+            <p class="aviso aviso--prueba">Modo de prueba: el pago se simula y no se cobra nada.</p>
         @endif
     </div>
+    @endif
 </form>

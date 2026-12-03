@@ -30,9 +30,19 @@ class Onvo
      */
     public static function configurado(): bool
     {
+        if (! self::activo()) {
+            return false;
+        }
+
         $modo = self::modoDe((string) config('services.onvo.secret_key'), 'secret');
 
         return $modo !== null && $modo === self::modoDe((string) config('services.onvo.public_key'), 'publishable');
+    }
+
+    /** ONVO_ACTIVO: con false no se ofrece ningún pago con tarjeta (tampoco el simulado). */
+    public static function activo(): bool
+    {
+        return (bool) config('services.onvo.activo', true);
     }
 
     /** «live» (cobra de verdad), «test» (tarjetas de prueba) o null si las llaves faltan o no coinciden. */
@@ -63,7 +73,8 @@ class Onvo
      */
     public static function simulada(): bool
     {
-        return ! self::configurado()
+        return self::activo()
+            && ! self::configurado()
             && (bool) config('services.onvo.simular')
             && ! app()->environment('production');
     }

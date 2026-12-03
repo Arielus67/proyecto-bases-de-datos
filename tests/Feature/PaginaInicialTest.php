@@ -92,7 +92,13 @@ class PaginaInicialTest extends TestCase
 
     public function test_los_botones_de_contratar_abren_la_ventana_de_pago_y_tienen_respaldo_sin_javascript(): void
     {
-        config(['restaurante.pagina_comercial' => true]);
+        // Con el pago con tarjeta disponible (sin depender de las llaves del .env de desarrollo)
+        config([
+            'restaurante.pagina_comercial' => true,
+            'services.onvo.activo' => true,
+            'services.onvo.secret_key' => 'onvo_test_secret_key_prueba',
+            'services.onvo.public_key' => 'onvo_test_publishable_key_prueba',
+        ]);
 
         $this->get('/')->assertOk()
             ->assertSee('<dialog class="dialogo-pago"', false)

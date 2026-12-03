@@ -23,6 +23,12 @@ class VerificarOnvo extends Command
     {
         $this->errores = $this->avisos = 0;
 
+        if (! Onvo::activo()) {
+            $this->line('  <fg=red>✘</> ONVO_ACTIVO=false: el pago con tarjeta está apagado y los clientes contratan por WhatsApp o correo.');
+            $this->line('    Cuando ONVO apruebe la cuenta, ponga ONVO_ACTIVO=true y las llaves en vivo, y vuelva a ejecutar este comando.');
+            $this->errores++;
+        }
+
         $secreta = (string) config('services.onvo.secret_key');
         $publica = (string) config('services.onvo.public_key');
         $modoSecreta = Onvo::modoDe($secreta, 'secret');

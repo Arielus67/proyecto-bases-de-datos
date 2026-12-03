@@ -33,6 +33,7 @@ class LegalController extends Controller
             'whatsapp' => $marca['whatsapp'],
             'iva' => (float) config('planes.iva_porcentaje', 13),
             'moneda' => config('planes.moneda', 'USD'),
+            'pagoEnLinea' => \App\Support\Onvo::disponible(),
         ]);
     }
 

@@ -24,6 +24,8 @@ class ContratacionTest extends TestCase
         $this->prepararBaseDeDatos();
         $this->sembrarDatosBase();
         config([
+            // Explícito: el .env de desarrollo puede tener ONVO_ACTIVO=false
+            'services.onvo.activo' => true,
             'services.onvo.secret_key' => null,
             'services.onvo.public_key' => null,
             'services.onvo.webhook_secret' => null,
@@ -112,6 +114,8 @@ class ContratacionTest extends TestCase
 
     public function test_la_pagina_de_contratar_funciona_sin_javascript_y_calcula_los_extras_del_equipo(): void
     {
+        config(['services.onvo.simular' => true]);
+
         $this->get('/contratar?plan=esencial&periodo=anual&mesero=3&cajero=1&cocina=2')
             ->assertOk()
             ->assertSee('Datos del restaurante')
@@ -129,6 +133,45 @@ class ContratacionTest extends TestCase
             ->assertSessionHas('pago_error');
 
         $this->assertSame(0, Contratacion::count());
+    }
+
+    public function test_con_onvo_apagado_se_contrata_por_whatsapp_con_el_plan_elegido(): void
+    {
+        // Aunque haya llaves (y simulación), ONVO_ACTIVO=false quita el pago con tarjeta
+        $this->configurarOnvo();
+        config(['services.onvo.activo' => false, 'services.onvo.simular' => true, 'restaurante.marca.whatsapp' => '50686913917', 'restaurante.marca.correo' => 'ventas@arqenta.test']);
+
+        $mensaje = implode("\n", [
+            'Hola, quiero contratar ' . (config('restaurante.marca.nombre') ?: 'Arqenta System') . '.',
+            'Plan: ' . config('planes.lista.profesional.nombre') . ', pago anual (12 meses)',
+            'Usuarios extra: 2',
+            'Total: ' . config('planes.simbolo') . number_format(Cotizacion::calcular('profesional', 'anual', 2)->total, 2, '.', ',') . ' ' . config('planes.moneda', 'USD') . ' (IVA incluido)',
+        ]);
+
+        $this->get('/contratar?plan=profesional&periodo=anual&extra=2')
+            ->assertOk()
+            ->assertSee('Contrate con nuestro equipo')
+            ->assertSee('https://wa.me/50686913917?text=' . rawurlencode($mensaje), false)
+            ->assertSee('&amp;body=' . rawurlencode($mensaje), false)
+            ->assertDontSee('Datos del restaurante')
+            ->assertDontSee('con tarjeta</span>', false)
+            ->assertDontSee('sdk.onvopay.com', false);
+
+        // Sin usuarios extra, el mensaje no los menciona
+        $this->get('/contratar?plan=esencial&periodo=mensual&extra=0')
+            ->assertOk()
+            ->assertSee(rawurlencode('Plan: ' . config('planes.lista.esencial.nombre') . ', pago mensual'), false)
+            ->assertDontSee(rawurlencode('Usuarios extra'), false);
+
+        // La página de planes y las condiciones no prometen el pago con tarjeta
+        $this->get('/')->assertOk()->assertDontSee('formulario seguro de ONVO')->assertDontSee('Pagar con tarjeta');
+        $this->get('/condiciones-de-contratacion')->assertOk()->assertDontSee('por medio de ONVO Pay')->assertSee('por WhatsApp o correo');
+
+        // Un envío directo del formulario no guarda nada ni llama a ONVO
+        Http::fake();
+        $this->from('/contratar')->post('/contratar', $this->datos())->assertRedirect('/contratar')->assertSessionHas('pago_error');
+        $this->assertSame(0, Contratacion::count());
+        Http::assertNothingSent();
     }
 
     public function test_valida_los_datos_y_los_terminos(): void

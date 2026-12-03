@@ -74,6 +74,11 @@ class ContratacionController extends Controller
 
     public function crear(Request $request): RedirectResponse
     {
+        // Sin pago con tarjeta no se guarda nada: la contratación se coordina por WhatsApp o correo
+        if (! Onvo::disponible()) {
+            return back()->withInput()->with('pago_error', 'El pago con tarjeta todavía no está disponible. Envíenos su plan por WhatsApp o correo y le ayudamos a contratar.');
+        }
+
         $datos = $request->validate([
             'plan' => ['required', 'string', Rule::in(array_keys(config('planes.lista')))],
             'periodo' => ['required', Rule::in(['mensual', 'anual'])],
@@ -109,10 +114,6 @@ class ContratacionController extends Controller
             'apellido_contacto' => 'apellidos',
             'direccion' => 'dirección',
         ]);
-
-        if (! Onvo::disponible()) {
-            return back()->withInput()->with('pago_error', 'El pago con tarjeta todavía no está disponible. Escríbanos por correo o WhatsApp y le ayudamos a contratar.');
-        }
 
         // Plataforma multiempresa: un administrador con sesión renueva (o cambia) el plan de su empresa;
         // cualquier otro pago crea una empresa nueva, y su correo no puede pertenecer ya a otra cuenta

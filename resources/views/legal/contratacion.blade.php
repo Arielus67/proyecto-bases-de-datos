@@ -13,7 +13,11 @@
     <h2>2. Precio y pago</h2>
     <ul>
         <li>Los precios están en {{ $moneda === 'USD' ? 'dólares estadounidenses' : $moneda }}. Al precio del plan se le suma el IVA ({{ rtrim(rtrim(number_format($iva, 2, '.', ''), '0'), '.') }} %); el total con IVA se muestra antes de pagar y es el único monto que se cobra.</li>
-        <li>El pago se hace con tarjeta de débito o crédito por medio de ONVO Pay, una pasarela de pagos autorizada. Los datos de la tarjeta se escriben en el formulario de ONVO: {{ $marca }} no los recibe ni los guarda; solo conserva los últimos cuatro dígitos y el número de la transacción.</li>
+        @if ($pagoEnLinea)
+            <li>El pago se hace con tarjeta de débito o crédito por medio de ONVO Pay, una pasarela de pagos autorizada. Los datos de la tarjeta se escriben en el formulario de ONVO: {{ $marca }} no los recibe ni los guarda; solo conserva los últimos cuatro dígitos y el número de la transacción.</li>
+        @else
+            <li>El cliente envía el plan elegido a {{ $marca }} por WhatsApp o correo, y {{ $marca }} le indica los medios de pago disponibles. El monto a pagar es el total con IVA que se mostró al elegir el plan.</li>
+        @endif
         <li>El banco emisor puede aplicar cargos por compras en otra moneda o en el exterior; esos cargos no dependen de {{ $marca }}.</li>
     </ul>
 
@@ -25,13 +29,13 @@
     </ul>
 
     <h2>4. Activación</h2>
-    <p>Cuando ONVO confirma el pago, el cliente recibe un comprobante por correo con los pasos siguientes. {{ $marca }} se comunica en un plazo de un día hábil para crear las cuentas y, en los planes que la incluyen, coordinar la instalación y la capacitación.</p>
+    <p>Cuando se confirma el pago, el cliente recibe un comprobante por correo con los pasos siguientes. {{ $marca }} se comunica en un plazo de un día hábil para crear las cuentas y, en los planes que la incluyen, coordinar la instalación y la capacitación.</p>
 
     <h2>5. Derecho de retracto y devoluciones</h2>
     <ul>
         <li>Por tratarse de una compra en línea, el cliente puede desistir dentro de los ocho días hábiles siguientes al pago, conforme a la Ley de Promoción de la Competencia y Defensa Efectiva del Consumidor (Ley N.º 7472) y su reglamento, y recibir la devolución completa.</li>
         <li>Después de ese plazo, el periodo pagado no se reembolsa, salvo que el servicio no se haya podido prestar por causas atribuibles a {{ $marca }}; en ese caso se devuelve la parte proporcional del periodo no prestado.</li>
-        <li>Las devoluciones se hacen a la misma tarjeta con que se pagó. El tiempo en que se reflejan depende del banco emisor.</li>
+        <li>Las devoluciones se hacen por el mismo medio con que se pagó (en pagos con tarjeta, a la misma tarjeta). El tiempo en que se reflejan depende del banco.</li>
         <li>Para pedir una devolución, escriba a {{ $correo ?: 'nuestro correo de ventas' }} con el número de orden.</li>
     </ul>
 

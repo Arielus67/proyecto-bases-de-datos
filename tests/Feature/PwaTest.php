@@ -32,7 +32,9 @@ class PwaTest extends TestCase
 
         $manifiesto = $respuesta->json();
         $this->assertNotEmpty($manifiesto['name']);
-        $this->assertLessThanOrEqual(12, mb_strlen($manifiesto['short_name']));
+        // Nombre completo del sistema, sin recortar (antes quedaba «Arqenta Syst»)
+        $this->assertSame(config('restaurante.marca.nombre') ?: 'Arqenta System', $manifiesto['name']);
+        $this->assertSame($manifiesto['name'], $manifiesto['short_name']);
         $this->assertSame('standalone', $manifiesto['display']);
         $this->assertSame('/login?origen=app', $manifiesto['start_url']);
 

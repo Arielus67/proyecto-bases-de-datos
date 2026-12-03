@@ -10,7 +10,7 @@
                 <p>Elija el plan, la forma de pago y los usuarios extra. La vigencia nueva empieza cuando termina la actual (o hoy, si ya venció).</p>
             @else
                 <h1 id="pago-pagina-titulo">Contratar {{ $marca }}</h1>
-                <p>Revise su plan, escriba los datos del restaurante y pague con tarjeta en el formulario seguro de ONVO.</p>
+                <p>{{ $pagoDisponible ? 'Revise su plan, escriba los datos del restaurante y pague con tarjeta en el formulario seguro de ONVO.' : 'Revise su plan y envíelo a nuestro equipo por WhatsApp o correo: le ayudamos a activarlo.' }}</p>
             @endif
         </header>
         <div class="tramite__tarjeta">

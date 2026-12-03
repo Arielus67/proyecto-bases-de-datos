@@ -28,6 +28,42 @@ function iniciarFormularioPago(formulario) {
     var extra = formulario.querySelector('input[name="usuarios_extra"]');
     var texto = function (nombre) { return formulario.querySelector('[data-pago-texto="' + nombre + '"]'); };
     var enviar = formulario.querySelector('.pago__enviar');
+    var contacto = formulario.querySelector('[data-contacto]');
+
+    // Sin pago con tarjeta: el plan elegido va en el mensaje de WhatsApp y del correo.
+    // Mismo texto que $mensajeContacto en resources/views/contratar/ventana.blade.php.
+    function mensajeContacto(plan, anual, n, total) {
+        var marca = contacto.getAttribute('data-marca');
+        var restaurante = contacto.getAttribute('data-restaurante') || '';
+        var lineas = [
+            contacto.getAttribute('data-renovar') === '1'
+                ? 'Hola, quiero renovar o cambiar mi plan de ' + marca + (restaurante ? ' (' + restaurante + ')' : '') + '.'
+                : 'Hola, quiero contratar ' + marca + '.',
+            'Plan: ' + plan.nombre + ', pago ' + (anual ? 'anual (12 meses)' : 'mensual')
+        ];
+        if (n > 0) {
+            lineas.push('Usuarios extra: ' + n);
+        }
+        lineas.push('Total: ' + simbolo + dinero(total) + ' ' + (formulario.getAttribute('data-moneda') || 'USD') + ' (IVA incluido)');
+        return lineas.join('\n');
+    }
+
+    function actualizarContacto(plan, anual, n, total) {
+        if (!contacto) {
+            return;
+        }
+        var mensaje = mensajeContacto(plan, anual, n, total);
+        var whatsapp = contacto.querySelector('[data-contacto-whatsapp]');
+        var correo = contacto.querySelector('[data-contacto-correo]');
+        if (whatsapp) {
+            whatsapp.href = 'https://wa.me/' + whatsapp.getAttribute('data-numero') + '?text=' + encodeURIComponent(mensaje);
+        }
+        if (correo) {
+            correo.href = 'mailto:' + correo.getAttribute('data-correo')
+                + '?subject=' + encodeURIComponent(contacto.getAttribute('data-asunto') + ' ' + plan.nombre)
+                + '&body=' + encodeURIComponent(mensaje);
+        }
+    }
 
     function leerExtra() {
         var valor = parseInt(extra.value, 10);
@@ -64,6 +100,7 @@ function iniciarFormularioPago(formulario) {
         texto('condicion').textContent = anual
             ? 'Un solo pago por 12 meses de servicio.'
             : 'Cubre el primer mes. Sin permanencia: cancela cuando quiera.';
+        actualizarContacto(plan, anual, n, total);
 
         formulario.querySelector('[data-paso="-1"]').disabled = n <= 0;
         formulario.querySelector('[data-paso="1"]').disabled = n >= (parseInt(extra.max, 10) || 120);
@@ -133,6 +170,12 @@ function iniciarFormularioPago(formulario) {
     });
 
     formulario.addEventListener('submit', function (evento) {
+        // Sin pago con tarjeta no hay nada que enviar (p. ej. Enter en «Usuarios extra»)
+        if (contacto) {
+            evento.preventDefault();
+            return;
+        }
+
         var primero = null;
         requeridos.forEach(function (campo) {
             var mensaje = error(campo);
