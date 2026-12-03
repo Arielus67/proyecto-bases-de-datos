@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Inquilino;
 use App\Support\Sp;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -23,7 +24,8 @@ class GenerarHistorial extends Command
     protected $signature = 'restaurante:historial
         {--dias=365 : Días hacia atrás a partir de ayer}
         {--semilla=2026 : Semilla aleatoria (misma semilla, mismos datos)}
-        {--force : No pedir confirmación}';
+        {--force : No pedir confirmación}
+        {--demo : Uso interno de restaurante:demo (empresa de demostración aparte; permitido en producción)}';
 
     protected $description = 'Genera un historial de ventas ficticio para pruebas (nunca en producción)';
 
@@ -37,7 +39,11 @@ class GenerarHistorial extends Command
 
     public function handle(): int
     {
-        if (app()->environment('production')) {
+        // En producción solo para la empresa de demostración que prepara restaurante:demo: una empresa
+        // aparte de la plataforma, nunca la base principal (las demás salvaguardas exigen una base sin pedidos)
+        $empresaDemo = $this->option('demo') && ($actual = Inquilino::actual()) !== null && ! Inquilino::esPrincipal($actual);
+
+        if (app()->environment('production') && ! $empresaDemo) {
             $this->error('Este comando no se ejecuta en producción.');
 
             return self::FAILURE;
