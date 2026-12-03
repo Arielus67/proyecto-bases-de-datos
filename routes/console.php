@@ -19,6 +19,12 @@ $porEmpresa('restaurante:respaldar')
     ->withoutOverlapping(60)
     ->onOneServer();
 
+// Base central (empresas, cuentas y contrataciones): sin ella las bases de los restaurantes quedan sin dueño
+Schedule::command('plataforma:respaldar-central')
+    ->dailyAt('02:50')
+    ->withoutOverlapping(30)
+    ->onOneServer();
+
 $porEmpresa('restaurante:depurar')
     ->dailyAt('03:45')
     ->withoutOverlapping(30);

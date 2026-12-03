@@ -177,4 +177,22 @@ class RespaldosTest extends TestCase
         $this->assertStringContainsString('MYSQL_BIN_PATH=', $ejemplo);
         $this->assertStringContainsString('DB_CONNECTION=mysql', $ejemplo);
     }
+
+    public function test_la_base_central_se_respalda_cada_noche(): void
+    {
+        $eventos = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->filter(fn ($e) => str_contains((string) $e->command, 'plataforma:respaldar-central'));
+
+        $this->assertCount(1, $eventos);
+        $this->assertSame('50 2 * * *', $eventos->first()->expression);
+    }
+
+    public function test_sin_multiempresa_no_hay_base_central_que_respaldar(): void
+    {
+        config(['restaurante.multiempresa.activa' => false]);
+
+        $this->artisan('plataforma:respaldar-central')
+            ->expectsOutputToContain('no hay base central')
+            ->assertSuccessful();
+    }
 }

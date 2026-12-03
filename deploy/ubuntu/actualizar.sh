@@ -5,17 +5,23 @@
 # mantenimiento solo mientras dura la actualización.
 #
 # Uso:  sudo bash /var/www/restaurante/deploy/ubuntu/actualizar.sh [rama]
+#
+# El paso «Código nuevo» reemplaza este mismo archivo. Para que lo que sigue
+# corra con la versión nueva del script (y no con la vieja a medio leer),
+# después de bajar el código se vuelve a ejecutar con --continuar.
 # =============================================================================
 set -Eeuo pipefail
 
 DIR="/var/www/restaurante"
+CONTINUAR=0
+if [ "${1:-}" = "--continuar" ]; then CONTINUAR=1; shift; fi
 RAMA="${1:-main}"
 
 [ "$(id -u)" -eq 0 ] || { echo "Ejecute como root (sudo)."; exit 1; }
 cd "$DIR"
 PHPV="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
 
-en_mantenimiento=0
+en_mantenimiento=$CONTINUAR
 salir() {
     if [ "$en_mantenimiento" -eq 1 ]; then
         echo "La actualización falló: el sistema sigue en mantenimiento. Revise el error y luego:"
@@ -24,16 +30,25 @@ salir() {
 }
 trap salir EXIT
 
-echo "==> Respaldo previo"
-sudo -u www-data php artisan restaurante:respaldar
+if [ "$CONTINUAR" -eq 0 ]; then
+    echo "==> Respaldo previo"
+    # Cada restaurante y la base central (sin multiempresa, el primero respalda solo la base principal)
+    sudo -u www-data php artisan empresas:ejecutar restaurante:respaldar
+    if sudo -u www-data php artisan list --raw | grep -q '^plataforma:respaldar-central'; then
+        sudo -u www-data php artisan plataforma:respaldar-central
+    fi
 
-echo "==> Modo mantenimiento"
-sudo -u www-data php artisan down --retry=60
-en_mantenimiento=1
+    echo "==> Modo mantenimiento"
+    sudo -u www-data php artisan down --retry=60
+    en_mantenimiento=1
 
-echo "==> Código nuevo ($RAMA)"
-git fetch -q origin "$RAMA"
-git reset -q --hard "origin/$RAMA"
+    echo "==> Código nuevo ($RAMA)"
+    git fetch -q origin "$RAMA"
+    git reset -q --hard "origin/$RAMA"
+    trap - EXIT
+    exec bash "$DIR/deploy/ubuntu/actualizar.sh" --continuar "$RAMA"
+fi
+
 COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
 echo "==> Base de datos"

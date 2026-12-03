@@ -20,11 +20,12 @@ final class RespaldoMysql
     private const MARCA_FINAL = '-- Dump completed';
 
     /**
-     * Genera el respaldo en la carpeta indicada.
+     * Genera el respaldo en la carpeta indicada. Sin $base respalda la base de la conexión
+     * actual; con $base, esa otra (por ejemplo la base central de la plataforma).
      *
      * @return array{nombre: string, ruta: string, tamano: int, hash: string}
      */
-    public static function generar(string $carpeta): array
+    public static function generar(string $carpeta, ?string $base = null): array
     {
         $carpeta = rtrim($carpeta, '\\/');
 
@@ -32,7 +33,7 @@ final class RespaldoMysql
             throw new \RuntimeException('No se pudo crear la carpeta de respaldos: ' . $carpeta);
         }
 
-        $base = self::conexion()['database'];
+        $base ??= self::conexion()['database'];
         $nombre = $base . '_' . now()->format('Ymd_His') . '.sql';
         $ruta = $carpeta . DIRECTORY_SEPARATOR . $nombre;
 
