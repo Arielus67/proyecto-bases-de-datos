@@ -99,7 +99,7 @@
 @extends('layouts.comercial')
 
 @section('precargas')
-    <link rel="preload" href="{{ asset('img/sistema/salon.jpg') }}" as="image" fetchpriority="high">
+    <link rel="preload" href="{{ asset('img/sistema/salon.webp') }}" as="image" type="image/webp" fetchpriority="high">
 @endsection
 
 @section('scripts')
@@ -138,8 +138,11 @@
             <div class="contenedor heroe__producto">
                 <figure class="ventana-navegador ventana-navegador--heroe">
                     <div class="ventana-navegador__barra" aria-hidden="true"><i></i><i></i><i></i><span>arqenta.app/mesero</span></div>
-                    <img src="{{ asset('img/sistema/salon.jpg') }}" width="1440" height="900" fetchpriority="high"
-                        alt="Pantalla completa del salón: mesas del restaurante y el pedido de la mesa 4 con sus platos, subtotal, IVA y servicio">
+                    <picture>
+                        <source srcset="{{ asset('img/sistema/salon.webp') }}" type="image/webp">
+                        <img src="{{ asset('img/sistema/salon.jpg') }}" width="1440" height="900" fetchpriority="high"
+                            alt="Pantalla completa del salón: mesas del restaurante y el pedido de la mesa 4 con sus platos, subtotal, IVA y servicio">
+                    </picture>
                 </figure>
             </div>
         </section>
@@ -166,8 +169,11 @@
                             <p class="galeria__texto">{{ $texto }}</p>
                             <figure class="ventana-navegador">
                                 <div class="ventana-navegador__barra" aria-hidden="true"><i></i><i></i><i></i></div>
-                                <img src="{{ asset('img/sistema/' . $clave . '.jpg') }}" width="1440" height="900" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" decoding="async"
-                                    alt="Pantalla completa de {{ mb_strtolower($nombre) }} del sistema con datos de demostración">
+                                <picture>
+                                    <source srcset="{{ asset('img/sistema/' . $clave . '.webp') }}" type="image/webp">
+                                    <img src="{{ asset('img/sistema/' . $clave . '.jpg') }}" width="1440" height="900" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" decoding="async"
+                                        alt="Pantalla completa de {{ mb_strtolower($nombre) }} del sistema con datos de demostración">
+                                </picture>
                             </figure>
                         </section>
                     @endforeach

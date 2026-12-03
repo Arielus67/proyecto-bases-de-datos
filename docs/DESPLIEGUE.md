@@ -38,6 +38,8 @@ El script pide la contraseña del administrador y al final:
 
 Puede volver a ejecutarse sin perder datos. Para instalar versiones nuevas: `sudo bash /var/www/restaurante/deploy/ubuntu/actualizar.sh`. Ese script respalda antes de empezar, usa el modo mantenimiento y aplica las actualizaciones de la base.
 
+**Página comercial para Google** (solo la instalación de Arqenta, con `PAGINA_COMERCIAL=true`): `sudo bash /var/www/restaurante/deploy/ubuntu/publicar-seo.sh --dominio arqentasystem.tech --correo SU-CORREO [--ga4 G-…] [--verificacion CÓDIGO]`. Configura el dominio canónico, Analytics y Search Console, agrega compresión y caché a Nginx y redirige `www` al dominio sin `www`. Detalles en `docs/SEO_INFORME.md`.
+
 **Equipo de desarrollo (Windows):** `deploy/windows/asegurar-equipo-local.ps1 -CambiarPhp`, ejecutado como administrador, deja MySQL escuchando solo en `127.0.0.1` y hace que el comando `php` use PHP 8.6.
 
 Las secciones siguientes describen la instalación manual (por ejemplo, en Windows Server).

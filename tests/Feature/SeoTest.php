@@ -152,6 +152,20 @@ class SeoTest extends TestCase
         $this->assertSame($descripciones, array_unique($descripciones), 'Las descripciones deben ser únicas.');
     }
 
+    public function test_las_capturas_se_sirven_en_webp_con_jpg_de_respaldo(): void
+    {
+        foreach (['/', '/sistema-punto-de-venta', '/blog', '/blog/como-controlar-inventario-restaurante'] as $ruta) {
+            $html = $this->get($ruta)->assertOk()->getContent();
+
+            preg_match_all('#<source srcset="[^"]*/img/sistema/(\w+)\.webp" type="image/webp">\s*<img src="[^"]*/img/sistema/(\w+)\.jpg"#', $html, $m);
+            $this->assertNotEmpty($m[0], "{$ruta} debe servir las capturas en WebP.");
+            $this->assertSame($m[1], $m[2], 'Cada WebP debe tener su JPG de respaldo con la misma captura.');
+            foreach ($m[1] as $imagen) {
+                $this->assertFileExists(public_path("img/sistema/{$imagen}.webp"));
+            }
+        }
+    }
+
     public function test_la_canonica_no_cambia_con_el_dominio_de_la_peticion(): void
     {
         foreach (['http://www.arqentasystem.tech/', 'http://127.0.0.1/', 'https://algun-tunel.trycloudflare.com/'] as $origen) {
@@ -166,7 +180,9 @@ class SeoTest extends TestCase
     public function test_la_pagina_inicial_tiene_open_graph_y_el_software_con_sus_planes(): void
     {
         $html = $this->get('/')->assertOk()
-            ->assertSee('<meta property="og:image" content="' . self::DOMINIO . '/img/sistema/salon.jpg">', false)
+            ->assertSee('<meta property="og:image" content="' . self::DOMINIO . '/img/sistema/social.jpg">', false)
+            ->assertSee('<meta property="og:image:width" content="1200">', false)
+            ->assertSee('<meta property="og:image:height" content="630">', false)
             ->assertSee('<meta property="og:locale" content="es_CR">', false)
             ->assertSee('<meta name="twitter:card" content="summary_large_image">', false)
             ->getContent();

@@ -18,8 +18,8 @@ return [
     'url' => rtrim((string) (env('SEO_URL_CANONICA') ?: env('APP_URL', 'http://localhost')), '/'),
     'ga4' => env('GOOGLE_ANALYTICS_ID'),
     'verificacion' => env('GOOGLE_SITE_VERIFICATION'),
-    'imagen' => 'img/sistema/salon.jpg',
-    'imagen_ancho' => 1440,
-    'imagen_alto' => 900,
+    // Imagen para compartir en redes (1200×630, la proporción que usan Facebook, WhatsApp y X).
+    // Las páginas con imagen propia usan la suya; el ancho y el alto se leen del archivo.
+    'imagen' => 'img/sistema/social.jpg',
     'locale' => 'es_CR',
 ];

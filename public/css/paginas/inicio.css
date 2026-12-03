@@ -432,6 +432,11 @@ h1, h2, h3 {
     font-size: .75rem;
 }
 
+.ventana-navegador picture,
+.tarjeta-blog__imagen picture {
+    display: block;
+}
+
 .ventana-navegador img {
     width: 100%;
     aspect-ratio: 16 / 10;

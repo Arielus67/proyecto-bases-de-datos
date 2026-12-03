@@ -1,5 +1,15 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · Imágenes WebP y script de publicación
+
+### Nuevo
+- **`deploy/ubuntu/publicar-seo.sh`**: en un servidor ya instalado pone el dominio canónico (y GA4 / Search Console si se dan) en el `.env`, agrega gzip y caché del navegador a Nginx (con respaldo y vuelta atrás si la configuración falla), amplía el certificado a `www` y lo redirige con 301 al dominio sin `www`, y revisa canónica, robots, sitemap, gzip, `noindex` y redirección. Es seguro repetirlo.
+- **Imagen para redes** de 1200×630 (`img/sistema/social.jpg`); el tamaño de `og:image` se lee del archivo.
+
+### Cambiado
+- **Capturas en WebP** con `<picture>` y el JPG de respaldo (la mitad del peso); la imagen principal se precarga en WebP.
+- `.env.production.example` trae `SEO_URL_CANONICA`, `GOOGLE_ANALYTICS_ID` y `GOOGLE_SITE_VERIFICATION`.
+
 ## [Sin publicar] — 2026-12-03 · Precios en colones
 
 ### Cambiado

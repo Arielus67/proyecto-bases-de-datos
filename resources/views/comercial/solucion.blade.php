@@ -34,7 +34,11 @@
 @extends('layouts.comercial')
 
 @section('precargas')
-    <link rel="preload" href="{{ asset($pagina['imagen']) }}" as="image" fetchpriority="high">
+    @if ($webp = \App\Support\Seo::webp($pagina['imagen']))
+        <link rel="preload" href="{{ asset($webp) }}" as="image" type="image/webp" fetchpriority="high">
+    @else
+        <link rel="preload" href="{{ asset($pagina['imagen']) }}" as="image" fetchpriority="high">
+    @endif
 @endsection
 
 @section('contenido')
@@ -63,7 +67,7 @@
         <div class="contenedor heroe__producto">
             <figure class="ventana-navegador ventana-navegador--heroe">
                 <div class="ventana-navegador__barra" aria-hidden="true"><i></i><i></i><i></i></div>
-                <img src="{{ asset($pagina['imagen']) }}" width="1440" height="900" fetchpriority="high" alt="{{ $pagina['imagen_alt'] }}">
+                <picture>@if ($webp = \App\Support\Seo::webp($pagina['imagen']))<source srcset="{{ asset($webp) }}" type="image/webp">@endif<img src="{{ asset($pagina['imagen']) }}" width="1440" height="900" fetchpriority="high" alt="{{ $pagina['imagen_alt'] }}"></picture>
             </figure>
         </div>
     </section>

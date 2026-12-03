@@ -45,7 +45,7 @@
                 @foreach ($articulos as $slug => $articulo)
                     <li class="tarjeta-blog">
                         <a class="tarjeta-blog__imagen" href="{{ route('blog.articulo', $slug) }}" tabindex="-1" aria-hidden="true">
-                            <img src="{{ asset($articulo['imagen']) }}" width="1440" height="900" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" alt="">
+                            <picture>@if ($webp = \App\Support\Seo::webp($articulo['imagen']))<source srcset="{{ asset($webp) }}" type="image/webp">@endif<img src="{{ asset($articulo['imagen']) }}" width="1440" height="900" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async" alt=""></picture>
                         </a>
                         <div class="tarjeta-blog__cuerpo">
                             <p class="tarjeta-blog__meta">

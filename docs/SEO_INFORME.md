@@ -61,7 +61,8 @@ No se creó `/software-restaurantes` (competiría con la página inicial por la 
 - Imagen principal precargada con `fetchpriority="high"`; el resto `loading="lazy"`; todas con `width`/`height` (sin saltos de diseño).
 - Fuentes locales precargadas; sin librerías nuevas. CSS nuevo: 15 KB; JS de analítica: 7 KB (ninguno bloquea el render: `defer`).
 - nginx (instalador Ubuntu): gzip para texto, 30 días de caché para imágenes y fuentes, 1 hora para CSS/JS, `sw.js` sin caché.
-- Las capturas pesan 84–125 KB en JPG. Pasarlas a WebP ahorraría quizá un 25–35 %; no se hizo para no duplicar archivos sin medirlo primero (ver pendientes).
+- **Capturas en WebP** con `<picture>` y el JPG de respaldo: pesan la mitad (salón 93 → 47 KB, caja 125 → 69 KB). La imagen principal se precarga en WebP.
+- **Imagen para redes** de 1200×630 (`img/sistema/social.jpg`, recorte de la captura real del salón); el ancho y alto de `og:image` se leen del archivo.
 
 ## 3. Archivos
 
@@ -78,15 +79,15 @@ No se creó `/software-restaurantes` (competiría con la página inicial por la 
 
 ## 5. Lo que debe hacer usted para publicar
 
-1. En el `.env` de producción:
+1. **Actualizar el servidor** con el código nuevo: `sudo bash /var/www/restaurante/deploy/ubuntu/actualizar.sh migracion-mysql` (o la rama que use en producción).
+2. **Un solo comando para lo demás del servidor** (`deploy/ubuntu/publicar-seo.sh`; es seguro repetirlo):
    ```
-   SEO_URL_CANONICA=https://arqentasystem.tech
-   GOOGLE_SITE_VERIFICATION=   # paso 6
-   GOOGLE_ANALYTICS_ID=        # paso 7, opcional
+   sudo bash /var/www/restaurante/deploy/ubuntu/publicar-seo.sh --dominio arqentasystem.tech --correo SU-CORREO \
+        [--ga4 G-XXXXXXXXXX] [--verificacion CODIGO]
    ```
-   Luego `php artisan config:cache && php artisan view:cache`.
-2. **Redirigir `www` al dominio sin `www`** (301). Requiere que el certificado cubra `www`: `certbot --nginx -d arqentasystem.tech -d www.arqentasystem.tech` y un bloque `server { server_name www.arqentasystem.tech; return 301 https://arqentasystem.tech$request_uri; }`. Las canónicas ya apuntan al dominio sin `www`, así que no es urgente, pero evita contenido duplicado.
-3. Si el servidor ya estaba instalado, copiar a mano el bloque de gzip y caché del instalador al sitio de nginx y `nginx -t && systemctl reload nginx`.
+   Pone `SEO_URL_CANONICA` (y GA4 / Search Console si los da) en el `.env`; agrega gzip y caché a Nginx (con copia de respaldo y vuelta atrás si `nginx -t` falla); amplía el certificado a `www` y redirige `www` → dominio sin `www` con 301 (solo si el DNS de `www` ya apunta al servidor; si no, avisa); refresca la caché de Laravel y revisa canónica, robots, sitemap, gzip, `noindex` del login y la redirección.
+   Si todavía no tiene el código de Search Console o el ID de GA4, ejecútelo sin esas opciones y vuelva a ejecutarlo cuando los tenga.
+3. **Prueba de cobro en colones**: con las llaves `onvo_test_…`, contratar el plan Esencial mensual y comprobar en el panel de ONVO un cobro de **₡14 577**. La documentación de ONVO confirma que `amount` va en céntimos para `CRC` (su ejemplo: `1000000` = ₡10 000,00), que es lo que hace el sistema.
 4. Comprobar que el correo sale (`MAIL_*` en `.env`): el formulario de demostración lo usa. Si falla, el formulario ofrece WhatsApp, pero se pierde el aviso automático.
 5. Revisar con un abogado el **aviso de privacidad** y las condiciones de contratación.
 6. **Google Search Console**
@@ -105,9 +106,7 @@ Google solo admite perfiles de negocios con atención presencial o que **van don
 
 - **Certificación de la factura electrónica** con el ATV (ambiente de pruebas) y `FE_PROVEEDOR_SISTEMAS`. Cuando esté, cambiar los textos «en certificación» (inicio, `config/planes.php`, `soluciones/facturacion`) y su prueba.
 - **Captura de la pantalla de cocina**: no hay ninguna en `public/img/sistema`; la página de comandas usa la del menú. Tomar una real (con datos de prueba) mejoraría esa página.
-- **Imágenes WebP** de las capturas, con `<picture>` y respaldo JPG.
 - **Página de cafeterías** cuando exista venta de mostrador / para llevar.
-- **Imagen social** propia (1200×630) en lugar de la captura del salón.
 - Testimonios o casos: solo con clientes reales y su permiso.
 
 ## 8. Estrategia de 90 días

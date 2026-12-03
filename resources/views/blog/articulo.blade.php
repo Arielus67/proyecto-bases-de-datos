@@ -38,7 +38,11 @@
 @extends('layouts.comercial')
 
 @section('precargas')
-    <link rel="preload" href="{{ asset($articulo['imagen']) }}" as="image" fetchpriority="high">
+    @if ($webp = \App\Support\Seo::webp($articulo['imagen']))
+        <link rel="preload" href="{{ asset($webp) }}" as="image" type="image/webp" fetchpriority="high">
+    @else
+        <link rel="preload" href="{{ asset($articulo['imagen']) }}" as="image" fetchpriority="high">
+    @endif
 @endsection
 
 @section('contenido')
@@ -67,7 +71,7 @@
         <figure class="articulo__imagen contenedor">
             <div class="ventana-navegador">
                 <div class="ventana-navegador__barra" aria-hidden="true"><i></i><i></i><i></i></div>
-                <img src="{{ asset($articulo['imagen']) }}" width="1440" height="900" fetchpriority="high" alt="{{ $articulo['imagen_alt'] }}">
+                <picture>@if ($webp = \App\Support\Seo::webp($articulo['imagen']))<source srcset="{{ asset($webp) }}" type="image/webp">@endif<img src="{{ asset($articulo['imagen']) }}" width="1440" height="900" fetchpriority="high" alt="{{ $articulo['imagen_alt'] }}"></picture>
             </div>
         </figure>
 

@@ -7,6 +7,7 @@
      ] --}}
 @php
     $seoImagen = $seo['imagen'] ?? config('seo.imagen');
+    [$seoAncho, $seoAlto] = @getimagesize(public_path($seoImagen)) ?: [null, null];
     $seoDatos = [
         '@context' => 'https://schema.org',
         '@graph' => [...\App\Support\Seo::organizacion(), ...($seo['datos'] ?? [])],
@@ -28,8 +29,10 @@
 <meta property="og:title" content="{{ $seo['titulo_social'] ?? $seo['titulo'] }}">
 <meta property="og:description" content="{{ $seo['descripcion'] }}">
 <meta property="og:image" content="{{ \App\Support\Seo::recurso($seoImagen) }}">
-<meta property="og:image:width" content="{{ $seo['imagen_ancho'] ?? config('seo.imagen_ancho') }}">
-<meta property="og:image:height" content="{{ $seo['imagen_alto'] ?? config('seo.imagen_alto') }}">
+@if ($seoAncho)
+<meta property="og:image:width" content="{{ $seoAncho }}">
+<meta property="og:image:height" content="{{ $seoAlto }}">
+@endif
 <meta property="og:image:alt" content="{{ $seo['imagen_alt'] ?? 'Pantalla de ' . \App\Support\Comercial::marca() }}">
 @if (($seo['tipo'] ?? 'website') === 'article')
     <meta property="article:published_time" content="{{ $seo['publicado'] }}">

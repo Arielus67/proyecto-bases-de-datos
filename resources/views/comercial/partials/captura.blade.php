@@ -2,7 +2,7 @@
 <figure class="captura">
     <div class="ventana-navegador">
         <div class="ventana-navegador__barra" aria-hidden="true"><i></i><i></i><i></i></div>
-        <img src="{{ asset('img/sistema/' . $imagen . '.jpg') }}" width="1440" height="900" loading="lazy" decoding="async" alt="{{ $alt }}">
+        <picture>@if ($webp = \App\Support\Seo::webp('img/sistema/' . $imagen . '.jpg'))<source srcset="{{ asset($webp) }}" type="image/webp">@endif<img src="{{ asset('img/sistema/' . $imagen . '.jpg') }}" width="1440" height="900" loading="lazy" decoding="async" alt="{{ $alt }}"></picture>
     </div>
     <figcaption>{{ $leyenda }}</figcaption>
 </figure>

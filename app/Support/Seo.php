@@ -30,6 +30,17 @@ final class Seo
         return config('seo.url') . '/' . ltrim($ruta, '/');
     }
 
+    /**
+     * Versión WebP de una imagen de public/ («img/sistema/caja.jpg» → «img/sistema/caja.webp»),
+     * o null si no existe. Se usa en <picture> con el JPG de respaldo.
+     */
+    public static function webp(string $ruta): ?string
+    {
+        $webp = preg_replace('/\.(jpe?g|png)$/i', '.webp', ltrim($ruta, '/'));
+
+        return $webp !== ltrim($ruta, '/') && is_file(public_path($webp)) ? $webp : null;
+    }
+
     /** ID de Google Analytics 4 solo si tiene el formato correcto (G-XXXXXXXX). */
     public static function ga4(): ?string
     {
