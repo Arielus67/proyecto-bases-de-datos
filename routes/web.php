@@ -55,6 +55,8 @@ Route::middleware('guest')->group(function () {
 Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.privacidad');
 // «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
 Route::get('/', PaginaInicialController::class)->name('inicio');
+Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('seo.robots');
+Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
 Route::get('/condiciones-de-contratacion', [LegalController::class, 'contratacion'])->name('legal.contratacion');
 

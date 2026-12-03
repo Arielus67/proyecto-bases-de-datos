@@ -74,6 +74,55 @@
     <meta name="theme-color" content="#FFFFFF">
     <meta name="description" content="{{ $marca }}: sistema para restaurantes con pedidos por mesa, pantalla de cocina, caja, inventario y reportes. Planes mensuales y anuales desde {{ $simbolo }}{{ $precio($minimo) }} al mes.">
     <title>{{ $marca }} · Sistema para restaurantes</title>
+    @php
+        $descripcionSeo = "{$marca}: sistema para restaurantes con pedidos por mesa, pantalla de cocina, caja, inventario y reportes. Planes mensuales y anuales desde {$simbolo}{$precio($minimo)} al mes.";
+        // Datos estructurados para Google: el software, sus planes y la empresa
+        $datosSeo = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'SoftwareApplication',
+                    'name' => $marca,
+                    'url' => route('inicio'),
+                    'applicationCategory' => 'BusinessApplication',
+                    'applicationSubCategory' => 'Punto de venta para restaurantes',
+                    'operatingSystem' => 'Web, Android, iOS, Windows, macOS',
+                    'inLanguage' => 'es-CR',
+                    'description' => $descripcionSeo,
+                    'image' => asset('img/sistema/salon.jpg'),
+                    'offers' => collect($planes)->map(fn ($p) => [
+                        '@type' => 'Offer',
+                        'name' => 'Plan ' . $p['nombre'],
+                        'price' => (string) $p['mensual'],
+                        'priceCurrency' => 'USD',
+                        'url' => route('inicio') . '#plan-' . $p['clave'],
+                    ])->values()->all(),
+                ],
+                array_filter([
+                    '@type' => 'Organization',
+                    'name' => $marca,
+                    'url' => route('inicio'),
+                    'logo' => asset('img/marca/arqenta-system-logo.svg'),
+                    'email' => $correoVentas ?: null,
+                    'telephone' => $whatsapp ? '+' . $whatsapp : null,
+                    'areaServed' => 'CR',
+                ]),
+            ],
+        ];
+    @endphp
+    <link rel="canonical" href="{{ route('inicio') }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ $marca }}">
+    <meta property="og:locale" content="es_CR">
+    <meta property="og:url" content="{{ route('inicio') }}">
+    <meta property="og:title" content="{{ $marca }} · Sistema para restaurantes">
+    <meta property="og:description" content="{{ $descripcionSeo }}">
+    <meta property="og:image" content="{{ asset('img/sistema/salon.jpg') }}">
+    <meta property="og:image:width" content="1440">
+    <meta property="og:image:height" content="900">
+    <meta property="og:image:alt" content="Pantalla del salón de {{ $marca }}: mesas y el pedido de una mesa">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json">@json($datosSeo, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
     <link rel="icon" href="{{ asset('img/marca/arqenta-favicon.svg') }}" type="image/svg+xml">
     <link rel="preload" href="{{ asset('vendor/fuentes/schibsted-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('img/sistema/salon.jpg') }}" as="image">

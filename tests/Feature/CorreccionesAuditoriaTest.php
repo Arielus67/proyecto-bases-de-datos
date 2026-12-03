@@ -247,7 +247,7 @@ class CorreccionesAuditoriaTest extends TestCase
 
             $html = file_get_contents($ruta);
             $relativa = str_replace(resource_path('views'), '', $ruta);
-            $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\b(src|type="application\/json")=?)[^>]*>/', $html, "Script en línea en $relativa");
+            $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\b(src|type="application\/(ld\+)?json")=?)[^>]*>/', $html, "Script en línea en $relativa");
             $this->assertDoesNotMatchRegularExpression('/<style\b/', $html, "Bloque <style> en $relativa");
             $this->assertDoesNotMatchRegularExpression('/\sstyle="/', $html, "Atributo style en $relativa");
             $this->assertDoesNotMatchRegularExpression('/\son[a-z]+="/', $html, "Manejador on…= en $relativa");
