@@ -298,6 +298,25 @@ class ContratacionTest extends TestCase
         $this->assertSame(Contratacion::RECHAZADA, Contratacion::sole()->estado);
     }
 
+    /** Auditoría AUD-10: si ONVO no informa el monto o la moneda, no se da por pagado. */
+    public function test_un_cobro_sin_monto_o_sin_moneda_no_se_da_por_pagado(): void
+    {
+        foreach (['amount', 'currency'] as $falta) {
+            Contratacion::query()->delete();
+            $respuesta = $this->cobrado($this->totalEnCentavos());
+            unset($respuesta[$falta]);
+
+            $this->configurarOnvo();
+            $this->fingirOnvo($respuesta);
+            $this->flushSession();
+
+            $this->post('/contratar', $this->datos());
+            $this->get('/contratar/retorno?order=' . Contratacion::sole()->numero_orden);
+
+            $this->assertNotSame(Contratacion::PAGADA, Contratacion::sole()->estado, "sin {$falta}");
+        }
+    }
+
     private function webhook(array $cuerpo, ?string $secreto = 'whsec_prueba', ?int $tiempo = null): \Illuminate\Testing\TestResponse
     {
         $json = json_encode($cuerpo);

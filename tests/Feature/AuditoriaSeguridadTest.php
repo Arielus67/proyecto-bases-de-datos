@@ -151,4 +151,22 @@ class AuditoriaSeguridadTest extends TestCase
         $this->assertSame('Renombrado', $bd->table('EMPLEADO')->where('id_empleado', $mesero)->value('nombre'));
         $this->assertSame('Administrador', $bd->table('EMPLEADO')->where('id_empleado', $this->idAdmin)->value('nombre'));
     }
+
+    /** AUD-05: sin el permiso caja.descuento no se puede cobrar con descuento. */
+    public function test_solo_quien_tiene_el_permiso_puede_dar_descuento(): void
+    {
+        $cajero = $this->crearEmpleado('Cajero', 'cajero-desc@prueba.test');
+        $pago = ['pagos' => [['id_metodo_pago' => 1, 'monto' => 1000]]];
+
+        // El pedido 999 no existe: si el descuento se acepta, la respuesta es 409 y no 403
+        $this->iniciarSesionComo($cajero)->postJson('/caja/cobrar/999', $pago + ['descuento' => 100])
+            ->assertForbidden()->assertJsonPath('error', 'Su rol no permite aplicar descuentos.');
+        $this->postJson('/caja/cobrar/999', $pago + ['descuento' => 0])->assertStatus(409);
+        $this->get('/caja')->assertOk()->assertDontSee('Descuento (%)');
+
+        $bd = DB::connection('mysql');
+        $bd->table('CAJERO')->insert(['id_empleado' => $this->idAdmin, 'codigo_caja' => 'CAJA-A']);
+        $this->iniciarSesionComo($this->idAdmin)->postJson('/caja/cobrar/999', $pago + ['descuento' => 15, 'id_cajero' => $this->idAdmin])->assertStatus(409);
+        $this->get('/caja')->assertOk()->assertSee('Descuento (%)');
+    }
 }

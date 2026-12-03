@@ -400,10 +400,11 @@ class ContratacionController extends Controller
             }
         }
 
-        // El monto cobrado tiene que coincidir con el calculado; si no, no se da por pagada
-        $montoCorrecto = $resultado['amount'] === null
-            || (abs((float) $resultado['amount'] - (float) $contratacion->total) < 0.005
-                && ($resultado['currency'] === null || strtoupper($resultado['currency']) === $contratacion->moneda));
+        // El monto y la moneda cobrados tienen que venir y coincidir con lo calculado; si ONVO no
+        // los informa, no se da por pagada (queda para revisar a mano en la consola)
+        $montoCorrecto = $resultado['amount'] !== null && $resultado['currency'] !== null
+            && abs((float) $resultado['amount'] - (float) $contratacion->total) < 0.005
+            && strtoupper($resultado['currency']) === $contratacion->moneda;
 
         $pagada = $resultado['aprobada'] && $montoCorrecto;
 

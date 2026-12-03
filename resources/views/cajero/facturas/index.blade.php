@@ -139,9 +139,13 @@
                         <p class="cliente-caja__estado" data-estado role="status" aria-live="polite"></p>
                     </div>
 
-                    <label class="cobro-label" for="cobro-descuento">Descuento (%)</label>
-                    <input type="number" id="cobro-descuento" class="cobro-input" min="0" max="100"
-                        step="0.01" value="0">
+                    @can('caja.descuento')
+                        <label class="cobro-label" for="cobro-descuento">Descuento (%)</label>
+                        <input type="number" id="cobro-descuento" class="cobro-input" min="0" max="100"
+                            step="0.01" value="0">
+                    @else
+                        <input type="hidden" id="cobro-descuento" value="0">
+                    @endcan
 
                     <div class="cobro-fila"><span class="gris">Subtotal</span><span id="r-subtotal" class="num">₡0,00</span></div>
                     <div class="cobro-fila"><span class="gris">Descuento</span><span id="r-descuento" class="num">₡0,00</span></div>

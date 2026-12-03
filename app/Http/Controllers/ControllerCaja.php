@@ -140,6 +140,11 @@ class ControllerCaja extends Controller
             'pagos.*.referencia'         => ['nullable', 'string', 'max:100'],
         ]);
 
+        // Solo quien tiene el permiso puede dar descuento (auditoría AUD-05)
+        if ((float) ($datos['descuento'] ?? 0) > 0 && ! $request->user()->can('caja.descuento')) {
+            return response()->json(['success' => false, 'error' => 'Su rol no permite aplicar descuentos.'], 403);
+        }
+
         $idPedido = (int) $id;
 
         $estado = DB::connection()->table('PEDIDO')->where('id_pedido', $idPedido)->value('estado');
