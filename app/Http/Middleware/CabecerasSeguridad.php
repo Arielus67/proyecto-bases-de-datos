@@ -26,7 +26,7 @@ class CabecerasSeguridad
             'X-Frame-Options' => 'DENY',
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'same-origin',
-            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=(self), serial=(self), bluetooth=(self)',
             'Cross-Origin-Opener-Policy' => 'same-origin',
         ];
 

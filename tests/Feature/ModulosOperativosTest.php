@@ -255,6 +255,79 @@ class ModulosOperativosTest extends TestCase
             ->assertSee('class="ticket-pagina ticket-58"', false);
     }
 
+    public function test_el_ticket_lleva_el_logo_y_el_nombre_del_restaurante(): void
+    {
+        $turno = $this->abrirTurno($this->cajero);
+        $this->emitirFactura($this->cajero, $turno, 'FAC-0077');
+        $this->iniciarSesionComo($this->cajero);
+
+        DB::connection('mysql')->statement('CREATE TABLE EMPRESA (id_empresa INTEGER PRIMARY KEY, nombre_comercial TEXT NOT NULL, logo TEXT)');
+        DB::connection('mysql')->table('EMPRESA')->insert(['id_empresa' => 1, 'nombre_comercial' => 'Soda Doña Lela', 'logo' => null]);
+        \App\Support\Empresa::olvidar();
+        \Illuminate\Support\Facades\Cache::flush();
+
+        // Sin logo: el emblema de cubiertos y el nombre
+        $sinLogo = $this->get(route('caja.ticket', 'FAC-0077'))->assertOk()
+            ->assertSee('SODA DOÑA LELA')
+            ->assertDontSee('ticket__logo--imagen', false)
+            ->getContent();
+        $this->assertSame(null, $this->datosTermicos($sinLogo)['logo']);
+
+        DB::connection('mysql')->table('EMPRESA')->where('id_empresa', 1)->update(['logo' => 'uploads/empresa/logo-prueba.png']);
+        \App\Support\Empresa::olvidar();
+        $this->beforeApplicationDestroyed(fn () => \App\Support\Empresa::olvidar());
+
+        $html = $this->get(route('caja.ticket', 'FAC-0077'))->assertOk()
+            ->assertSee('ticket__logo--imagen', false)
+            ->assertSee('src="' . asset('uploads/empresa/logo-prueba.png') . '"', false)
+            ->assertSee('alt="Logo de Soda Doña Lela"', false)
+            ->assertSee('js/sistema/impresora-termica.js', false)
+            ->assertSee('data-abrir-impresora', false)
+            ->getContent();
+
+        // Lo mismo llega a la impresora térmica
+        $datos = $this->datosTermicos($html);
+        $this->assertSame(asset('uploads/empresa/logo-prueba.png'), $datos['logo']);
+        $this->assertSame('SODA DOÑA LELA', $datos['encabezado'][0]['texto']);
+        $this->assertSame('FAC-0077', $datos['codigo']);
+        $this->assertNotEmpty($datos['items']);
+        $this->assertSame('TOTAL PAGADO', $datos['total'][0]);
+    }
+
+    public function test_la_caja_ofrece_elegir_la_impresora_y_el_navegador_puede_usarla(): void
+    {
+        $this->iniciarSesionComo($this->cajero);
+
+        $respuesta = $this->get(route('caja.index'))->assertOk()
+            ->assertSee('data-abrir-impresora', false)
+            ->assertSee('js/sistema/impresora-termica.js', false);
+
+        $politica = $respuesta->headers->get('Permissions-Policy');
+        foreach (['usb=(self)', 'serial=(self)', 'bluetooth=(self)', 'camera=()'] as $permiso) {
+            $this->assertStringContainsString($permiso, $politica);
+        }
+    }
+
+    public function test_el_codificador_de_la_impresora_termica_pasa_sus_pruebas(): void
+    {
+        if (\Illuminate\Support\Facades\Process::run('node --version')->failed()) {
+            $this->markTestSkipped('Node.js no está disponible.');
+        }
+
+        $resultado = \Illuminate\Support\Facades\Process::path(base_path())->run(['node', 'tests/js/impresora-termica.test.js']);
+
+        $this->assertTrue($resultado->successful(), $resultado->errorOutput() . $resultado->output());
+        $this->assertStringContainsString('impresora-termica: ok', $resultado->output());
+    }
+
+    private function datosTermicos(string $html): array
+    {
+        $this->assertMatchesRegularExpression('#<script type="application/json" id="ticket-termico">(.*?)</script>#s', $html);
+        preg_match('#<script type="application/json" id="ticket-termico">(.*?)</script>#s', $html, $m);
+
+        return json_decode($m[1], true, flags: JSON_THROW_ON_ERROR);
+    }
+
     public function test_codigo_de_barras_code39_tiene_la_estructura_correcta(): void
     {
         $codigo = \App\Support\CodigoBarras::code39('fac-12');

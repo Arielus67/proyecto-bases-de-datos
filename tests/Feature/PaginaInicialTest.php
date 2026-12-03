@@ -31,7 +31,8 @@ class PaginaInicialTest extends TestCase
 
     public function test_un_visitante_ve_los_tres_planes_con_precio_mensual_y_anual(): void
     {
-        config(['restaurante.pagina_comercial' => true]);
+        // El correo de contacto sale de la configuración, no del .env de quien corre las pruebas
+        config(['restaurante.pagina_comercial' => true, 'restaurante.marca.correo' => 'arqentasystem@gmail.com']);
 
         $respuesta = $this->get('/')->assertOk();
 

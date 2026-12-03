@@ -1,0 +1,200 @@
+/* Panel «Impresora de tickets» (public/js/sistema/impresora-termica.js) */
+
+.impresora-termica {
+    width: min(440px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: var(--esp-5);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-lg);
+    background: var(--superficie);
+    box-shadow: var(--sombra-lg);
+    color: var(--texto);
+    font-family: var(--fuente-texto);
+    font-size: var(--texto-sm);
+    overflow-y: auto;
+}
+
+.impresora-termica::backdrop {
+    background: rgb(14 29 22 / 45%);
+}
+
+.impresora-termica__cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-2);
+}
+
+.impresora-termica__cabeza h2 {
+    margin: 0;
+    font-family: var(--fuente-titulo);
+    font-size: var(--texto-lg);
+    font-weight: 700;
+}
+
+.impresora-termica__cerrar {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: var(--radio);
+    background: transparent;
+    color: var(--texto-suave);
+    cursor: pointer;
+}
+
+.impresora-termica__cerrar:hover {
+    background: var(--superficie-hundida);
+    color: var(--texto);
+}
+
+.impresora-termica__estado {
+    margin: 0 0 var(--esp-2);
+    padding: var(--esp-2) var(--esp-3);
+    border-radius: var(--radio);
+    background: var(--marca-50);
+    color: var(--marca-700);
+    font-weight: 600;
+}
+
+.impresora-termica__ayuda {
+    margin: 0 0 var(--esp-3);
+    color: var(--texto-suave);
+    line-height: 1.45;
+}
+
+.impresora-termica__buscar {
+    display: grid;
+    gap: var(--esp-2);
+    margin-bottom: var(--esp-4);
+}
+
+.impresora-termica__boton,
+.impresora-termica__accion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--esp-2);
+    min-height: 44px;
+    padding: 0 var(--esp-4);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    color: var(--texto);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+}
+
+.impresora-termica__boton {
+    justify-content: flex-start;
+}
+
+.impresora-termica__boton i {
+    font-size: 20px;
+    color: var(--primario);
+}
+
+.impresora-termica__boton:hover,
+.impresora-termica__accion:hover {
+    border-color: var(--primario);
+    color: var(--primario);
+}
+
+.impresora-termica__boton:disabled,
+.impresora-termica__accion:disabled {
+    opacity: 0.6;
+    cursor: progress;
+}
+
+.impresora-termica__accion--principal {
+    border-color: var(--primario);
+    background: var(--primario);
+    color: #fff;
+}
+
+.impresora-termica__accion--principal:hover {
+    background: var(--marca-700);
+    color: #fff;
+}
+
+.impresora-termica__grupo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+    margin: 0 0 var(--esp-3);
+    padding: 0;
+    border: 0;
+}
+
+.impresora-termica__grupo legend {
+    margin-bottom: var(--esp-2);
+    font-weight: 600;
+}
+
+.impresora-termica__opcion,
+.impresora-termica__casilla {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--esp-2);
+    min-height: 40px;
+    cursor: pointer;
+}
+
+.impresora-termica__opcion {
+    padding: 0 var(--esp-3);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+}
+
+.impresora-termica__opcion:has(input:checked) {
+    border-color: var(--primario);
+    background: var(--marca-50);
+    color: var(--marca-700);
+}
+
+.impresora-termica__casilla {
+    display: flex;
+    margin-bottom: var(--esp-2);
+}
+
+.impresora-termica__casilla select {
+    margin-left: auto;
+    min-height: 36px;
+    padding: 0 var(--esp-2);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-sm);
+    background: var(--superficie);
+    font: inherit;
+}
+
+.impresora-termica__mensaje {
+    margin: var(--esp-2) 0 0;
+    padding: var(--esp-2) var(--esp-3);
+    border-radius: var(--radio);
+    background: var(--exito-50);
+    color: var(--exito-700);
+    line-height: 1.45;
+}
+
+.impresora-termica__mensaje--error {
+    background: var(--peligro-50);
+    color: var(--peligro-700);
+}
+
+.impresora-termica__pie {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--esp-2);
+    margin-top: var(--esp-4);
+}
+
+@media print {
+    .impresora-termica {
+        display: none !important;
+    }
+}

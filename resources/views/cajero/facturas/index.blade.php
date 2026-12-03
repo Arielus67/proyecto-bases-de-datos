@@ -5,6 +5,7 @@
 
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/modulos/caja.css') }}?v={{ @filemtime(public_path('css/modulos/caja.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/sistema/impresora-termica.css') }}?v={{ @filemtime(public_path('css/sistema/impresora-termica.css')) }}">
 @endpush
 
 @section('contenido')
@@ -16,6 +17,9 @@
         <a href="{{ route('caja.facturas') }}" class="btn-turno">
             <i class="ti ti-file-invoice"></i> Facturas emitidas
         </a>
+        <button type="button" class="btn-turno" data-abrir-impresora title="Elegir la impresora de tickets de este dispositivo">
+            <i class="ti ti-printer"></i> <span data-impresora-nombre>Impresora</span>
+        </button>
         <button type="button" id="abrir-cierre" class="btn-turno">
             <i class="ti ti-lock"></i> Cerrar turno
         </button>
@@ -230,6 +234,7 @@
         ];
     @endphp
     <script type="application/json" id="datos-caja">@json($datosCaja)</script>
-    <script src="{{ asset('js/modulos/caja.js') }}"></script>
+    <script src="{{ asset('js/sistema/impresora-termica.js') }}?v={{ @filemtime(public_path('js/sistema/impresora-termica.js')) }}"></script>
+    <script src="{{ asset('js/modulos/caja.js') }}?v={{ @filemtime(public_path('js/modulos/caja.js')) }}"></script>
     <script src="{{ asset('js/modulos/clientes-caja.js') }}?v={{ @filemtime(public_path('js/modulos/clientes-caja.js')) }}"></script>
 @endpush

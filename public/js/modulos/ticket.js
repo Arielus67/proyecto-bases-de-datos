@@ -28,7 +28,39 @@
     ajustarLargoDelPapel();
     window.addEventListener('beforeprint', ajustarLargoDelPapel);
 
-    if (botonImprimir) botonImprimir.addEventListener('click', () => window.print());
+    // Impresora térmica elegida en este dispositivo (Bluetooth, USB o puerto serie); si no hay,
+    // el diálogo de impresión del sistema (AirPrint, impresoras de red, cualquier navegador)
+    const datosTermicos = (() => {
+        const nodo = document.getElementById('ticket-termico');
+        try { return nodo ? JSON.parse(nodo.textContent) : null; } catch (e) { return null; }
+    })();
+
+    async function imprimirTicket() {
+        if (datosTermicos && window.ImpresoraTermica && ImpresoraTermica.configurada()) {
+            const anterior = estado.textContent;
+            estado.textContent = 'Enviando a ' + (ImpresoraTermica.configuracion().nombre || 'la impresora') + '…';
+            let directa = false;
+            try {
+                directa = await ImpresoraTermica.imprimir(datosTermicos);
+            } catch (error) {
+                estado.textContent = anterior;
+                const mensaje = 'No se pudo imprimir: ' + (error.message || 'la impresora no respondió') + ' Toque «Imprimir» para reintentar o cambie la impresora.';
+                if (window.Restaurante && typeof Restaurante.notificar === 'function') Restaurante.notificar(mensaje, 'error', 8000);
+                else estado.textContent = mensaje;
+                return;
+            }
+            if (directa) {
+                estado.textContent = 'Ticket enviado a la impresora';
+                // Recién cobrado: la animación termina sin abrir además el diálogo del sistema
+                if (impresora.dataset.fase !== 'reimpresion') terminar(false);
+                return;
+            }
+            estado.textContent = anterior;
+        }
+        window.print();
+    }
+
+    if (botonImprimir) botonImprimir.addEventListener('click', imprimirTicket);
 
     function cambiarFase(fase) {
         if (impresora.dataset.fase === fase) return;
@@ -40,7 +72,7 @@
     }
 
     if (impresora.dataset.fase !== 'preparando') {
-        if (autoImprimir) window.addEventListener('load', () => window.print());
+        if (autoImprimir) window.addEventListener('load', imprimirTicket);
         return;
     }
 
@@ -50,11 +82,11 @@
 
     let terminado = false;
 
-    function terminar() {
+    function terminar(imprimirAlTerminar = true) {
         if (terminado) return;
         terminado = true;
         cambiarFase('completo');
-        if (autoImprimir) setTimeout(() => window.print(), 450);
+        if (autoImprimir && imprimirAlTerminar !== false) setTimeout(imprimirTicket, 450);
     }
 
     window.addEventListener('beforeprint', terminar);

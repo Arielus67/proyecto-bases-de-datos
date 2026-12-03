@@ -7,9 +7,53 @@
     $codigo = \App\Support\CodigoBarras::code39($factura->numero_factura);
     $textoCodigo = \App\Support\CodigoBarras::texto($factura->numero_factura);
     $empresa = \App\Support\Empresa::datos();
+    // Logo que el restaurante subió en Configuración; sin logo queda el emblema de cubiertos
+    $logo = \App\Support\Empresa::logoUrl();
     // Las tasas se deducen de los montos guardados: una factura vieja muestra las tasas con que se cobró
     $base = (float) $factura->subtotal - (float) $factura->descuento;
     $tasa = fn ($monto) => $base > 0 ? rtrim(rtrim(number_format(round((float) $monto / $base * 100, 2), 2, ',', ''), '0'), ',') : '0';
+
+    // Mismo contenido para la impresora térmica (ESC/POS): public/js/sistema/impresora-termica.js
+    $ticketTermico = [
+        'encabezado' => array_values(array_filter([
+            ['texto' => mb_strtoupper($empresa->nombre_comercial), 'negrita' => true, 'grande' => true],
+            $empresa->razon_social ? ['texto' => $empresa->razon_social] : null,
+            \App\Support\Empresa::identificacionTexto() ? ['texto' => \App\Support\Empresa::identificacionTexto()] : null,
+            \App\Support\Empresa::direccionTexto() ? ['texto' => \App\Support\Empresa::direccionTexto()] : null,
+            $empresa->telefono ? ['texto' => 'Tel. ' . $empresa->telefono] : null,
+            ['texto' => $comprobante ? mb_strtoupper(\App\Support\Fe\Documento::nombre($comprobante->tipo)) : 'COMPROBANTE INTERNO', 'negrita' => true],
+            $comprobante && $comprobante->ambiente === 'sandbox' ? ['texto' => 'PRUEBAS · SIN VALIDEZ FISCAL'] : null,
+        ])),
+        'items' => $items->map(fn ($i) => [
+            'cantidad' => (int) $i->cantidad,
+            'nombre' => mb_strtoupper($i->nombre_producto),
+            'unitario' => (float) $i->precio_unitario,
+            'nota' => $i->notas ?: null,
+        ])->values(),
+        'totales' => [
+            ['Subtotal', (float) $factura->subtotal],
+            ['Descuento', -(float) $factura->descuento],
+            ['IVA (' . $tasa($factura->impuesto_ventas) . '%)', (float) $factura->impuesto_ventas],
+            ['Servicio (' . $tasa($factura->servicio) . '%)', (float) $factura->servicio],
+        ],
+        'total' => ['TOTAL PAGADO', (float) $factura->total],
+        'datos' => array_values(array_filter(array_merge(
+            [['Comprobante', $factura->numero_factura]],
+            $comprobante ? [['Consecutivo', $comprobante->consecutivo]] : [],
+            $comprobante && $comprobante->receptor_nombre ? [['Cliente', $comprobante->receptor_nombre]] : [],
+            [['Mesa', (string) $factura->numero_mesa], ['Cajero', $factura->cajero]],
+            $pagos->values()->map(fn ($p, $n) => [$n === 0 ? 'Pagado con' : '', $p->nombre_metodo . ($p->referencia ? ' · ' . $p->referencia : '') . ' · ' . $fmt($p->monto)])->all(),
+            [['Vuelto', $fmt($factura->vuelto)], ['Fecha', mb_strtoupper($fecha->locale('es')->translatedFormat('d M Y')) . ' · ' . $fecha->format('H:i')]],
+        ))),
+        'logo' => $logo,
+        'codigo' => $factura->numero_factura,
+        'clave' => $comprobante?->clave,
+        'pie' => array_values(array_filter([
+            $comprobante ? 'Emitido conforme a la resolución MH-DGT-RES-0027-2024 del Ministerio de Hacienda.' : 'Este documento no es un comprobante electrónico de Hacienda.',
+            $empresa->mensaje_ticket ?: null,
+            config('restaurante.marca.nombre') ? 'Sistema: ' . config('restaurante.marca.nombre') : null,
+        ])),
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -17,14 +61,19 @@
     @section('titulo', 'Ticket ' . $factura->numero_factura)
     @include('layouts.partials.head')
     <link rel="stylesheet" href="{{ asset('css/modulos/ticket.css') }}?v={{ @filemtime(public_path('css/modulos/ticket.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/sistema/impresora-termica.css') }}?v={{ @filemtime(public_path('css/sistema/impresora-termica.css')) }}">
 </head>
 <body class="ticket-pagina ticket-{{ $ancho }}" data-imprimir="{{ request('imprimir') ? '1' : '0' }}">
     <main class="impresion">
         <section class="impresora" id="impresora" data-fase="{{ $recienEmitido ? 'preparando' : 'reimpresion' }}">
             <div class="impresora__cuerpo">
                 <header class="impresora__barra">
-                    <span class="impresora__logo" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 1.5 1.94V21h1.2V10.94A2 2 0 0 0 10.2 9V3H9.1v5h-.6V3H7.7v5h-.6V3zM17.6 3c-2.2 1.2-3.2 3.6-3.2 6.4V14h2v7h1.2z" fill="currentColor"/></svg>
+                    <span class="impresora__logo{{ $logo ? ' impresora__logo--imagen' : '' }}" aria-hidden="true">
+                        @if ($logo)
+                            <img src="{{ $logo }}" alt="">
+                        @else
+                            <svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 1.5 1.94V21h1.2V10.94A2 2 0 0 0 10.2 9V3H9.1v5h-.6V3H7.7v5h-.6V3zM17.6 3c-2.2 1.2-3.2 3.6-3.2 6.4V14h2v7h1.2z" fill="currentColor"/></svg>
+                        @endif
                     </span>
 
                     <nav class="impresora__botones" aria-label="Acciones del ticket">
@@ -33,6 +82,9 @@
                         </a>
                         <button type="button" class="pildora" id="imprimir-ticket">
                             <i class="ti ti-printer"></i> Imprimir
+                        </button>
+                        <button type="button" class="pildora" data-abrir-impresora title="Elegir la impresora de tickets de este dispositivo">
+                            <i class="ti ti-settings"></i> <span data-impresora-nombre>Impresora</span>
                         </button>
                         <a href="{{ route('caja.index') }}" class="pildora">
                             <i class="ti ti-home"></i> Caja
@@ -70,9 +122,15 @@
 
             <div class="impresora__salida">
                 <article class="ticket" id="ticket" aria-label="Comprobante interno {{ $factura->numero_factura }}">
-                    <div class="ticket__logo" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 1.5 1.94V21h1.2V10.94A2 2 0 0 0 10.2 9V3H9.1v5h-.6V3H7.7v5h-.6V3zM17.6 3c-2.2 1.2-3.2 3.6-3.2 6.4V14h2v7h1.2z" fill="currentColor"/></svg>
-                    </div>
+                    @if ($logo)
+                        <div class="ticket__logo ticket__logo--imagen">
+                            <img src="{{ $logo }}" alt="Logo de {{ $empresa->nombre_comercial }}">
+                        </div>
+                    @else
+                        <div class="ticket__logo" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M6 3v6a2 2 0 0 0 1.5 1.94V21h1.2V10.94A2 2 0 0 0 10.2 9V3H9.1v5h-.6V3H7.7v5h-.6V3zM17.6 3c-2.2 1.2-3.2 3.6-3.2 6.4V14h2v7h1.2z" fill="currentColor"/></svg>
+                        </div>
+                    @endif
                     <p class="ticket__nombre">{{ mb_strtoupper($empresa->nombre_comercial) }}</p>
                     @if ($empresa->razon_social)<p class="ticket__suave ticket__centro">{{ $empresa->razon_social }}</p>@endif
                     @if (\App\Support\Empresa::identificacionTexto())<p class="ticket__suave ticket__centro">{{ \App\Support\Empresa::identificacionTexto() }}</p>@endif
@@ -148,7 +206,9 @@
         </section>
     </main>
 
+    <script type="application/json" id="ticket-termico">@json($ticketTermico)</script>
     <script src="{{ asset('js/sistema/app.js') }}"></script>
+    <script src="{{ asset('js/sistema/impresora-termica.js') }}?v={{ @filemtime(public_path('js/sistema/impresora-termica.js')) }}"></script>
     <script src="{{ asset('js/modulos/ticket.js') }}?v={{ @filemtime(public_path('js/modulos/ticket.js')) }}"></script>
 </body>
 </html>

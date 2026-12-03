@@ -82,6 +82,17 @@
     height: 20px;
 }
 
+.impresora__logo--imagen {
+    overflow: hidden;
+    background: #fff;
+}
+
+.impresora__logo--imagen img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
 .impresora__botones {
     display: flex;
     flex-wrap: wrap;
@@ -291,6 +302,23 @@
 .ticket__logo svg {
     width: 62%;
     height: 62%;
+}
+
+/* Logo del restaurante: en blanco y negro, como sale en el papel térmico */
+.ticket__logo--imagen {
+    width: auto;
+    height: auto;
+    background: none;
+}
+
+.ticket__logo--imagen img {
+    display: block;
+    max-width: 32mm;
+    max-height: 18mm;
+    object-fit: contain;
+    filter: grayscale(1) contrast(1.15);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
 }
 
 .ticket__nombre {

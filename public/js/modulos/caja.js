@@ -406,6 +406,29 @@
         }));
         campo('referencia').textContent = 'Referencia: ' + entrada.id.slice(0, 8).toUpperCase();
 
+        // Impresora térmica de este dispositivo: imprime directo aunque no haya internet
+        if (window.ImpresoraTermica && ImpresoraTermica.configurada()) {
+            const datos = {
+                encabezado: [{ texto: 'COMPROBANTE PROVISIONAL', negrita: true }, { texto: 'Cobrado sin conexión: la factura se emite al volver internet' }],
+                items: actual.items.map(i => ({ cantidad: Number(i.cantidad) || 0, nombre: String(i.nombre).toUpperCase(), unitario: Number(i.precio) || 0 })),
+                totales: filas.slice(0, 4),
+                total: ['TOTAL', total],
+                datos: [['Pedido', '#' + actual.id], ['Mesa', String(actual.mesa)], ['Efectivo', crc(pagado)], ['Vuelto', crc(Math.max(0, r2(pagado - total)))],
+                    ['Fecha', campo('fecha').textContent]],
+                pie: ['Referencia: ' + entrada.id.slice(0, 8).toUpperCase()],
+            };
+            ImpresoraTermica.imprimir(datos).then(directa => {
+                if (!directa) imprimirProvisionalSistema();
+            }).catch(error => {
+                Restaurante.notificar('No se pudo imprimir en la impresora térmica: ' + (error.message || '') + ' Se abre el diálogo de impresión.', 'error', 6000);
+                imprimirProvisionalSistema();
+            });
+            return;
+        }
+        imprimirProvisionalSistema();
+    }
+
+    function imprimirProvisionalSistema() {
         document.body.classList.add('imprimiendo-provisional');
         const terminar = () => {
             document.body.classList.remove('imprimiendo-provisional');
