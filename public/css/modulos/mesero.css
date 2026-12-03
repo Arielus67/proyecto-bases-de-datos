@@ -94,13 +94,6 @@
     transition: transform var(--duracion) var(--curva), box-shadow var(--duracion) var(--curva), border-color var(--duracion) var(--curva);
 }
 
-.mesa-card::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 3px;
-    background: var(--mesa-color);
-}
 
 .mesa-card--ocupada,
 .mesa-card--con-pedido {
@@ -343,9 +336,7 @@
 
 .ticket-header {
     padding: var(--esp-5);
-    background:
-        radial-gradient(90% 120% at 100% 0%, rgb(255 255 255 / 9%), transparent 60%),
-        linear-gradient(135deg, var(--marca-700), var(--marca-900));
+    background: var(--marca-800);
     color: #fff;
 }
 

@@ -29,7 +29,7 @@
 
                 <div class="acceso__contenido">
                     <h1 class="acceso__titulo" id="titulo-acceso">¡Bienvenido de nuevo!</h1>
-                    <p class="acceso__subtitulo">Inicia sesión para disfrutar de una experiencia gastronómica única.</p>
+                    <p class="acceso__subtitulo">Entra con el correo y la contraseña de tu cuenta del restaurante.</p>
 
                     @if (session('success'))
                         <div class="mensaje mensaje--exito" role="status"><i class="ti ti-circle-check"></i><span>{{ session('success') }}</span></div>
@@ -110,7 +110,6 @@
             <aside class="acceso__foto" aria-label="Platillo de la casa">
                 <img src="{{ asset('img/acceso/platillo.jpg') }}" alt="Pasta artesanal con pesto, tomates cherry y hojas verdes frescas en un plato de cerámica blanca" width="1400" height="934">
                 <div class="foto__leyenda">
-                    <span class="foto__antetitulo">Hecho en casa</span>
                     <p class="foto__frase">Ingredientes frescos, recetas con calma y cada plato servido <em>en su punto.</em></p>
                 </div>
             </aside>

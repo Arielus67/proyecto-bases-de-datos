@@ -30,21 +30,21 @@
         <div class="md:col-span-2">
             <div class="flex items-center justify-between mb-2">
                 <p class="text-sm font-medium">Insumos y cantidades</p>
-                <button type="button" id="agregar-linea" class="text-sm text-primary hover:underline">+ Agregar insumo</button>
+                <button type="button" id="agregar-linea" class="btn btn--secundario"><i class="ti ti-plus" aria-hidden="true"></i> Agregar insumo</button>
             </div>
 
             <div id="lineas" class="space-y-3">
                 @foreach ($lineas as $linea)
                     <div class="linea grid grid-cols-12 gap-3 items-center">
-                        <select name="insumos[]" required class="col-span-7 rounded-md border border-gray-300 px-3 py-2 text-sm">
+                        <select name="insumos[]" required aria-label="Insumo" class="col-span-7 rounded-md border border-gray-300 px-3 py-2 text-sm">
                             <option value="">Seleccione insumo...</option>
                             @foreach ($insumos as $id => $texto)
                                 <option value="{{ $id }}" @selected((string) $linea['id'] === (string) $id)>{{ $texto }}</option>
                             @endforeach
                         </select>
-                        <input type="number" name="cantidades[]" step="0.01" min="0.01" required placeholder="Cantidad"
+                        <input type="number" name="cantidades[]" step="0.01" min="0.01" required placeholder="Cantidad" aria-label="Cantidad"
                                value="{{ $linea['cantidad'] }}" class="col-span-4 rounded-md border border-gray-300 px-3 py-2 text-sm">
-                        <button type="button" class="quitar col-span-1 text-gray-400 hover:text-red-600" title="Quitar"><i class="ti ti-x text-lg"></i></button>
+                        <button type="button" class="quitar col-span-1 boton-icono boton-icono--peligro" title="Quitar insumo" aria-label="Quitar insumo"><i class="ti ti-x" aria-hidden="true"></i></button>
                     </div>
                 @endforeach
             </div>

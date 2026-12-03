@@ -122,10 +122,8 @@
 
 .kpi--principal {
     padding-bottom: 0;
-    background:
-        radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / 9%), transparent 55%),
-        linear-gradient(160deg, #2b5a46, #183729);
-    border-color: #183729;
+    background: var(--marca-800);
+    border-color: var(--marca-800);
     color: #fff;
 }
 
@@ -376,6 +374,7 @@
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
+    min-height: 32px;
     gap: 4px;
     color: var(--texto-medio);
     font-size: var(--texto-sm);
@@ -472,7 +471,7 @@
     color: var(--texto-suave);
     font-size: var(--texto-sm);
     font-weight: 700;
-    animation: entrada-escala 500ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    animation: entrada-escala 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     animation-delay: calc(500ms + var(--orden-mesa, 0) * 30ms);
     transition: transform var(--duracion-rapida) var(--curva);
 }

@@ -7,9 +7,7 @@
     flex-shrink: 0;
     width: var(--ancho-lateral);
     height: 100vh;
-    background:
-        radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 7%), transparent 60%),
-        linear-gradient(180deg, var(--lateral-fondo-2), var(--lateral-fondo));
+    background: var(--lateral-fondo);
     color: var(--lateral-texto);
 }
 
@@ -136,7 +134,7 @@
 .lateral--presentacion .lateral__marca,
 .lateral--presentacion .lateral__titulo,
 .lateral--presentacion .lateral__enlace {
-    animation: lateral-entra 520ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--orden, 0) * 35ms) both;
+    animation: lateral-entra 360ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--orden, 0) * 20ms) both;
 }
 
 .lateral--presentacion {
@@ -144,7 +142,7 @@
 }
 
 @keyframes lateral-entra {
-    0% { opacity: 0; transform: translateX(-10px) scale(0.92); filter: blur(6px); }
+    0% { opacity: 0; transform: translateX(-6px); }
     100% { opacity: 1; transform: none; filter: none; }
 }
 
@@ -238,7 +236,7 @@
     opacity: 0;
     transform: translate(-6px, -50%) scale(0.92);
     filter: blur(4px);
-    transition: opacity 180ms var(--curva), transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 180ms var(--curva), top 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 180ms var(--curva), transform 220ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms var(--curva), top 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .etiqueta-menu--visible {

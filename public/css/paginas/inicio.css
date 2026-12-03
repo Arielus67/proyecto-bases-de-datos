@@ -762,6 +762,7 @@ h1, h2, h3 {
 
 .paso-numero__boton {
     display: grid;
+    flex: 0 0 44px;
     place-items: center;
     width: 44px;
     height: 44px;

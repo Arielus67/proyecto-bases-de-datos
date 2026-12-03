@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('titulo', 'Dashboard')
+@section('titulo', 'Panel')
 
 @php
     $crc = fn ($valor) => '₡' . number_format((float) $valor, 2, ',', ' ');

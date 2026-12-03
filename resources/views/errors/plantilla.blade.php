@@ -84,12 +84,9 @@
                 @include('errors.ilustracion', ['nombre' => $ilustracion ?? 'alerta'])
             </div>
 
-            <p class="tarjeta-error__codigo">
-                <span class="tarjeta-error__punto" aria-hidden="true"></span>
-                {{ $etiqueta ?? 'Error ' . $codigo }}
-            </p>
             <h1 id="error-titulo">{{ $titulo }}</h1>
             <p class="tarjeta-error__mensaje">{{ $mensaje }}</p>
+            <p class="tarjeta-error__codigo">{{ $etiqueta ?? 'Error ' . $codigo }}</p>
 
             @if ($sugerencias)
                 <div class="tarjeta-error__sugerencias">

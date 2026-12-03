@@ -11,17 +11,17 @@
     {{-- ========== FILTROS (estado y fecha) ========== --}}
     <form method="GET" class="flex flex-wrap items-end gap-3 mb-5">
         <div>
-            <label class="block text-xs font-medium mb-1">Estado</label>
-            <select name="estado" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
+            <label for="filtro-estado" class="block text-xs font-medium mb-1">Estado</label>
+            <select id="filtro-estado" name="estado" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
                 <option value="">Todos</option>
                 @foreach (array_keys($colores) as $estado)
-                    <option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ $estado }}</option>
+                    <option value="{{ $estado }}" @selected(request('estado') === $estado)>{{ ucfirst(strtolower(str_replace('_', ' ', $estado))) }}</option>
                 @endforeach
             </select>
         </div>
         <div>
-            <label class="block text-xs font-medium mb-1">Fecha</label>
-            <input type="date" name="fecha" value="{{ request('fecha') }}" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
+            <label for="filtro-fecha" class="block text-xs font-medium mb-1">Fecha</label>
+            <input type="date" id="filtro-fecha" name="fecha" value="{{ request('fecha') }}" class="rounded-md border border-gray-300 px-3 py-2 text-sm">
         </div>
         <button class="rounded-md bg-primary px-4 py-2 text-sm text-white">Filtrar</button>
         <a href="{{ route('admin.pedidos.index') }}" class="px-3 py-2 text-sm text-gray-500 hover:underline">Limpiar</a>

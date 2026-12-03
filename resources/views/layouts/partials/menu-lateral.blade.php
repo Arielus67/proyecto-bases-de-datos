@@ -1,7 +1,7 @@
 @php
     $grupos = [
         'Principal' => [
-            ['admin.dashboard', 'ti-layout-dashboard', 'Dashboard', 'admin.dashboard'],
+            ['admin.dashboard', 'ti-layout-dashboard', 'Panel', 'admin.dashboard'],
         ],
         'Operación' => [
             ['mesero.index', 'ti-receipt-2', 'Gestión de comandas', 'mesero.*'],

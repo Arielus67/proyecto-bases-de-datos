@@ -14,7 +14,7 @@
             @endif
         </header>
         <div class="tramite__tarjeta">
-            @include('contratar.ventana', ['titulo' => 'pago-pagina-titulo'])
+            @include('contratar.ventana', ['titulo' => 'pago-pagina-titulo', 'nivelSubtitulo' => 2])
         </div>
     </div>
 @endsection

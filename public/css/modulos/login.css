@@ -29,11 +29,6 @@
     color: var(--tinta);
     font-family: var(--sans);
     background-color: var(--crema-profunda);
-    background-image:
-        radial-gradient(circle at 8% 12%, rgba(197, 165, 106, 0.22), transparent 32%),
-        radial-gradient(circle at 92% 88%, rgba(83, 107, 69, 0.16), transparent 36%),
-        radial-gradient(rgba(35, 76, 59, 0.07) 1px, transparent 1.4px);
-    background-size: auto, auto, 22px 22px;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -178,6 +173,7 @@
 .acceso__volver {
     display: inline-flex;
     align-items: center;
+    min-height: 44px;
     gap: 6px;
     margin-top: 18px;
     font-size: 14px;
@@ -437,7 +433,6 @@
     margin-top: 18px;
     padding: 14px 14px 14px 16px;
     border: 1px solid var(--dorado-suave);
-    border-left: 3px solid var(--dorado);
     border-radius: 12px;
     background: #FBF7EE;
     font-size: 14px;
@@ -636,23 +631,6 @@
     color: var(--blanco);
 }
 
-.foto__antetitulo {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--dorado);
-}
-
-.foto__antetitulo::before {
-    content: '';
-    width: 28px;
-    height: 1px;
-    background: var(--dorado);
-}
 
 .foto__frase {
     max-width: 440px;

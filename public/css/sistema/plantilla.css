@@ -197,6 +197,7 @@ body.DEFAULT_THEME {
     box-shadow: 0 0 0 4px rgb(0 0 0 / 7%);
 }
 
+:where(.page-wrapper) input:where([type="checkbox"], [type="radio"]),
 .page-wrapper input[type="checkbox"].rounded {
     width: 18px;
     height: 18px;
@@ -330,5 +331,17 @@ html.pestana-bloqueada body {
     .page-wrapper > div > .pt-6 > .w-full > *,
     .page-wrapper table.min-w-full tbody tr {
         animation: none;
+    }
+}
+
+/* Recetas: en el celular cada línea de insumo reparte el ancho sin cortar la cantidad */
+@media (max-width: 640px) {
+    #lineas .linea {
+        grid-template-columns: minmax(0, 1fr) 6.5rem auto;
+        gap: 0.5rem;
+    }
+
+    #lineas .linea > * {
+        grid-column: auto;
     }
 }

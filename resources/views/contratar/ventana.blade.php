@@ -117,7 +117,7 @@
         {{-- ============================== Contratar con el equipo de ventas (sin pago con tarjeta) --}}
         <div class="pago__datos" data-contacto data-marca="{{ $marca }}" data-restaurante="{{ $restauranteContacto }}"
             data-renovar="{{ empty($renovacion) ? '0' : '1' }}" data-asunto="{{ $marca }}: quiero contratar el plan">
-            <h3 class="pago__subtitulo">Contrate con nuestro equipo</h3>
+            <h{{ $nivelSubtitulo ?? 3 }} class="pago__subtitulo">Contrate con nuestro equipo</h{{ $nivelSubtitulo ?? 3 }}>
 
             @if (session('pago_error'))
                 <p class="aviso aviso--error" role="alert">@include('inicio.icono', ['n' => 'alerta']) {{ session('pago_error') }}</p>
@@ -151,7 +151,7 @@
     @else
     {{-- ============================== Datos del restaurante --}}
     <div class="pago__datos">
-        <h3 class="pago__subtitulo">Datos del restaurante</h3>
+        <h{{ $nivelSubtitulo ?? 3 }} class="pago__subtitulo">Datos del restaurante</h{{ $nivelSubtitulo ?? 3 }}>
 
         @if (session('pago_error'))
             <p class="aviso aviso--error" role="alert">@include('inicio.icono', ['n' => 'alerta']) {{ session('pago_error') }}</p>

@@ -141,25 +141,10 @@
 }
 
 .tarjeta-error__codigo {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 10px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--tono-fondo);
-    color: var(--tono);
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-.tarjeta-error__punto {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: currentColor;
+    margin: 10px 0 0;
+    color: var(--tinta-suave);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .tarjeta-error h1 {

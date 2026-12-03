@@ -1,5 +1,13 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · Auditoría UX/UI (docs/UX_UI_AUDIT.md)
+
+### Interfaz
+- Accesibilidad: filtros de Pedidos y Facturas asociados a su etiqueta; líneas de receta con nombre accesible; objetivos táctiles de al menos 24 px (botones −/+ de contratar, «Volver», enlaces del panel, casillas); sin saltos de encabezado en /contratar.
+- Sin rebotes en las animaciones (el token `--curva-rebote` ahora es una salida suave).
+- Fuera los adornos genéricos: franjas de color en tarjetas y avisos, brillos y degradados en los paneles oscuros, manchas y puntos en el fondo del acceso, antetítulos sobre los titulares (acceso y páginas de error).
+- Texto: el acceso le habla al personal; «Dashboard» pasa a «Panel»; estados de pedido legibles en los filtros.
+
 ## [Sin publicar] — 2026-12-03 · Auditoría de seguridad (SECURITY_AUDIT_REPORT.md)
 
 ### Seguridad
