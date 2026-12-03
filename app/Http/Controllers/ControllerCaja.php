@@ -93,18 +93,21 @@ class ControllerCaja extends Controller
     public function facturas(Request $request)
     {
         $empleado = $request->user();
+        $termino = \App\Support\Busqueda::termino($request);
 
         $facturas = DB::connection()->table('FACTURA as f')
             ->join('PEDIDO as p', 'p.id_pedido', '=', 'f.id_pedido')
             ->join('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
             ->when(! $empleado->can('caja.supervisar'), fn ($q) => $q->where('f.id_empleado', $empleado->id_empleado))
-            ->whereDate('f.fecha_hora', '>=', now()->subDays(7)->toDateString())
+            // Al buscar se revisan los últimos 90 días, para reimprimir un ticket más viejo
+            ->whereDate('f.fecha_hora', '>=', now()->subDays($termino === null ? 7 : 90)->toDateString())
+            ->tap(fn ($q) => \App\Support\Busqueda::aplicar($q, $termino, ['f.numero_factura', 'm.numero_mesa', 'f.estado']))
             ->orderByDesc('f.fecha_hora')
             ->limit(100)
             ->select('f.numero_factura', 'f.fecha_hora', 'f.total', 'f.estado', 'f.id_turno', 'm.numero_mesa')
             ->get();
 
-        return view('cajero.facturas.emitidas', compact('facturas'));
+        return view('cajero.facturas.emitidas', compact('facturas', 'termino'));
     }
 
     private function puedeOperarTurno(Request $request, int $idTurno): bool

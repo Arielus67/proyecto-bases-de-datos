@@ -21,7 +21,8 @@ class RecetaController extends Controller
         $items = Producto::has('recetas')
             ->with('recetas.insumo')
             ->orderBy('nombre_producto')
-            ->paginate(15);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_producto']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.recetas.index', compact('items'));
     }

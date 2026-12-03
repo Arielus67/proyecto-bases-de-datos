@@ -15,7 +15,8 @@ class InsumoController extends Controller
 {
     public function index()
     {
-        $items = Insumo::orderBy('nombre_insumo')->paginate(15);
+        $items = Insumo::orderBy('nombre_insumo')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_insumo', 'unidad_medida']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.insumos.index', compact('items'));
     }

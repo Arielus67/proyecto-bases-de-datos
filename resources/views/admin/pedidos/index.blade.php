@@ -28,7 +28,7 @@
     </form>
 
     {{-- ========== LISTADO DE PEDIDOS (tabla PEDIDO) ========== --}}
-    <x-admin.table :headers="['#', 'Mesa', 'Mesero', 'Fecha', 'Subtotal', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['#', 'Mesa', 'Mesero', 'Fecha', 'Subtotal', 'Estado', 'Acciones']" buscar="Buscar por número, mesa, mesero o estado" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">#{{ $item->id_pedido }}</td>

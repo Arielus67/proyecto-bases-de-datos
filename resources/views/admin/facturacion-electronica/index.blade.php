@@ -48,7 +48,7 @@
         <a href="{{ route('admin.fe.index') }}" class="px-3 py-2 text-sm text-gray-500 hover:underline">Limpiar</a>
     </form>
 
-    <x-admin.table :headers="['Consecutivo', 'Tipo', 'Factura', 'Cliente', 'Fecha', 'Total', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['Consecutivo', 'Tipo', 'Factura', 'Cliente', 'Fecha', 'Total', 'Estado', 'Acciones']" buscar="Buscar por consecutivo, clave, cliente o factura" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3 font-medium num">{{ $item->consecutivo }}@if ($item->ambiente === 'sandbox') <span class="text-xs text-gray-500">(pruebas)</span>@endif</td>

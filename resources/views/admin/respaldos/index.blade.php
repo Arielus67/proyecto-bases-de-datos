@@ -39,7 +39,7 @@
             No se pudo leer el historial. Ejecuta el script database/sql/1_RestauranteDB_estructura.sql en MySQL para crear la tabla RESPALDO_BD.
         </div>
     @else
-        <x-admin.table :headers="['#', 'Archivo', 'Fecha', 'Solicitado por', 'Verificado', 'Resultado', 'Acciones']">
+        <x-admin.table :headers="['#', 'Archivo', 'Fecha', 'Solicitado por', 'Verificado', 'Resultado', 'Acciones']" buscar="Buscar por archivo, resultado o empleado" :resultados="$items">
             @forelse ($items as $item)
                 <tr class="border-t border-gray-100">
                     <td class="px-4 py-3">{{ $item->id_respaldo }}</td>

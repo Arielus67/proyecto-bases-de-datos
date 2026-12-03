@@ -27,7 +27,8 @@ class EmpleadoController extends Controller
         $items = Empleado::with(['rol', 'mesero', 'cocinero.estacion', 'cajero', 'sesionActiva'])
             ->orderBy('apellido')
             ->orderBy('nombre')
-            ->paginate(15);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre', 'apellido', 'correo', 'rol.nombre_rol']))
+                ->paginate(15)->withQueryString();
 
         // Quiénes tienen la verificación en dos pasos activa (para mostrar «Restablecer»)
         $conDosPasos = \App\Support\DosPasos::disponible()

@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE TURNOS (tabla TURNO_CAJA). Un turno sin fecha_cierre está abierto. --}}
-    <x-admin.table :headers="['#', 'Cajero', 'Apertura', 'Cierre', 'Monto inicial', 'Monto final', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['#', 'Cajero', 'Apertura', 'Cierre', 'Monto inicial', 'Monto final', 'Estado', 'Acciones']" buscar="Buscar por turno o cajero" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_turno }}</td>

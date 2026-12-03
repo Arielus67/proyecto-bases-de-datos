@@ -22,7 +22,8 @@ class ProductoController extends Controller
 {
     public function index()
     {
-        $items = Producto::with(['categoria', 'estacion'])->orderBy('nombre_producto')->paginate(15);
+        $items = Producto::with(['categoria', 'estacion'])->orderBy('nombre_producto')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_producto', 'descripcion', 'categoria.nombre_categoria', 'estacion.nombre_estacion']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.productos.index', compact('items'));
     }

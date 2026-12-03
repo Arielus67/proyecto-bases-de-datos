@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE PRODUCTOS (tabla PRODUCTO, con relaciones categoria y estacion) --}}
-    <x-admin.table :headers="['#', 'Producto', 'Categoría', 'Estación', 'Precio', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['#', 'Producto', 'Categoría', 'Estación', 'Precio', 'Estado', 'Acciones']" buscar="Buscar por plato, categoría o estación" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_producto }}</td>

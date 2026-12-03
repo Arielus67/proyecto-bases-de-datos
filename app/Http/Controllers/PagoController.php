@@ -14,7 +14,8 @@ class PagoController extends Controller
         $items = Pago::with(['factura', 'metodo'])
             ->when($request->filled('id_metodo_pago'), fn ($q) => $q->where('id_metodo_pago', $request->id_metodo_pago))
             ->orderByDesc('fecha_hora')
-            ->paginate(15);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['referencia', 'factura.numero_factura', 'metodo.nombre_metodo']))
+                ->paginate(15)->withQueryString();
 
         $metodos = MetodoPago::orderBy('nombre_metodo')->pluck('nombre_metodo', 'id_metodo_pago');
 

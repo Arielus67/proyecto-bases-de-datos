@@ -13,7 +13,7 @@
     @endphp
 
     {{-- LISTADO DE MESAS (tabla MESA) --}}
-    <x-admin.table :headers="['#', 'Número', 'Capacidad', 'Zona', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['#', 'Número', 'Capacidad', 'Zona', 'Estado', 'Acciones']" buscar="Buscar por número, zona o estado" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_mesa }}</td>

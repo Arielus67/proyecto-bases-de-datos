@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE MÉTODOS DE PAGO (tabla METODO_PAGO) --}}
-    <x-admin.table :headers="['#', 'Método', 'Acciones']">
+    <x-admin.table :headers="['#', 'Método', 'Acciones']" buscar="Buscar método de pago" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_metodo_pago }}</td>

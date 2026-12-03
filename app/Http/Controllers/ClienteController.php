@@ -18,7 +18,8 @@ class ClienteController extends Controller
 {
     public function index()
     {
-        $items = $this->clientes()->orderBy('apellido')->orderBy('nombre')->paginate(15);
+        $items = $this->clientes()->orderBy('apellido')->orderBy('nombre')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['cedula', 'nombre', 'apellido', 'telefono', 'correo']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.clientes.index', compact('items'));
     }

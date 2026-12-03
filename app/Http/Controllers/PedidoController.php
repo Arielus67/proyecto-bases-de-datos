@@ -22,7 +22,8 @@ class PedidoController extends Controller
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
             ->when($request->filled('fecha'), fn ($q) => $q->whereDate('fecha_hora', $request->fecha))
             ->orderByDesc('fecha_hora')
-            ->paginate(15);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['id_pedido', 'estado', 'mesa.numero_mesa', 'empleado.nombre', 'empleado.apellido']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.pedidos.index', compact('items'));
     }

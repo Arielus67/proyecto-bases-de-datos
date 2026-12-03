@@ -14,7 +14,8 @@ class AuditoriaController extends Controller
 
         $items = AuditoriaPedido::when($request->filled('id_pedido'), fn ($q) => $q->where('id_pedido', $request->id_pedido))
             ->orderByDesc('fecha_hora')
-            ->paginate(20);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['accion', 'usuario_bd', 'estado_anterior', 'estado_nuevo', 'id_pedido']))
+                ->paginate(20)->withQueryString();
 
         return view('admin.auditoria.index', compact('items'));
     }

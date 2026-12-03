@@ -9,7 +9,7 @@
 @section('contenido')
     {{-- LISTADO DE RECETAS: un producto por fila con sus insumos (tabla RECETA, relación N:M PRODUCTO-INSUMO)
          El controlador envía $items = productos que tienen recetas, con ->recetas->insumo cargado. --}}
-    <x-admin.table :headers="['Producto', 'Insumos de la receta', 'Acciones']">
+    <x-admin.table :headers="['Producto', 'Insumos de la receta', 'Acciones']" buscar="Buscar producto" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3 font-medium">{{ $item->nombre_producto }}</td>

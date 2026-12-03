@@ -11,7 +11,7 @@
     </form>
 
     {{-- ========== LISTADO DE PAGOS (tabla PAGO, solo lectura) ========== --}}
-    <x-admin.table :headers="['#', 'Factura', 'Método', 'Monto', 'Referencia', 'Fecha']">
+    <x-admin.table :headers="['#', 'Factura', 'Método', 'Monto', 'Referencia', 'Fecha']" buscar="Buscar por factura, método o referencia" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_pago }}</td>

@@ -16,7 +16,8 @@ class CategoriaController extends Controller
 {
     public function index()
     {
-        $items = Categoria::orderBy('nombre_categoria')->paginate(15);
+        $items = Categoria::orderBy('nombre_categoria')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_categoria', 'descripcion']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.categorias.index', compact('items'));
     }

@@ -19,7 +19,8 @@ class FacturaController extends Controller
             ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
             ->when($request->filled('fecha'), fn ($q) => $q->whereDate('fecha_hora', $request->fecha))
             ->orderByDesc('fecha_hora')
-            ->paginate(15);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['numero_factura', 'id_pedido', 'estado', 'cliente.nombre', 'cliente.apellido', 'cajero.nombre', 'cajero.apellido']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.facturas.index', compact('items'));
     }

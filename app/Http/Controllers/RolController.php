@@ -15,7 +15,8 @@ class RolController extends Controller
 {
     public function index()
     {
-        $items = Rol::with('permisos')->withCount('empleados')->orderBy('nombre_rol')->paginate(15);
+        $items = Rol::with('permisos')->withCount('empleados')->orderBy('nombre_rol')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_rol']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.roles.index', compact('items'));
     }

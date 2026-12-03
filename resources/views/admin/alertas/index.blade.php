@@ -4,7 +4,7 @@
 
 @section('contenido')
     {{-- ========== LISTADO DE ALERTAS (tabla ALERTA_STOCK, generadas por trigger) ========== --}}
-    <x-admin.table :headers="['#', 'Insumo', 'Stock actual', 'Stock mínimo', 'Fecha', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['#', 'Insumo', 'Stock actual', 'Stock mínimo', 'Fecha', 'Estado', 'Acciones']" buscar="Buscar por insumo" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_alerta }}</td>

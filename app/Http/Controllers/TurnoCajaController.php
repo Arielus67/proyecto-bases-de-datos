@@ -18,7 +18,8 @@ class TurnoCajaController extends Controller
 {
     public function index()
     {
-        $items = TurnoCaja::with('empleado')->orderByDesc('fecha_apertura')->paginate(15);
+        $items = TurnoCaja::with('empleado')->orderByDesc('fecha_apertura')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['id_turno', 'empleado.nombre', 'empleado.apellido']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.turnos.index', compact('items'));
     }

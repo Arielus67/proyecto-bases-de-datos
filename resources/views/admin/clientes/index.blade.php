@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE CLIENTES (vista vw_cliente: la cédula llega descifrada y aquí se enmascara) --}}
-    <x-admin.table :headers="['#', 'Cédula', 'Nombre', 'Teléfono', 'Correo', 'Privacidad', 'Acciones']">
+    <x-admin.table :headers="['#', 'Cédula', 'Nombre', 'Teléfono', 'Correo', 'Privacidad', 'Acciones']" buscar="Buscar por nombre, cédula, teléfono o correo" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_cliente }}</td>

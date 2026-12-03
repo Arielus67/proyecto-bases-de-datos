@@ -1,0 +1,110 @@
+/* Buscador de los listados (components/admin/table.blade.php y facturas emitidas de la caja).
+   Se apoya en las variables del tema del panel (--primary) y no depende de otras hojas. */
+
+.buscador-tabla {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.buscador-tabla__campo {
+    position: relative;
+    flex: 1 1 280px;
+    max-width: 460px;
+}
+
+.buscador-tabla__campo .ti {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    color: #6b7280;
+    font-size: 18px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.buscador-tabla__campo input {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px 0 38px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: .875rem;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.buscador-tabla__campo input::placeholder {
+    color: #6b7280;
+}
+
+.buscador-tabla__campo input:focus {
+    outline: none;
+    border-color: var(--primary, #234c3b);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #234c3b) 20%, transparent);
+}
+
+.buscador-tabla__boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--primary, #234c3b);
+    color: #fff;
+    font: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.buscador-tabla__boton:hover {
+    filter: brightness(.92);
+}
+
+.buscador-tabla__boton:focus-visible,
+.buscador-tabla__quitar:focus-visible {
+    outline: 2px solid var(--primary, #234c3b);
+    outline-offset: 2px;
+}
+
+.buscador-tabla__quitar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 42px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: #4b5563;
+    font-size: .875rem;
+    text-decoration: none;
+}
+
+.buscador-tabla__quitar:hover {
+    color: #111827;
+    text-decoration: underline;
+}
+
+.buscador-tabla__resumen {
+    margin: -8px 0 12px;
+    color: #4b5563;
+    font-size: .875rem;
+}
+
+@media (max-width: 640px) {
+    .buscador-tabla__campo {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .buscador-tabla__boton {
+        flex: 1;
+    }
+}

@@ -850,3 +850,4 @@ input[type='radio'].validacion--invalido {
 @media (prefers-reduced-motion: reduce) {
     .validacion-mensaje { animation: none; }
 }
+

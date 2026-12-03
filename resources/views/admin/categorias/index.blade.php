@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE CATEGORÍAS (tabla CATEGORIA) --}}
-    <x-admin.table :headers="['#', 'Categoría', 'Descripción', 'Acciones']">
+    <x-admin.table :headers="['#', 'Categoría', 'Descripción', 'Acciones']" buscar="Buscar categoría" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_categoria }}</td>

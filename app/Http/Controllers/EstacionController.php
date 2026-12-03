@@ -16,7 +16,8 @@ class EstacionController extends Controller
 {
     public function index()
     {
-        $items = Estacion::orderBy('nombre_estacion')->paginate(15);
+        $items = Estacion::orderBy('nombre_estacion')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_estacion']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.estaciones.index', compact('items'));
     }

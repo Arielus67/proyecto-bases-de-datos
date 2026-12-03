@@ -12,7 +12,8 @@ class AlertaStockController extends Controller
         $items = AlertaStock::with('insumo')
             ->orderBy('atendida')
             ->orderByDesc('fecha_hora')
-            ->paginate(15);
+            ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['insumo.nombre_insumo']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.alertas.index', compact('items'));
     }

@@ -137,7 +137,8 @@ class FacturacionElectronicaController extends Controller
                 ->when($filtros['fecha'] ?? null, fn ($q, $v) => $q->whereDate('c.fecha_emision', $v))
                 ->orderByDesc('c.id_comprobante')
                 ->select('c.id_comprobante', 'c.tipo', 'c.consecutivo', 'c.fecha_emision', 'c.estado', 'c.total', 'c.receptor_nombre', 'c.ambiente', 'c.detalle_estado', 'f.numero_factura', 'f.id_factura')
-                ->paginate(20);
+                ->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['c.consecutivo', 'c.clave', 'c.receptor_nombre', 'f.numero_factura']))
+                ->paginate(20)->withQueryString();
 
             $conteo = DB::connection()->table('COMPROBANTE_ELECTRONICO')
                 ->selectRaw('estado, COUNT(*) AS total')

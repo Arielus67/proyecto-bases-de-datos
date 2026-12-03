@@ -16,7 +16,8 @@ class MesaController extends Controller
 {
     public function index()
     {
-        $items = Mesa::orderBy('numero_mesa')->paginate(15);
+        $items = Mesa::orderBy('numero_mesa')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['numero_mesa', 'zona', 'estado']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.mesas.index', compact('items'));
     }

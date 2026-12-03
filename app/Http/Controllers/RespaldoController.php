@@ -22,7 +22,8 @@ class RespaldoController extends Controller
     public function index()
     {
         try {
-            $items = RespaldoBd::with('empleado')->orderByDesc('fecha_hora')->paginate(15);
+            $items = RespaldoBd::with('empleado')->orderByDesc('fecha_hora')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_archivo', 'resultado', 'empleado.nombre', 'empleado.apellido']))
+                ->paginate(15)->withQueryString();
         } catch (\Throwable $e) {
             Log::warning('No se pudo leer el historial de respaldos', ['error' => $e->getMessage()]);
 

@@ -7,7 +7,7 @@
 @endsection
 
 @section('contenido')
-    <x-admin.table :headers="['#', 'Nombre del rol', 'Permisos', 'Empleados', 'Acciones']">
+    <x-admin.table :headers="['#', 'Nombre del rol', 'Permisos', 'Empleados', 'Acciones']" buscar="Buscar rol" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_rol }}</td>

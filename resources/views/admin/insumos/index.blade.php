@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE INSUMOS (tabla INSUMO) — resalta los que están en o bajo el stock mínimo --}}
-    <x-admin.table :headers="['#', 'Insumo', 'Unidad', 'Stock actual', 'Stock mínimo', 'Costo unitario', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['#', 'Insumo', 'Unidad', 'Stock actual', 'Stock mínimo', 'Costo unitario', 'Estado', 'Acciones']" buscar="Buscar insumo" :resultados="$items">
         @forelse ($items as $item)
             @php $bajo = $item->stock_actual <= $item->stock_minimo; @endphp
             <tr class="border-t border-gray-100">

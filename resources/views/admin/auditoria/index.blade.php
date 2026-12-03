@@ -11,7 +11,7 @@
     </form>
 
     {{-- ========== BITÁCORA (tabla AUDITORIA_PEDIDO, solo lectura: la llena un trigger) ========== --}}
-    <x-admin.table :headers="['#', 'Pedido', 'Acción', 'Usuario BD', 'Empleado app', 'Fecha', 'Estado', 'Subtotal']">
+    <x-admin.table :headers="['#', 'Pedido', 'Acción', 'Usuario BD', 'Empleado app', 'Fecha', 'Estado', 'Subtotal']" buscar="Buscar por pedido, acción o usuario" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_auditoria }}</td>

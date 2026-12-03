@@ -16,7 +16,8 @@ class MetodoPagoController extends Controller
 {
     public function index()
     {
-        $items = MetodoPago::orderBy('nombre_metodo')->paginate(15);
+        $items = MetodoPago::orderBy('nombre_metodo')->tap(fn ($consulta) => \App\Support\Busqueda::en(request(), $consulta, ['nombre_metodo']))
+                ->paginate(15)->withQueryString();
 
         return view('admin.metodos-pago.index', compact('items'));
     }

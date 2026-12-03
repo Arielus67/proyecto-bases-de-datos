@@ -22,7 +22,7 @@
     </form>
 
     {{-- ========== LISTADO DE FACTURAS (tabla FACTURA) ========== --}}
-    <x-admin.table :headers="['N° factura', 'Pedido', 'Cliente', 'Cajero', 'Fecha', 'Total', 'Estado', 'Acciones']">
+    <x-admin.table :headers="['N° factura', 'Pedido', 'Cliente', 'Cajero', 'Fecha', 'Total', 'Estado', 'Acciones']" buscar="Buscar por número, pedido, cliente o cajero" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3 font-medium">{{ $item->numero_factura }}</td>

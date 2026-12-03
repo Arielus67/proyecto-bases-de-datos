@@ -8,7 +8,7 @@
 
 @section('contenido')
     {{-- LISTADO DE EMPLEADOS (tabla EMPLEADO + relación rol y subclases mesero/cocinero/cajero) --}}
-    <x-admin.table :headers="['#', 'Empleado', 'Correo', 'Rol', 'Detalle del cargo', 'Ingreso', 'Estado', 'Sesión', 'Acciones']">
+    <x-admin.table :headers="['#', 'Empleado', 'Correo', 'Rol', 'Detalle del cargo', 'Ingreso', 'Estado', 'Sesión', 'Acciones']" buscar="Buscar por nombre, correo o rol" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $item->id_empleado }}</td>
