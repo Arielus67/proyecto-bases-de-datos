@@ -1,5 +1,25 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · SEO y páginas comerciales
+
+### Nuevo
+- **Páginas de soluciones** con contenido propio, capturas reales, preguntas frecuentes y enlaces entre sí: `/sistema-punto-de-venta`, `/sistema-comandas-restaurantes`, `/control-inventario-restaurantes`, `/facturacion-electronica-restaurantes` (anunciada «en certificación») y `/software-para-sodas`. Se definen en `config/soluciones.php`.
+- **Blog** (`/blog`) con cuatro guías: elegir un software para restaurante, controlar el inventario, organizar los pedidos de cocina y administrar una soda. Se listan en `config/blog.php`.
+- **Pedir una demostración** (`/demostracion`): formulario con provincia, tipo de negocio y horario que llega por correo a ventas (sin tablas nuevas). Tiene campo trampa contra robots, límite de 5 envíos cada 10 minutos y, si el correo falla, ofrece WhatsApp con los datos ya escritos.
+- **Aviso de privacidad del sitio** (`/aviso-de-privacidad`), distinto de la plantilla de privacidad de cada restaurante.
+- **Google Analytics 4 opcional y con consentimiento** (`GOOGLE_ANALYTICS_ID`): no se carga nada hasta que la persona acepta en el aviso de cookies. Mide clics en WhatsApp, correo, demostración, planes y contratación, y los formularios enviados (`public/js/paginas/analitica.js`). La CSP abre los dominios de Google solo en las páginas públicas y solo si hay ID.
+- **Verificación de Search Console** por etiqueta (`GOOGLE_SITE_VERIFICATION`), solo en la página inicial.
+
+### Cambiado
+- **URL canónicas** desde `SEO_URL_CANONICA` (o `APP_URL`), nunca desde el dominio de la petición: canonical, Open Graph, sitemap y robots ya no cambian si se entra por `www`, por IP o por un túnel.
+- **Metadatos y datos estructurados en todas las páginas públicas** (`comercial/partials/seo`): título y descripción únicos, Open Graph, Twitter, `hreflang` es-CR, Organization, WebSite, SoftwareApplication con los planes, BreadcrumbList, BlogPosting y WebPage. No se usa FAQPage ni valoraciones.
+- **Página inicial**: el H1 dice «Software para restaurantes en Costa Rica» sin perder el eslogan; nueva sección de soluciones; botón «Pedir una demostración»; encabezado y pie compartidos con las demás páginas (`layouts/comercial`).
+- **Condiciones de contratación** pasan al diseño comercial, con metadatos.
+- **Sitemap** con las páginas nuevas y sus fechas. Salen `/privacidad` y `/terminos`, que son plantillas de cada restaurante.
+- **Lo que no es público lleva `X-Robots-Tag: noindex, nofollow`** (inicio de sesión, paneles, plantillas legales de restaurante…). Las páginas públicas se marcan con el middleware `publica`.
+- **Textos corregidos para no prometer lo que no hay**: la factura electrónica figura «en certificación» (no «en todos los planes»); la pantalla de cocina ya no dice «por estaciones»; en `PRODUCT.md`, «cuentas divididas» pasa a «varios métodos de pago en un cobro».
+- **Instalador Ubuntu**: compresión gzip y caché del navegador para imágenes y fuentes (30 días) y CSS/JS (1 hora); `sw.js` sin caché.
+
 ## [Sin publicar] — 2026-12-03 · Proveedores
 
 ### Nuevo

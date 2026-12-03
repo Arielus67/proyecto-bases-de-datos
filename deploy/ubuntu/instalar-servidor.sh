@@ -291,6 +291,32 @@ server {
     location = /favicon.ico { access_log off; log_not_found off; }
     location = /robots.txt  { access_log off; log_not_found off; try_files \$uri /index.php?\$query_string; }
 
+    # Compresión de texto (HTML, CSS, JS, SVG, XML del sitemap): menos bytes, carga más rápida
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_types text/plain text/css text/xml application/xml application/javascript application/json image/svg+xml font/ttf;
+
+    # El service worker nunca se guarda en caché (si no, las actualizaciones tardan en llegar)
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        try_files \$uri =404;
+    }
+
+    # Imágenes y fuentes cambian poco: 30 días. CSS y JS: 1 hora y luego se revalida
+    # (no todas las vistas del panel versionan sus archivos con ?v=).
+    location ~* \.(?:jpg|jpeg|png|webp|avif|gif|ico|svg|woff2?|ttf)\$ {
+        expires 30d;
+        access_log off;
+        try_files \$uri =404;
+    }
+    location ~* \.(?:css|js)\$ {
+        expires 1h;
+        try_files \$uri =404;
+    }
+
     location ~ \.php\$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php$PHPV-fpm.sock;

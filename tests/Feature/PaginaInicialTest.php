@@ -126,11 +126,11 @@ class PaginaInicialTest extends TestCase
 
         // Funciones por puesto, factura electrónica, acompañamiento y contacto rápido por WhatsApp
         $respuesta->assertSee('Lo que hace cada quien')
-            ->assertSee('Factura electrónica de Hacienda en todos los planes')
+            ->assertSee('Factura electrónica de Hacienda: en certificación')
             ->assertSee('Le ayudamos a arrancar')
             ->assertSee('¿Emite factura electrónica?')
             ->assertSee('data-contacto-rapido data-numero="50688887777"', false)
-            ->assertSee('class="contenedor pie__rejilla"', false);
+            ->assertSee('class="contenedor pie__rejilla pie__rejilla--cinco"', false);
 
         config(['restaurante.marca.whatsapp' => '']);
         $this->get('/')->assertOk()

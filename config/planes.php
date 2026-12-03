@@ -51,7 +51,7 @@ return [
             'incluye' => [
                 'Toma de pedidos por mesa desde celular o tablet',
                 'Caja con efectivo, tarjeta y SINPE Móvil',
-                'Pantalla de cocina por estaciones',
+                'Pantalla de cocina con las comandas y sus notas',
                 'Menú con categorías y fotos',
                 'Tiquetes con IVA y servicio',
                 'Reporte de ventas del día',
@@ -139,7 +139,8 @@ return [
         ['¿Qué pasa si necesito más usuarios?', 'Agregue los que necesite, de cualquier rol, por el precio de usuario adicional de su plan. Por ejemplo, un mesero extra para la temporada alta y lo quita cuando ya no lo ocupe.'],
         ['¿Los precios incluyen IVA?', 'No. Los precios están en dólares y se les suma el IVA vigente (13 % en Costa Rica). Puede pagar en colones al tipo de cambio del día.'],
         ['¿Hay permanencia mínima?', 'El plan mensual no tiene permanencia: lo cancela cuando quiera. El plan anual se paga por adelantado con el equivalente a 2 meses gratis.'],
-        ['¿Emite factura electrónica?', 'Sí, en todos los planes. Al cobrar se hace la factura o el tiquete electrónico y se envía a Hacienda. Usted solo necesita su usuario de ATV y la llave criptográfica; si no sabe dónde sacarlos, le explicamos.'],
+        ['¿Emite factura electrónica?', 'El sistema ya genera y firma el tiquete, la factura y la nota de crédito electrónicos (versión 4.4) y los envía a Hacienda al cobrar. Estamos terminando la certificación con el ambiente de pruebas de Hacienda, así que todavía no la activamos en restaurantes: le avisamos cuando esté lista. Para usarla necesitará su usuario de ATV y su llave criptográfica; si no sabe dónde sacarlos, le explicamos.'],
+        ['¿Sirve en mi provincia?', 'Sí. Funciona por internet, así que sirve igual en San José, Heredia, Alajuela, Cartago, Guanacaste, Puntarenas o Limón. La activación se coordina por WhatsApp o correo, sin importar dónde esté.'],
         ['¿Necesito comprar equipo especial?', 'No. Funciona en el navegador del celular, la tablet o la computadora que ya tenga. Para los tiquetes, la impresora térmica se conecta por Bluetooth o USB desde la caja; en iPhone se imprime con AirPrint.'],
         ['¿Qué pasa con mis datos si cancelo?', 'Le entregamos un respaldo completo de su información. Los datos personales de sus clientes se manejan según la Ley 8968 de protección de datos.'],
     ],

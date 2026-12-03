@@ -1,12 +1,29 @@
-@extends('legal.plantilla')
-
-@section('titulo', 'Condiciones de contratación')
-@section('volver', route('inicio'))
+@php
+    $canonica = \App\Support\Seo::ruta('legal.contratacion');
+    $seo = [
+        'titulo' => 'Condiciones de contratación | ' . $marca,
+        'descripcion' => "Precio, pago, renovación sin cobros automáticos, cancelación y soporte de los planes de {$marca} para restaurantes en Costa Rica.",
+        'canonica' => $canonica,
+        'datos' => [\App\Support\Seo::migas([['Condiciones de contratación', $canonica]])],
+    ];
+@endphp
+@extends('layouts.comercial')
 
 @section('contenido')
-    <h1>Condiciones de contratación de {{ $marca }}</h1>
-    <p class="legal__fecha">{{ $vendedor }}{{ $cedula ? ' · Cédula ' . $cedula : '' }} · Versión vigente desde el 2 de diciembre de 2026</p>
+    <nav class="migas" aria-label="Ruta de navegación">
+        <ol class="contenedor">
+            <li><a href="{{ route('inicio') }}">Inicio</a></li>
+            <li aria-current="page">Condiciones de contratación</li>
+        </ol>
+    </nav>
 
+    <article class="articulo articulo--legal" aria-labelledby="contratacion-titulo">
+        <header class="articulo__cabecera contenedor">
+            <h1 id="contratacion-titulo">Condiciones de contratación de {{ $marca }}</h1>
+            <p class="articulo__meta">{{ $vendedor }}{{ $cedula ? ' · Cédula ' . $cedula : '' }} · Versión vigente desde el 2 de diciembre de 2026</p>
+        </header>
+
+        <div class="articulo__cuerpo contenedor">
     <h2>1. Quién vende y qué se contrata</h2>
     <p>{{ $vendedor }}{{ $cedula ? ', cédula ' . $cedula . ',' : '' }} (en adelante, «{{ $marca }}») ofrece el uso del sistema de gestión para restaurantes (pedidos, cocina, caja, inventario y reportes) por el plan, el periodo y la cantidad de usuarios que el cliente elige en la página de pago. Lo que incluye cada plan es lo que se describe en la página de planes en el momento de la compra.</p>
 
@@ -43,8 +60,10 @@
     <p>Si ve en su estado de cuenta un cobro de {{ $marca }} que no reconoce, escríbanos antes de presentar un reclamo ante su banco: lo revisamos y, si corresponde, lo devolvemos de inmediato.</p>
 
     <h2>7. Datos personales</h2>
-    <p>Los datos del formulario de pago (restaurante, contacto, correo, teléfono y dirección) se usan para activar el plan, enviar el comprobante, dar soporte y cumplir obligaciones fiscales, conforme a la <a href="{{ route('legal.privacidad') }}">política de privacidad</a> y la Ley N.º 8968.</p>
+    <p>Los datos del formulario de pago (restaurante, contacto, correo, teléfono y dirección) se usan para activar el plan, enviar el comprobante, dar soporte y cumplir obligaciones fiscales, conforme al <a href="{{ route('legal.sitio') }}">aviso de privacidad</a> y la Ley N.º 8968.</p>
 
     <h2>8. Contacto y ley aplicable</h2>
     <p>Consultas, soporte y reclamos: {{ $correo ?: 'correo de ventas' }}{{ $whatsapp ? ' · WhatsApp +' . $whatsapp : '' }}. Estas condiciones se rigen por las leyes de la República de Costa Rica. El cliente conserva su derecho de acudir a la Comisión Nacional del Consumidor (MEIC).</p>
+    </div>
+    </article>
 @endsection

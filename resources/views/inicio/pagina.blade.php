@@ -41,6 +41,36 @@
     ];
     $abrirPago = $errors->any() || session('pago_error');
 
+    // Buscadores y redes (comercial/partials/seo)
+    $seo = [
+        'titulo' => 'Software para restaurantes en Costa Rica | ' . $marca,
+        'titulo_social' => $marca . ' · Software para restaurantes en Costa Rica',
+        'descripcion' => "Sistema para restaurantes, sodas y cafeterías: pedidos por mesa, pantalla de cocina, caja con SINPE Móvil, inventario y reportes. Planes desde {$simbolo}{$precio($minimo)} al mes + IVA.",
+        'canonica' => \App\Support\Seo::url(),
+        'imagen_alt' => "Pantalla del salón de {$marca}: mesas y el pedido de una mesa",
+        'datos' => [[
+            '@type' => 'SoftwareApplication',
+            'name' => $marca,
+            'url' => \App\Support\Seo::url(),
+            'applicationCategory' => 'BusinessApplication',
+            'applicationSubCategory' => 'Punto de venta para restaurantes',
+            'operatingSystem' => 'Web, Android, iOS, Windows, macOS',
+            'inLanguage' => 'es-CR',
+            'description' => 'Software para restaurantes en Costa Rica: pedidos por mesa, pantalla de cocina, caja, inventario con recetas y reportes de ventas.',
+            'image' => \App\Support\Seo::recurso('img/sistema/salon.jpg'),
+            'publisher' => ['@id' => \App\Support\Seo::url() . '#organizacion'],
+            'offers' => collect($planes)->map(fn ($p) => [
+                '@type' => 'Offer',
+                'name' => 'Plan ' . $p['nombre'],
+                'price' => (string) $p['mensual'],
+                'priceCurrency' => 'USD',
+                'eligibleRegion' => ['@type' => 'Country', 'name' => 'Costa Rica'],
+                'url' => \App\Support\Seo::url() . '#plan-' . $p['clave'],
+            ])->values()->all(),
+        ]],
+    ];
+    $soluciones = config('soluciones.paginas');
+
     // Lo que hace cada puesto (capacidades reales del sistema)
     $puestos = [
         ['bandeja', 'Salón', [
@@ -65,117 +95,37 @@
         ]],
     ];
 @endphp
-<!DOCTYPE html>
-<html lang="es">
+@extends('layouts.comercial')
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#FFFFFF">
-    <meta name="description" content="{{ $marca }}: sistema para restaurantes con pedidos por mesa, pantalla de cocina, caja, inventario y reportes. Planes mensuales y anuales desde {{ $simbolo }}{{ $precio($minimo) }} al mes.">
-    <title>{{ $marca }} · Sistema para restaurantes</title>
-    @php
-        $descripcionSeo = "{$marca}: sistema para restaurantes con pedidos por mesa, pantalla de cocina, caja, inventario y reportes. Planes mensuales y anuales desde {$simbolo}{$precio($minimo)} al mes.";
-        // Datos estructurados para Google: el software, sus planes y la empresa
-        $datosSeo = [
-            '@context' => 'https://schema.org',
-            '@graph' => [
-                [
-                    '@type' => 'SoftwareApplication',
-                    'name' => $marca,
-                    'url' => route('inicio'),
-                    'applicationCategory' => 'BusinessApplication',
-                    'applicationSubCategory' => 'Punto de venta para restaurantes',
-                    'operatingSystem' => 'Web, Android, iOS, Windows, macOS',
-                    'inLanguage' => 'es-CR',
-                    'description' => $descripcionSeo,
-                    'image' => asset('img/sistema/salon.jpg'),
-                    'offers' => collect($planes)->map(fn ($p) => [
-                        '@type' => 'Offer',
-                        'name' => 'Plan ' . $p['nombre'],
-                        'price' => (string) $p['mensual'],
-                        'priceCurrency' => 'USD',
-                        'url' => route('inicio') . '#plan-' . $p['clave'],
-                    ])->values()->all(),
-                ],
-                array_filter([
-                    '@type' => 'Organization',
-                    'name' => $marca,
-                    'url' => route('inicio'),
-                    'logo' => asset('img/marca/arqenta-system-logo.svg'),
-                    'email' => $correoVentas ?: null,
-                    'telephone' => $whatsapp ? '+' . $whatsapp : null,
-                    'areaServed' => 'CR',
-                ]),
-            ],
-        ];
-    @endphp
-    <link rel="canonical" href="{{ route('inicio') }}">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="{{ $marca }}">
-    <meta property="og:locale" content="es_CR">
-    <meta property="og:url" content="{{ route('inicio') }}">
-    <meta property="og:title" content="{{ $marca }} · Sistema para restaurantes">
-    <meta property="og:description" content="{{ $descripcionSeo }}">
-    <meta property="og:image" content="{{ asset('img/sistema/salon.jpg') }}">
-    <meta property="og:image:width" content="1440">
-    <meta property="og:image:height" content="900">
-    <meta property="og:image:alt" content="Pantalla del salón de {{ $marca }}: mesas y el pedido de una mesa">
-    <meta name="twitter:card" content="summary_large_image">
-    <script type="application/ld+json">@json($datosSeo, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
-    <link rel="icon" href="{{ asset('img/marca/arqenta-favicon.svg') }}" type="image/svg+xml">
-    <link rel="preload" href="{{ asset('vendor/fuentes/schibsted-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{{ asset('img/sistema/salon.jpg') }}" as="image">
-    <link rel="stylesheet" href="{{ asset('vendor/fuentes/fuentes.css') }}?v={{ @filemtime(public_path('vendor/fuentes/fuentes.css')) }}">
-    <link rel="stylesheet" href="{{ asset('css/paginas/inicio.css') }}?v={{ @filemtime(public_path('css/paginas/inicio.css')) }}">
-    <script src="{{ asset('js/paginas/inicio.js') }}?v={{ @filemtime(public_path('js/paginas/inicio.js')) }}" defer></script>
+@section('precargas')
+    <link rel="preload" href="{{ asset('img/sistema/salon.jpg') }}" as="image" fetchpriority="high">
+@endsection
+
+@section('scripts')
     <script src="{{ asset('js/paginas/pago.js') }}?v={{ @filemtime(public_path('js/paginas/pago.js')) }}" defer></script>
-</head>
+@endsection
 
-<body class="comercial">
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
-
-    {{-- ============================================================ Encabezado --}}
-    <header class="encabezado" data-encabezado>
-        <div class="contenedor encabezado__fila">
-            <a class="logo" href="{{ route('inicio') }}" aria-label="{{ $marca }}, inicio">
-                <img class="logo__imagen" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="" width="157" height="48">
-            </a>
-
-            <nav class="navegacion" aria-label="Secciones">
-                <a href="#sistema">El sistema</a>
-                <a href="#funciones">Funciones</a>
-                <a href="#planes">Planes</a>
-                <a href="#preguntas">Preguntas</a>
-            </nav>
-
-            <div class="encabezado__acciones">
-                @if ($cliente)
-                    <a class="enlace-ingresar" href="{{ route('mi-plan') }}">Mi plan</a>
-                @endif
-                <a class="enlace-ingresar" href="{{ route('login') }}">Ingresar</a>
-                <a class="boton boton--accion boton--compacto" href="#planes">Ver planes</a>
-            </div>
-        </div>
-    </header>
-
-    <main id="contenido">
+@section('contenido')
         {{-- ============================================================ Héroe --}}
         <section class="heroe" aria-labelledby="heroe-titulo">
             <div class="contenedor heroe__texto">
-                <h1 id="heroe-titulo">Deje la libreta. El pedido llega solo a la cocina.</h1>
+                <h1 id="heroe-titulo">
+                    <span class="heroe__clave">Software para restaurantes en Costa Rica</span>
+                    Deje la libreta. El pedido llega solo a la cocina.
+                </h1>
                 <p class="heroe__bajada">
-                    El mesero anota en el celular y la cocina lo ve en su pantalla al momento. La caja cobra con el
-                    IVA y el 10&nbsp;% de servicio ya sumados, y usted revisa cómo van las ventas desde donde esté.
+                    Pedidos, mesas, cocina, caja, inventario y reportes en una sola plataforma. El mesero anota en el
+                    celular, la cocina lo ve en su pantalla al momento y la caja cobra con el IVA y el 10&nbsp;% de
+                    servicio ya sumados. Usted revisa cómo van las ventas desde donde esté.
                 </p>
                 <div class="heroe__acciones">
-                    <a class="boton boton--accion boton--grande" href="#planes">Ver planes y precios @include('inicio.icono', ['n' => 'flecha'])</a>
-                    <a class="boton boton--borde boton--grande" href="#sistema">Ver el sistema</a>
+                    <a class="boton boton--accion boton--grande" href="#planes" data-evento="clic_planes" data-ubicacion="heroe">Ver planes y precios @include('inicio.icono', ['n' => 'flecha'])</a>
+                    <a class="boton boton--borde boton--grande" href="{{ route('demostracion') }}" data-evento="clic_demostracion" data-ubicacion="heroe">Pedir una demostración</a>
                 </div>
                 <ul class="heroe__garantias">
                     <li>@include('inicio.icono', ['n' => 'check']) Sin permanencia en el plan mensual</li>
                     <li>@include('inicio.icono', ['n' => 'check']) Sirve en el celular que ya tiene</li>
-                    <li>@include('inicio.icono', ['n' => 'check']) Factura electrónica de Hacienda</li>
+                    <li>@include('inicio.icono', ['n' => 'check']) Factura electrónica v4.4 en certificación</li>
                 </ul>
                 @if ($whatsapp)
                     <p class="heroe__contacto">
@@ -249,10 +199,29 @@
                 <div class="hacienda">
                     <span class="hacienda__icono">@include('inicio.icono', ['n' => 'tiquete'])</span>
                     <div>
-                        <h3 class="hacienda__titulo">Factura electrónica de Hacienda en todos los planes</h3>
-                        <p>Al cobrar, el sistema firma la factura o el tiquete electrónico (versión 4.4) y lo manda a Hacienda. Si en ese momento no hay internet, lo envía apenas vuelva. Usted solo pone su usuario de ATV y su llave criptográfica.</p>
+                        <h3 class="hacienda__titulo">Factura electrónica de Hacienda: en certificación</h3>
+                        <p>El sistema ya arma y firma el tiquete, la factura y la nota de crédito electrónicos (versión 4.4) al cobrar, y los envía a Hacienda; si no hay internet, los manda apenas vuelva. Estamos terminando las pruebas con el ambiente de Hacienda: le avisamos antes de activarla en su restaurante. <a href="{{ route('soluciones.facturacion') }}">Cómo funciona</a></p>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        {{-- ============================================================ Soluciones (enlaces a las páginas de cada necesidad) --}}
+        <section id="soluciones" class="seccion seccion--linea" aria-labelledby="soluciones-titulo">
+            <div class="contenedor">
+                <header class="seccion__cabecera">
+                    <h2 id="soluciones-titulo">Lo que puede resolver con {{ $marca }}</h2>
+                    <p>Vea con más detalle cómo funciona cada parte del sistema y para qué tipo de negocio sirve.</p>
+                </header>
+                <ul class="soluciones">
+                    @foreach ($soluciones as $claveSolucion => $solucion)
+                        <li class="solucion-tarjeta">
+                            <span class="solucion-tarjeta__icono">@include('inicio.icono', ['n' => $solucion['icono']])</span>
+                            <h3><a href="{{ route('soluciones.' . $claveSolucion) }}">{{ $solucion['menu'] }}</a></h3>
+                            <p>{{ $solucion['resumen'] }}</p>
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         </section>
 
@@ -508,6 +477,7 @@
                     <a class="boton boton--claro boton--grande" href="{{ $contratar($destacado['clave']) }}" data-abrir-pago data-plan="{{ $destacado['clave'] }}" data-periodo="mensual">
                         @include('inicio.icono', ['n' => $pagoDisponible ? 'tarjeta' : 'whatsapp']) Contratar {{ $destacado['nombre'] }}
                     </a>
+                    <a class="boton boton--transparente boton--grande" href="{{ route('demostracion') }}" data-evento="clic_demostracion" data-ubicacion="cierre">Pedir una demostración</a>
                 </div>
                 <ul class="cierre__datos">
                     @if ($waVisible)<li>WhatsApp <a class="cifra" href="{{ $wa("Hola, quiero empezar con {$marca}.") }}" target="_blank" rel="noopener">{{ $waVisible }}</a></li>@endif
@@ -545,50 +515,9 @@
                 @endif
             </div>
         </section>
-    </main>
+@endsection
 
-    {{-- ============================================================ Pie --}}
-    <footer class="pie">
-        <div class="contenedor pie__rejilla">
-            <div class="pie__marca">
-                <img class="pie__logo" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="{{ $marca }}" width="131" height="40" loading="lazy">
-                <p>Sistema para sodas, cafeterías y restaurantes, hecho en Costa Rica.</p>
-            </div>
-
-            <nav class="pie__columna" aria-label="Producto">
-                <h2>Producto</h2>
-                <ul>
-                    <li><a href="#sistema">El sistema</a></li>
-                    <li><a href="#funciones">Funciones</a></li>
-                    <li><a href="#planes">Planes y precios</a></li>
-                    <li><a href="#preguntas">Preguntas frecuentes</a></li>
-                </ul>
-            </nav>
-
-            <div class="pie__columna pie__columna--contacto">
-                <h2>Contacto</h2>
-                <ul>
-                    @if ($waVisible)<li><a href="{{ $wa("Hola, quiero información de {$marca}.") }}" target="_blank" rel="noopener">WhatsApp <span class="cifra">{{ $waVisible }}</span><span class="solo-lectores"> (se abre en otra pestaña)</span></a></li>@endif
-                    @if ($correoVentas)<li><a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a></li>@endif
-                    <li>Costa Rica</li>
-                </ul>
-            </div>
-
-            <nav class="pie__columna" aria-label="Cuenta y legal">
-                <h2>Cuenta</h2>
-                <ul>
-                    <li><a href="{{ route('login') }}">Ingresar</a></li>
-                    @if ($cliente)<li><a href="{{ route('mi-plan') }}">Mi plan</a></li>@endif
-                    <li><a href="{{ route('legal.contratacion') }}">Condiciones de contratación</a></li>
-                    <li><a href="{{ route('legal.privacidad') }}">Privacidad</a></li>
-                </ul>
-            </nav>
-        </div>
-        <div class="contenedor pie__base">
-            <p>© {{ now()->year }} {{ $marca }}. Precios en dólares (USD) más IVA.</p>
-        </div>
-    </footer>
-
+@section('despues')
     {{-- Barra fija en celulares: el plan recomendado siempre a mano --}}
     <div class="barra-movil" data-barra-movil hidden>
         <p><strong>{{ $destacado['nombre'] }}</strong> <span class="cifra">{{ $simbolo }}{{ $precio($destacado['mensual']) }}</span> USD/mes + IVA</p>
@@ -609,6 +538,4 @@
             'seleccion' => ['plan' => $destacado['clave'], 'periodo' => 'mensual', 'extra' => 0],
         ])
     </dialog>
-</body>
-
-</html>
+@endsection

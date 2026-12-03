@@ -3,6 +3,9 @@
 use App\Http\Controllers\AlertaStockController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BlogController;
+use App\Http\Controllers\DemostracionController;
+use App\Http\Controllers\SolucionController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ClientesCajaController;
@@ -55,11 +58,24 @@ Route::middleware('guest')->group(function () {
 // Documentos legales (públicos)
 Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.privacidad');
 // «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
-Route::get('/', PaginaInicialController::class)->name('inicio');
+Route::get('/', PaginaInicialController::class)->middleware('publica')->name('inicio');
 Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('seo.robots');
 Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
 Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
-Route::get('/condiciones-de-contratacion', [LegalController::class, 'contratacion'])->name('legal.contratacion');
+Route::get('/condiciones-de-contratacion', [LegalController::class, 'contratacion'])->middleware('publica')->name('legal.contratacion');
+
+// Páginas comerciales que se dejan indexar (middleware «publica»). Con PAGINA_COMERCIAL=false
+// responden 404: la instalación de un restaurante no muestra publicidad.
+Route::middleware('publica')->group(function () {
+    foreach (config('soluciones.paginas') as $clave => $solucion) {
+        Route::get($solucion['ruta'], SolucionController::class)->defaults('clave', $clave)->name("soluciones.{$clave}");
+    }
+    Route::get('/blog', [BlogController::class, 'indice'])->name('blog.indice');
+    Route::get('/blog/{slug}', [BlogController::class, 'articulo'])->where('slug', '[a-z0-9-]+')->name('blog.articulo');
+    Route::get('/demostracion', [DemostracionController::class, 'formulario'])->name('demostracion');
+    Route::get('/aviso-de-privacidad', [LegalController::class, 'sitio'])->name('legal.sitio');
+});
+Route::post('/demostracion', [DemostracionController::class, 'enviar'])->middleware('throttle:5,10')->name('demostracion.enviar');
 
 // Contratación de planes con pago con tarjeta (ONVO Pay) desde la página comercial
 // Aplicación instalable (PWA): manifiesto con el nombre del restaurante y pantalla «Sin conexión»

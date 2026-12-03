@@ -26,6 +26,7 @@ class LegalController extends Controller
         $marca = config('restaurante.marca');
 
         return view('legal.contratacion', [
+            'cliente' => ContratacionController::clienteDe(request()),
             'marca' => $marca['nombre'] ?: 'Arqenta System',
             'vendedor' => $marca['razon_social'] ?: ($marca['nombre'] ?: 'Arqenta System'),
             'cedula' => $marca['cedula'],
@@ -34,6 +35,25 @@ class LegalController extends Controller
             'iva' => (float) config('planes.iva_porcentaje', 13),
             'moneda' => config('planes.moneda', 'USD'),
             'pagoEnLinea' => \App\Support\Onvo::disponible(),
+        ]);
+    }
+
+    /**
+     * Aviso de privacidad del sitio comercial de Arqenta System (formulario de demostración,
+     * contacto, contratación y analítica). No es la política de privacidad de un restaurante:
+     * esa es /privacidad, con los datos de cada empresa.
+     */
+    public function sitio(\Illuminate\Http\Request $request)
+    {
+        abort_unless(\App\Support\Seo::comercial(), 404);
+        $marca = config('restaurante.marca');
+
+        return view('legal.sitio', [
+            'marca' => $marca['nombre'] ?: 'Arqenta System',
+            'responsable' => $marca['razon_social'] ?: ($marca['nombre'] ?: 'Arqenta System'),
+            'cedula' => $marca['cedula'],
+            'correo' => $marca['correo'],
+            'cliente' => ContratacionController::clienteDe($request),
         ]);
     }
 

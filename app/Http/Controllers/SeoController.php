@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Seo;
 use Illuminate\Http\Response;
 
 /**
@@ -9,6 +10,7 @@ use Illuminate\Http\Response;
  *
  * Solo la instalación con la página comercial (PAGINA_COMERCIAL=true) se deja indexar, y solo
  * en sus páginas públicas. La instalación de un restaurante no aparece en buscadores.
+ * Las URL salen de config('seo.url') (dominio canónico), no del dominio de la petición.
  */
 class SeoController extends Controller
 {
@@ -20,8 +22,10 @@ class SeoController extends Controller
 
     public function robots(): Response
     {
-        if (! config('restaurante.pagina_comercial')) {
-            return $this->texto("User-agent: *\nDisallow: /\n");
+        if (! Seo::comercial()) {
+            return $this->texto("User-agent: *
+Disallow: /
+");
         }
 
         $lineas = ['User-agent: *', 'Allow: /'];
@@ -29,29 +33,51 @@ class SeoController extends Controller
             $lineas[] = 'Disallow: ' . $ruta;
         }
         $lineas[] = '';
-        $lineas[] = 'Sitemap: ' . route('seo.sitemap');
+        $lineas[] = 'Sitemap: ' . Seo::ruta('seo.sitemap');
 
-        return $this->texto(implode("\n", $lineas) . "\n");
+        return $this->texto(implode("
+", $lineas) . "
+");
     }
 
+    /**
+     * Solo páginas públicas, indexables y canónicas (las que llevan el middleware «publica»).
+     * Las plantillas legales de cada restaurante (/privacidad, /terminos) no entran: no son
+     * contenido de la página comercial y llevan noindex.
+     */
     public function sitemap(): Response
     {
-        abort_unless(config('restaurante.pagina_comercial'), 404);
+        abort_unless(Seo::comercial(), 404);
 
-        $paginas = [
-            [route('inicio'), $this->modificada('resources/views/inicio/pagina.blade.php', 'config/planes.php'), '1.0'],
-            [route('legal.contratacion'), $this->modificada('resources/views/legal/contratacion.blade.php'), '0.3'],
-            [route('legal.terminos'), $this->modificada('resources/views/legal/terminos.blade.php'), '0.3'],
-            [route('legal.privacidad'), $this->modificada('resources/views/legal/privacidad.blade.php'), '0.3'],
-        ];
+        $vista = fn (string $nombre) => 'resources/views/' . str_replace('.', '/', $nombre) . '.blade.php';
 
-        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
-            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+        $paginas = [[Seo::ruta('inicio'), $this->modificada($vista('inicio.pagina'), 'config/planes.php', 'config/soluciones.php'), '1.0']];
+
+        foreach (config('soluciones.paginas') as $clave => $solucion) {
+            $paginas[] = [Seo::ruta('soluciones.' . $clave), $this->modificada($vista('soluciones.' . $clave), $vista('comercial.solucion'), 'config/soluciones.php'), '0.8'];
+        }
+
+        $articulos = config('blog.articulos');
+        $paginas[] = [Seo::ruta('blog.indice'), $articulos ? max(array_column($articulos, 'actualizado')) : null, '0.6'];
+        foreach ($articulos as $slug => $articulo) {
+            $paginas[] = [Seo::ruta('blog.articulo', $slug), $articulo['actualizado'], '0.6'];
+        }
+
+        $paginas[] = [Seo::ruta('demostracion'), $this->modificada($vista('demostracion.formulario')), '0.5'];
+        $paginas[] = [Seo::ruta('legal.contratacion'), $this->modificada($vista('legal.contratacion')), '0.3'];
+        $paginas[] = [Seo::ruta('legal.sitio'), $this->modificada($vista('legal.sitio')), '0.2'];
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "
+"
+            . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "
+";
         foreach ($paginas as [$url, $fecha, $prioridad]) {
             $xml .= '  <url><loc>' . e($url) . '</loc>' . ($fecha ? '<lastmod>' . $fecha . '</lastmod>' : '')
-                . '<priority>' . $prioridad . '</priority></url>' . "\n";
+                . '<priority>' . $prioridad . '</priority></url>' . "
+";
         }
-        $xml .= '</urlset>' . "\n";
+        $xml .= '</urlset>' . "
+";
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }

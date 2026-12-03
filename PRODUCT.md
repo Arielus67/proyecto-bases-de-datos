@@ -29,7 +29,7 @@ Restaurantes con ritmo de servicio intenso; conectividad variable; personal con 
 
 ## Capabilities and Constraints
 
-Capacidades reales: pedidos por mesa, pantalla de cocina por estaciones, caja (efectivo, tarjeta, SINPE Móvil, cuentas divididas, tiquetes), menú con categorías y fotos, inventario con recetas que descuentan insumos, alertas de existencias, turnos de caja, clientes, reportes, roles y permisos, verificación en dos pasos, bitácora de auditoría, respaldos cifrados. No hay prueba gratuita automatizada. La contratación se paga con tarjeta en la ventana de pago de la página comercial, a través del formulario seguro de ONVO Pay (el número de tarjeta nunca toca este servidor; el resultado se confirma consultando a ONVO); el plan mensual cobra el primer mes y el anual los 12 meses. El correo arqentasystem@gmail.com y el WhatsApp de ventas siguen como alternativa.
+Capacidades reales: pedidos por mesa, pantalla de cocina con todas las comandas (todavía no separa por estación), caja (efectivo, tarjeta y SINPE Móvil combinables en un cobro, tiquetes), menú con categorías y fotos, inventario con recetas que descuentan insumos, alertas de existencias, turnos de caja, clientes, reportes, roles y permisos, verificación en dos pasos, bitácora de auditoría, respaldos cifrados. No hay prueba gratuita automatizada. La contratación se paga con tarjeta en la ventana de pago de la página comercial, a través del formulario seguro de ONVO Pay (el número de tarjeta nunca toca este servidor; el resultado se confirma consultando a ONVO); el plan mensual cobra el primer mes y el anual los 12 meses. El correo arqentasystem@gmail.com y el WhatsApp de ventas siguen como alternativa.
 
 ## Brand Commitments
 
