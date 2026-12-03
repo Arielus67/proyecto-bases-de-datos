@@ -28,7 +28,9 @@ class IdentificarEmpresa
             return $next($request);
         }
 
-        $id = $request->routeIs(...self::RUTAS_CON_EMPRESA_EN_ENLACE) && $request->query('empresa')
+        // La empresa del enlace solo cuenta si la firma es válida: este middleware corre antes que
+        // «signed», y sin esta comprobación un enlace alterado elegiría la base por un instante
+        $id = $request->routeIs(...self::RUTAS_CON_EMPRESA_EN_ENLACE) && $request->query('empresa') && $request->hasValidSignature()
             ? (int) $request->query('empresa')
             : (int) $request->session()->get(Inquilino::SESION, 0);
 

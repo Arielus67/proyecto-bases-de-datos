@@ -206,7 +206,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
 
     Route::get('pagos', [PagoController::class, 'index'])->middleware('can:pagos.ver')->name('pagos.index');
     Route::get('reportes/ventas', [ReporteVentasController::class, 'index'])->middleware('can:reportes.ver')->name('reportes.ventas');
-    Route::get('reportes/ventas/exportar', [ReporteVentasController::class, 'exportar'])->middleware('can:reportes.ver')->name('reportes.ventas.exportar');
+    Route::get('reportes/ventas/exportar', [ReporteVentasController::class, 'exportar'])->middleware(['can:reportes.ver', 'throttle:10,1'])->name('reportes.ventas.exportar');
     Route::get('auditoria', [AuditoriaController::class, 'index'])->middleware('can:auditoria.ver')->name('auditoria.index');
     Route::get('alertas', [AlertaStockController::class, 'index'])->middleware('can:alertas.ver')->name('alertas.index');
     Route::patch('alertas/{alerta}/atender', [AlertaStockController::class, 'atender'])->middleware('can:alertas.atender')->name('alertas.atender');

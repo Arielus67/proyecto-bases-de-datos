@@ -146,6 +146,7 @@ final class AprovisionadorEmpresa
         } catch (\Throwable $e) {
             try {
                 RespaldoMysql::ejecutarSql("DROP DATABASE IF EXISTS `{$empresa->base_datos}`; DROP DATABASE IF EXISTS `{$empresa->base_datos}_seguridad`;");
+                self::revocarPermisos($empresa->base_datos);
             } finally {
                 CuentaEmpresa::where('id_empresa', $empresa->id_empresa)->delete();
                 $empresa->delete();
@@ -221,6 +222,7 @@ final class AprovisionadorEmpresa
 
         // Restos de un intento anterior que falló (la empresa sigue en CREANDO)
         RespaldoMysql::ejecutarSql("DROP DATABASE IF EXISTS `{$base}`; DROP DATABASE IF EXISTS `{$base}_seguridad`;");
+        self::revocarPermisos($base);
 
         $catalogos = (string) file_get_contents(database_path('sql/3_datos_iniciales.sql'));
         $corte = strpos($catalogos, self::FIN_CATALOGOS);
@@ -235,6 +237,47 @@ final class AprovisionadorEmpresa
         }
 
         ActualizadorEsquema::aplicarPendientes($base);
+    }
+
+    /**
+     * Quita los permisos de MySQL que apuntaban a la base de una empresa (y a su esquema de
+     * seguridad). DROP DATABASE no los borra: quedarían huérfanos y una base nueva con el mismo
+     * nombre los heredaría. Devuelve cuántos permisos se revocaron.
+     */
+    public static function revocarPermisos(string $base): int
+    {
+        if (! preg_match('/^[A-Za-z0-9_]+$/', $base) || strcasecmp($base, Inquilino::basePrincipal()) === 0) {
+            return 0;
+        }
+
+        // Cuentas que reciben permisos por base: los roles de los scripts y el usuario de la aplicación
+        $cuentas = ['`rol_administrador`@`%`', '`rol_cajero`@`%`', '`rol_mesero`@`%`', '`rol_cocinero`@`%`'];
+        if (preg_match('/^([^@]+)@(.+)$/', (string) (DB::connection()->selectOne('SELECT CURRENT_USER() AS u')->u ?? ''), $m)) {
+            $cuentas[] = "`{$m[1]}`@`{$m[2]}`";
+        }
+
+        $objetivo = '/ ON `(' . preg_quote($base, '/') . '|' . preg_quote($base, '/') . '_seguridad)`\./i';
+        $revocar = [];
+
+        foreach ($cuentas as $cuenta) {
+            try {
+                $permisos = RespaldoMysql::ejecutarSql("SHOW GRANTS FOR {$cuenta};");
+            } catch (\Throwable) {
+                continue; // la cuenta no existe en este servidor
+            }
+
+            foreach (preg_split('/\R/', trim($permisos)) as $linea) {
+                if (preg_match($objetivo, $linea) && preg_match('/^GRANT (.+) ON (.+) TO (.+?)(?: WITH GRANT OPTION)?$/', trim($linea), $p)) {
+                    $revocar[] = "REVOKE {$p[1]} ON {$p[2]} FROM {$p[3]};";
+                }
+            }
+        }
+
+        if ($revocar !== []) {
+            RespaldoMysql::ejecutarSql(implode(PHP_EOL, $revocar));
+        }
+
+        return count($revocar);
     }
 
     /** Cambia RestauranteDB (y RestauranteDB_seguridad) por la base de la empresa. */

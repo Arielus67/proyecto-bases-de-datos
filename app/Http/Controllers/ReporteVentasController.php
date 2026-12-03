@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
  */
 class ReporteVentasController extends Controller
 {
+    private const DIAS_MAXIMOS = 731;
+
     private const AGRUPACIONES = [
         'FACTURA'  => 'Por factura (cada venta)',
         'DIA'      => 'Por día',
@@ -91,6 +93,13 @@ class ReporteVentasController extends Controller
 
         $inicio = $datos['fecha_inicio'] ?? now(config('app.timezone'))->startOfMonth()->toDateString();
         $fin = $datos['fecha_fin'] ?? now(config('app.timezone'))->toDateString();
+
+        // Un rango sin tope obliga a la base a recorrer años de facturas en cada consulta
+        if (\Carbon\Carbon::parse($inicio)->diffInDays(\Carbon\Carbon::parse($fin)) > self::DIAS_MAXIMOS) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'fecha_fin' => 'El reporte abarca como máximo ' . self::DIAS_MAXIMOS . ' días. Acorte el rango de fechas.',
+            ]);
+        }
         $agrupar = $datos['agrupar_por'] ?? 'FACTURA';
 
         $filas = [];

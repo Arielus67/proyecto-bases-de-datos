@@ -12,6 +12,7 @@ use App\Support\TurnoAutomatico;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -36,12 +37,14 @@ class AuthController extends Controller
         ]);
 
         $llave = Str::lower($datos['correo']) . '|' . $request->ip();
+        // Segundo límite solo por correo: frena la fuerza bruta repartida entre muchas IP
+        $llaveCorreo = 'login-correo|' . Str::lower($datos['correo']);
 
-        if (RateLimiter::tooManyAttempts($llave, 5)) {
+        if (RateLimiter::tooManyAttempts($llave, 5) || RateLimiter::tooManyAttempts($llaveCorreo, 20)) {
             \App\Support\RegistroSeguridad::evento('login_bloqueado_por_intentos', ['correo' => $datos['correo']]);
 
             throw ValidationException::withMessages([
-                'correo' => 'Demasiados intentos. Intenta de nuevo en ' . RateLimiter::availableIn($llave) . ' segundos.',
+                'correo' => 'Demasiados intentos. Intenta de nuevo en ' . max(RateLimiter::availableIn($llave), RateLimiter::availableIn($llaveCorreo)) . ' segundos.',
             ]);
         }
 
@@ -50,13 +53,23 @@ class AuthController extends Controller
         if (Inquilino::habilitado()) {
             $empresa = Inquilino::empresaDeCorreo($datos['correo']);
 
-            // Suspendida, desactivada o bloqueada por un tiempo desde la consola: se dice por qué
-            if ($empresa && in_array($empresa->estado, [EmpresaCliente::SUSPENDIDA, EmpresaCliente::INACTIVA], true) || $empresa?->bloqueada()) {
-                throw ValidationException::withMessages(['correo' => $empresa->motivoSinAcceso()]);
+            // Suspendida, desactivada o bloqueada por un tiempo desde la consola: se dice por qué,
+            // pero solo a quien da la contraseña correcta (si no, se revelaría que el correo existe)
+            $suspendida = $empresa && (in_array($empresa->estado, [EmpresaCliente::SUSPENDIDA, EmpresaCliente::INACTIVA], true) || $empresa->bloqueada());
+
+            if ($suspendida) {
+                Inquilino::activar($empresa);
+
+                if ($this->contrasenaValida($datos)) {
+                    throw ValidationException::withMessages(['correo' => $empresa->motivoSinAcceso()]);
+                }
             }
 
             if (! $empresa || $empresa->motivoSinAcceso() !== null) {
+                // Mismo tiempo de respuesta que una contraseña revisada: no se distingue si el correo existe
+                $suspendida || Hash::check($datos['contrasena'], self::hashDeRelleno());
                 RateLimiter::hit($llave, 60);
+                RateLimiter::hit($llaveCorreo, 900);
                 \App\Support\RegistroSeguridad::evento('login_fallido', ['correo' => $datos['correo'], 'motivo' => 'correo sin empresa']);
 
                 throw ValidationException::withMessages([
@@ -67,23 +80,12 @@ class AuthController extends Controller
             Inquilino::activar($empresa);
         }
 
-        $credenciales = [
-            'correo' => $datos['correo'],
-            'password' => $datos['contrasena'],
-            'activo' => 1,
-        ];
-
-        try {
-            // Solo se comprueba la contraseña: la sesión se abre después (y tras el segundo paso si aplica)
-            $valido = Auth::validate($credenciales);
-        } catch (\RuntimeException $e) {
-            // Hash dañado o de otro algoritmo: se trata como credenciales incorrectas, sin error 500
-            Log::warning('Inicio de sesión con un hash de contraseña no válido', ['correo' => $datos['correo'], 'error' => $e->getMessage()]);
-            $valido = false;
-        }
+        // Solo se comprueba la contraseña: la sesión se abre después (y tras el segundo paso si aplica)
+        $valido = $this->contrasenaValida($datos);
 
         if (! $valido) {
             RateLimiter::hit($llave, 60);
+            RateLimiter::hit($llaveCorreo, 900);
             \App\Support\RegistroSeguridad::evento('login_fallido', ['correo' => $datos['correo']]);
 
             throw ValidationException::withMessages([
@@ -92,6 +94,7 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($llave);
+        RateLimiter::clear($llaveCorreo);
 
         $empleado = Empleado::where('correo', $datos['correo'])->where('activo', 1)->firstOrFail();
 
@@ -115,6 +118,26 @@ class AuthController extends Controller
         $this->recordarEmpresa($request, $empresa);
 
         return $this->completarInicio($request, $empleado);
+    }
+
+    /** ¿Correo y contraseña de una cuenta activa de la base actual? Un hash dañado cuenta como no. */
+    private function contrasenaValida(array $datos): bool
+    {
+        try {
+            return Auth::validate(['correo' => $datos['correo'], 'password' => $datos['contrasena'], 'activo' => 1]);
+        } catch (\RuntimeException $e) {
+            Log::warning('Inicio de sesión con un hash de contraseña no válido', ['correo' => $datos['correo'], 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** Hash cualquiera para gastar el mismo tiempo cuando el correo no tiene cuenta. */
+    private static function hashDeRelleno(): string
+    {
+        static $hash;
+
+        return $hash ??= Hash::make(Str::random(32));
     }
 
     /** La empresa queda en la sesión: las siguientes peticiones usan su base. */

@@ -1,5 +1,16 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · Auditoría de seguridad (SECURITY_AUDIT_REPORT.md)
+
+### Seguridad
+- **Permisos de MySQL huérfanos**: al borrar la base de una empresa se revocan también sus permisos (`AprovisionadorEmpresa::revocarPermisos`); comando `empresas:limpiar-permisos` para los que ya quedaron.
+- **Fuerza bruta repartida entre IP**: además del límite por correo + IP, 20 intentos por correo cada 15 minutos.
+- **Sin enumeración de cuentas**: el motivo de una empresa suspendida solo se muestra con la contraseña correcta, y un correo sin cuenta tarda lo mismo que una contraseña revisada.
+- La empresa del enlace para restablecer la contraseña solo se usa si la firma es válida.
+- Reporte de ventas con un rango máximo de 731 días; exportarlo, 10 veces por minuto.
+- Sin ruta pública `storage/{path}` (`serve => false`).
+- Pruebas `AuditoriaSeguridadTest`: fuerza bruta, inyección SQL, XSS guardado, IDs alterados en formularios, rutas GET destructivas.
+
 ## [Sin publicar] — 2026-12-03 · Jerarquía de permisos, insumos en cada empresa y captura de cocina
 
 ### Seguridad

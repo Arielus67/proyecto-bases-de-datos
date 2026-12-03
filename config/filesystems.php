@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Nada se sirve desde storage/app/private (llaves de factura electrónica, archivos internos)
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
