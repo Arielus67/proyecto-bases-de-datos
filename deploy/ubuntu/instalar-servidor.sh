@@ -289,7 +289,7 @@ server {
     }
 
     location = /favicon.ico { access_log off; log_not_found off; }
-    location = /robots.txt  { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; try_files \$uri /index.php?\$query_string; }
 
     location ~ \.php\$ {
         include snippets/fastcgi-php.conf;
