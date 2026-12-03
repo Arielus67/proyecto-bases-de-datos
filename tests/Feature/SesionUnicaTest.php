@@ -166,6 +166,20 @@ class SesionUnicaTest extends TestCase
         $this->assertSame(1, $this->sesiones()->where('id_empleado', $this->idAdmin)->count());
     }
 
+    public function test_cerrar_sesion_en_el_restaurante_no_cierra_la_consola_de_la_plataforma(): void
+    {
+        $this->entrar('admin@prueba.test');
+        $claveConsola = Auth::guard('plataforma')->getName();
+        session([$claveConsola => 7, 'plataforma' => ['dos_pasos_ok' => true, 'ultima_actividad' => 123]]);
+
+        $this->post(route('logout'))->assertRedirect(route('login'));
+
+        $this->assertGuest('web');
+        $this->assertNull(session(SesionUnica::CLAVE));
+        $this->assertSame(7, session($claveConsola));
+        $this->assertSame(['dos_pasos_ok' => true, 'ultima_actividad' => 123], session('plataforma'));
+    }
+
     public function test_los_scripts_sql_definen_la_tabla_y_los_procedimientos(): void
     {
         $archivoEstructura = base_path('database/sql/1_RestauranteDB_estructura.sql');

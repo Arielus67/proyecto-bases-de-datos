@@ -14,9 +14,7 @@ class VerificarRol
         $empleado = $request->user();
 
         if (! $empleado || ! $empleado->activo) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            \App\Support\CierreSesion::restaurante($request);
 
             return $request->expectsJson()
                 ? response()->json(['success' => false, 'error' => 'Sesión no válida.'], 401)

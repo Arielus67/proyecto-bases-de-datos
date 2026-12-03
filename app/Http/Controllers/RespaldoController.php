@@ -293,9 +293,7 @@ class RespaldoController extends Controller
         $request->session()->forget(SesionUnica::CLAVE);
 
         if (! $vigente) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            \App\Support\CierreSesion::restaurante($request);
 
             return;
         }

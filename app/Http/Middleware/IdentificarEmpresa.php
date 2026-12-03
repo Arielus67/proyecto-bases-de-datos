@@ -42,8 +42,7 @@ class IdentificarEmpresa
 
         // Suspendida, desactivada, eliminada o bloqueada desde la consola: la sesión se corta ya
         if (! $empresa || ($motivo = $empresa->motivoSinAcceso()) !== null) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            \App\Support\CierreSesion::restaurante($request);
 
             return redirect()->route('login')->withErrors([
                 'correo' => $motivo ?? 'La empresa de esta cuenta no está disponible.',

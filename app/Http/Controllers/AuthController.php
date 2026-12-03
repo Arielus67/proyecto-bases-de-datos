@@ -128,9 +128,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         if ($empleado->rutaInicio() === null) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            \App\Support\CierreSesion::restaurante($request);
 
             throw ValidationException::withMessages([
                 'correo' => 'Tu rol no tiene permisos asignados. Pide a un administrador que te los asigne.',
@@ -149,9 +147,7 @@ class AuthController extends Controller
         }
 
         if (! $abierta) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            \App\Support\CierreSesion::restaurante($request);
 
             throw ValidationException::withMessages([
                 'correo' => SesionUnica::mensajeOcupada(),
@@ -190,9 +186,7 @@ class AuthController extends Controller
     public function destroy(Request $request)
     {
         SesionUnica::cerrarActual($request);
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        \App\Support\CierreSesion::restaurante($request);
 
         return redirect()->route('login');
     }

@@ -48,9 +48,7 @@ class VerificarSesionUnica
 
     private function cerrar(Request $request, string $mensaje): Response
     {
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        \App\Support\CierreSesion::restaurante($request);
         $request->session()->put(self::AVISO, $mensaje);
 
         if ($request->ajax() || $request->expectsJson()) {
