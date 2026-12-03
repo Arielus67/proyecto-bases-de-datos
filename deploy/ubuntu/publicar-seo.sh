@@ -26,7 +26,7 @@ set -Eeuo pipefail
 DIR="/var/www/restaurante"
 SITIO="/etc/nginx/sites-available/restaurante"
 SITIO_WWW="/etc/nginx/sites-available/restaurante-www"
-DOMINIO="" CORREO="" GA4="" VERIFICACION="" WWW=1
+DOMINIO="" CORREO="" GA4="" VERIFICACION="" WWW=1 WWW_LISTO=0
 
 paso() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 aviso() { printf '\033[1;33m[aviso]\033[0m %s\n' "$*"; }
@@ -170,6 +170,7 @@ NGINX
             falla "La redirección de www no es válida; se quitó. Revise $SITIO_WWW."
         fi
         systemctl reload nginx
+        WWW_LISTO=1
         echo "  Listo: www.$DOMINIO redirige a https://$DOMINIO."
     fi
 fi
@@ -194,7 +195,7 @@ revisar "Compresión gzip activa" 'curl -fsS --max-time 15 -H "Accept-Encoding: 
 revisar "El inicio de sesión no se indexa" 'curl -fsS --max-time 15 -o /dev/null -D - "$URL/login" | grep -qi "x-robots-tag: noindex"'
 [ -z "$VERIFICACION" ] || revisar "Etiqueta de Search Console" 'grep -q "google-site-verification" <<< "$INICIO"'
 [ -z "$GA4" ] || revisar "Google Analytics configurado" 'grep -q "analitica-ga4" <<< "$INICIO"'
-if [ "$WWW" -eq 1 ] && [ -f /etc/nginx/sites-enabled/restaurante-www ]; then
+if [ "$WWW_LISTO" -eq 1 ]; then
     revisar "www redirige al dominio sin www" 'curl -sS --max-time 15 -o /dev/null -w "%{http_code} %{redirect_url}" "https://www.$DOMINIO/blog" | grep -q "^301 $URL/blog"'
 fi
 
