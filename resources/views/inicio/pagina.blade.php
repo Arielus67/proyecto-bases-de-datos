@@ -34,12 +34,36 @@
 
     // Pantallas completas del sistema (capturas reales con datos de demostración)
     $pantallas = [
-        ['caja', 'Caja', 'Cada cobro queda como factura con su ticket, con IVA y servicio calculados: efectivo, tarjeta o SINPE Móvil.'],
-        ['menu', 'Menú', 'Categorías, fotos y precios que se actualizan en todas las pantallas a la vez.'],
-        ['inventario', 'Inventario', 'Cada venta descuenta los insumos de su receta y le avisa antes de quedarse sin existencias.'],
-        ['reportes', 'Reportes', 'Ventas por período, producto y método de pago, listas para exportar.'],
+        ['caja', 'Caja', 'Se cobra en efectivo, tarjeta o SINPE Móvil, y sale el tiquete con el IVA y el servicio ya calculados.'],
+        ['menu', 'Menú', 'Si cambia un precio, los meseros lo ven de inmediato. Cada plato con su foto y su categoría.'],
+        ['inventario', 'Inventario', 'Cada plato vendido rebaja lo que lleva su receta, y le avisa antes de que algo se acabe.'],
+        ['reportes', 'Reportes', 'Cuánto vendió hoy o en el mes, qué plato sale más y cuánto entró por SINPE. Se descarga para abrir en Excel.'],
     ];
     $abrirPago = $errors->any() || session('pago_error');
+
+    // Lo que hace cada puesto (capacidades reales del sistema)
+    $puestos = [
+        ['bandeja', 'Salón', [
+            'Pedidos por mesa desde el celular o la tablet',
+            'Notas por plato: sin cebolla, término, alergias',
+            'Ve qué mesas están libres y cuáles ocupadas',
+        ]],
+        ['cocina', 'Cocina', [
+            'La comanda aparece con las notas de cada plato',
+            'Iniciar preparación y marcar listo con un toque',
+            'Avisa al mesero cuando el pedido está listo',
+        ]],
+        ['caja', 'Caja', [
+            'Efectivo, tarjeta y SINPE Móvil en un mismo cobro',
+            'Tiquete en impresora térmica por Bluetooth o USB',
+            'Sigue cobrando en efectivo si se cae internet',
+        ]],
+        ['grafico', 'Administración', [
+            'Ventas por día, producto y método de pago',
+            'Inventario con recetas y alertas de existencias',
+            'Turnos de caja, roles y permisos por persona',
+        ]],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -71,6 +95,7 @@
 
             <nav class="navegacion" aria-label="Secciones">
                 <a href="#sistema">El sistema</a>
+                <a href="#funciones">Funciones</a>
                 <a href="#planes">Planes</a>
                 <a href="#preguntas">Preguntas</a>
             </nav>
@@ -89,10 +114,10 @@
         {{-- ============================================================ Héroe --}}
         <section class="heroe" aria-labelledby="heroe-titulo">
             <div class="contenedor heroe__texto">
-                <h1 id="heroe-titulo">Salón, cocina y caja conectados. Su restaurante, sin libretas.</h1>
+                <h1 id="heroe-titulo">Deje la libreta. El pedido llega solo a la cocina.</h1>
                 <p class="heroe__bajada">
-                    El mesero toma el pedido en el celular, la cocina lo ve al instante y la caja cobra con IVA y
-                    servicio calculados. Usted ve ventas e inventario en tiempo real.
+                    El mesero anota en el celular y la cocina lo ve en su pantalla al momento. La caja cobra con el
+                    IVA y el 10&nbsp;% de servicio ya sumados, y usted revisa cómo van las ventas desde donde esté.
                 </p>
                 <div class="heroe__acciones">
                     <a class="boton boton--accion boton--grande" href="#planes">Ver planes y precios @include('inicio.icono', ['n' => 'flecha'])</a>
@@ -100,9 +125,14 @@
                 </div>
                 <ul class="heroe__garantias">
                     <li>@include('inicio.icono', ['n' => 'check']) Sin permanencia en el plan mensual</li>
-                    <li>@include('inicio.icono', ['n' => 'check']) Celular, tablet o computadora</li>
-                    <li>@include('inicio.icono', ['n' => 'check']) Respaldos automáticos diarios</li>
+                    <li>@include('inicio.icono', ['n' => 'check']) Sirve en el celular que ya tiene</li>
+                    <li>@include('inicio.icono', ['n' => 'check']) Factura electrónica de Hacienda</li>
                 </ul>
+                @if ($whatsapp)
+                    <p class="heroe__contacto">
+                        ¿Prefiere preguntar antes? <a href="{{ $wa("Hola, tengo una consulta sobre {$marca}.") }}" target="_blank" rel="noopener">@include('inicio.icono', ['n' => 'whatsapp']) Escríbanos por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span></a>
+                    </p>
+                @endif
             </div>
 
             <div class="contenedor heroe__producto">
@@ -118,8 +148,8 @@
         <section id="sistema" class="seccion seccion--niebla" aria-labelledby="sistema-titulo">
             <div class="contenedor">
                 <header class="seccion__cabecera seccion__cabecera--centro">
-                    <h2 id="sistema-titulo">Cada puesto con su pantalla</h2>
-                    <p>Así se ve el sistema de verdad. Cada persona entra con su cuenta y ve solo lo que necesita su rol.</p>
+                    <h2 id="sistema-titulo">Así se ve por dentro</h2>
+                    <p>Son pantallas del sistema tal cual, con un restaurante de prueba. Cada persona entra con su propio usuario y solo ve lo que le toca.</p>
                 </header>
 
                 <div class="galeria" data-galeria>
@@ -143,6 +173,76 @@
                     @endforeach
                 </div>
                 <p class="nota-centro">Pantallas reales del sistema con un restaurante y datos de demostración.</p>
+            </div>
+        </section>
+
+        {{-- ============================================================ Funciones por puesto --}}
+        <section id="funciones" class="seccion" aria-labelledby="funciones-titulo">
+            <div class="contenedor">
+                <header class="seccion__cabecera">
+                    <h2 id="funciones-titulo">Lo que hace cada quien</h2>
+                    <p>Mesero, cocina y caja trabajan sobre el mismo pedido, sin papelitos de por medio. Usted ve todo desde la administración.</p>
+                </header>
+
+                <ul class="puestos">
+                    @foreach ($puestos as [$icono, $nombre, $tareas])
+                        <li class="puesto">
+                            <h3 class="puesto__nombre">@include('inicio.icono', ['n' => $icono]) {{ $nombre }}</h3>
+                            <ul class="puesto__tareas">
+                                @foreach ($tareas as $tarea)
+                                    <li>@include('inicio.icono', ['n' => 'check']) {{ $tarea }}</li>
+                                @endforeach
+                            </ul>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="hacienda">
+                    <span class="hacienda__icono">@include('inicio.icono', ['n' => 'tiquete'])</span>
+                    <div>
+                        <h3 class="hacienda__titulo">Factura electrónica de Hacienda en todos los planes</h3>
+                        <p>Al cobrar, el sistema firma la factura o el tiquete electrónico (versión 4.4) y lo manda a Hacienda. Si en ese momento no hay internet, lo envía apenas vuelva. Usted solo pone su usuario de ATV y su llave criptográfica.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- ============================================================ Acompañamiento --}}
+        <section id="acompanamiento" class="seccion seccion--niebla" aria-labelledby="acompanamiento-titulo">
+            <div class="contenedor acompanamiento">
+                <header class="seccion__cabecera">
+                    <h2 id="acompanamiento-titulo">Le ayudamos a arrancar</h2>
+                    <p>Cuando nos escribe, le contesta una persona. Vemos con usted cómo trabaja su restaurante y le dejamos el sistema listo para el primer servicio.</p>
+                    @if ($whatsapp)
+                        <a class="boton boton--borde acompanamiento__boton" href="{{ $wa("Hola, quiero empezar con {$marca}. ¿Me ayudan a configurarlo?") }}" target="_blank" rel="noopener">
+                            @include('inicio.icono', ['n' => 'whatsapp']) Escribirnos por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span>
+                        </a>
+                    @endif
+                </header>
+
+                <ol class="pasos">
+                    <li class="paso">
+                        <span class="paso__numero cifra" aria-hidden="true">1</span>
+                        <div>
+                            <h3>Elija su plan y escríbanos</h3>
+                            <p>Por WhatsApp o correo. Cuéntenos cuántas mesas y cuánto personal tiene, y le decimos qué plan le sirve.</p>
+                        </div>
+                    </li>
+                    <li class="paso">
+                        <span class="paso__numero cifra" aria-hidden="true">2</span>
+                        <div>
+                            <h3>Activamos su restaurante el mismo día</h3>
+                            <p>Le pasamos su acceso de administrador y creamos los usuarios de su gente: meseros, cocina y caja.</p>
+                        </div>
+                    </li>
+                    <li class="paso">
+                        <span class="paso__numero cifra" aria-hidden="true">3</span>
+                        <div>
+                            <h3>Cargamos su menú con usted</h3>
+                            <p>Platos, precios y factura electrónica. En el plan Premium, además, vamos a instalarlo y le enseñamos a su personal a usarlo.</p>
+                        </div>
+                    </li>
+                </ol>
             </div>
         </section>
 
@@ -335,7 +435,7 @@
             <div class="contenedor preguntas__rejilla">
                 <header class="seccion__cabecera">
                     <h2 id="preguntas-titulo">Preguntas frecuentes</h2>
-                    <p>Lo que más nos preguntan los dueños de restaurantes antes de empezar.</p>
+                    <p>Lo que nos suelen preguntar antes de contratar.</p>
                 </header>
                 <div class="preguntas">
                     @foreach ($preguntas as [$pregunta, $respuesta])
@@ -352,39 +452,91 @@
         <section id="contacto" class="cierre" aria-labelledby="contacto-titulo">
             <div class="contenedor cierre__rejilla">
                 <div>
-                    <h2 id="contacto-titulo">Su restaurante en orden desde la primera semana</h2>
-                    <p>{{ $pagoDisponible ? 'Contrate hoy con tarjeta o escríbanos' : 'Escríbanos con el plan que eligió' }}: le ayudamos a elegir el plan y a cargar su menú.</p>
+                    <h2 id="contacto-titulo">Hablemos de su restaurante</h2>
+                    <p>{{ $pagoDisponible ? 'Puede contratar con tarjeta o escribirnos primero' : 'Escríbanos con el plan que le gustó' }}. Le ayudamos a escoger y a cargar el menú.</p>
                 </div>
                 <div class="cierre__acciones">
                     <a class="boton boton--claro boton--grande" href="{{ $contratar($destacado['clave']) }}" data-abrir-pago data-plan="{{ $destacado['clave'] }}" data-periodo="mensual">
                         @include('inicio.icono', ['n' => $pagoDisponible ? 'tarjeta' : 'whatsapp']) Contratar {{ $destacado['nombre'] }}
                     </a>
-                    @if ($whatsapp)
-                        <a class="boton boton--transparente boton--grande" href="{{ $wa("Hola, quiero empezar con {$marca}.") }}" target="_blank" rel="noopener">
-                            @include('inicio.icono', ['n' => 'whatsapp']) Escribir por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span>
-                        </a>
-                    @endif
                 </div>
                 <ul class="cierre__datos">
                     @if ($waVisible)<li>WhatsApp <a class="cifra" href="{{ $wa("Hola, quiero empezar con {$marca}.") }}" target="_blank" rel="noopener">{{ $waVisible }}</a></li>@endif
                     @if ($correoVentas)<li>Correo <a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a></li>@endif
                 </ul>
+
+                @if ($whatsapp)
+                    {{-- Se muestra con JavaScript: arma el mensaje y abre WhatsApp (no se guarda nada en el servidor) --}}
+                    <form class="contacto-rapido" data-contacto-rapido data-numero="{{ $whatsapp }}" data-marca="{{ $marca }}" hidden aria-labelledby="contacto-rapido-titulo" novalidate>
+                        <div class="contacto-rapido__intro">
+                            <h3 id="contacto-rapido-titulo">¿Prefiere que le escribamos?</h3>
+                            <p>Ponga su nombre y se abre WhatsApp con el mensaje listo. Solo le da enviar.</p>
+                        </div>
+                        <div class="contacto-rapido__cuerpo">
+                        <div class="contacto-rapido__campos">
+                            <div class="campo">
+                                <label for="contacto-nombre">Su nombre</label>
+                                <input id="contacto-nombre" name="nombre" type="text" autocomplete="name" maxlength="80" required>
+                            </div>
+                            <div class="campo">
+                                <label for="contacto-restaurante">Restaurante</label>
+                                <input id="contacto-restaurante" name="restaurante" type="text" autocomplete="organization" maxlength="100">
+                            </div>
+                            <div class="campo campo--ancho">
+                                <label for="contacto-consulta">¿En qué le ayudamos? <span class="contacto-rapido__opcional">(opcional)</span></label>
+                                <input id="contacto-consulta" name="consulta" type="text" maxlength="200" placeholder="Por ejemplo: tenemos 8 mesas y 2 cajeras">
+                            </div>
+                        </div>
+                        <p class="campo__error" id="contacto-rapido-error" data-contacto-error role="alert" hidden>Escriba su nombre para que sepamos a quién contestar.</p>
+                        <button type="submit" class="boton boton--claro boton--grande boton--ancho">
+                            @include('inicio.icono', ['n' => 'whatsapp']) Enviar por WhatsApp
+                        </button>
+                        </div>
+                    </form>
+                @endif
             </div>
         </section>
     </main>
 
     {{-- ============================================================ Pie --}}
     <footer class="pie">
-        <div class="contenedor pie__fila">
-            <div>
+        <div class="contenedor pie__rejilla">
+            <div class="pie__marca">
                 <img class="pie__logo" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="{{ $marca }}" width="131" height="40" loading="lazy">
-                <p>© {{ now()->year }} {{ $marca }}@if ($correoVentas) · <a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a>@endif</p>
+                <p>Sistema para sodas, cafeterías y restaurantes, hecho en Costa Rica.</p>
             </div>
-            <nav aria-label="Legal">
-                <a href="{{ route('legal.contratacion') }}">Condiciones de contratación</a>
-                <a href="{{ route('legal.privacidad') }}">Privacidad</a>
-                <a href="{{ route('login') }}">Ingresar</a>
+
+            <nav class="pie__columna" aria-label="Producto">
+                <h2>Producto</h2>
+                <ul>
+                    <li><a href="#sistema">El sistema</a></li>
+                    <li><a href="#funciones">Funciones</a></li>
+                    <li><a href="#planes">Planes y precios</a></li>
+                    <li><a href="#preguntas">Preguntas frecuentes</a></li>
+                </ul>
             </nav>
+
+            <div class="pie__columna pie__columna--contacto">
+                <h2>Contacto</h2>
+                <ul>
+                    @if ($waVisible)<li><a href="{{ $wa("Hola, quiero información de {$marca}.") }}" target="_blank" rel="noopener">WhatsApp <span class="cifra">{{ $waVisible }}</span><span class="solo-lectores"> (se abre en otra pestaña)</span></a></li>@endif
+                    @if ($correoVentas)<li><a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a></li>@endif
+                    <li>Costa Rica</li>
+                </ul>
+            </div>
+
+            <nav class="pie__columna" aria-label="Cuenta y legal">
+                <h2>Cuenta</h2>
+                <ul>
+                    <li><a href="{{ route('login') }}">Ingresar</a></li>
+                    @if ($cliente)<li><a href="{{ route('mi-plan') }}">Mi plan</a></li>@endif
+                    <li><a href="{{ route('legal.contratacion') }}">Condiciones de contratación</a></li>
+                    <li><a href="{{ route('legal.privacidad') }}">Privacidad</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="contenedor pie__base">
+            <p>© {{ now()->year }} {{ $marca }}. Precios en dólares (USD) más IVA.</p>
         </div>
     </footer>
 

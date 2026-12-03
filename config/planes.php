@@ -139,7 +139,8 @@ return [
         ['¿Qué pasa si necesito más usuarios?', 'Agregue los que necesite, de cualquier rol, por el precio de usuario adicional de su plan. Por ejemplo, un mesero extra para la temporada alta y lo quita cuando ya no lo ocupe.'],
         ['¿Los precios incluyen IVA?', 'No. Los precios están en dólares y se les suma el IVA vigente (13 % en Costa Rica). Puede pagar en colones al tipo de cambio del día.'],
         ['¿Hay permanencia mínima?', 'El plan mensual no tiene permanencia: lo cancela cuando quiera. El plan anual se paga por adelantado con el equivalente a 2 meses gratis.'],
-        ['¿Necesito comprar equipo especial?', 'No. Funciona en el navegador de cualquier computadora, tablet o celular. Para imprimir tiquetes sirve cualquier impresora térmica compatible con el sistema operativo.'],
+        ['¿Emite factura electrónica?', 'Sí, en todos los planes. Al cobrar se hace la factura o el tiquete electrónico y se envía a Hacienda. Usted solo necesita su usuario de ATV y la llave criptográfica; si no sabe dónde sacarlos, le explicamos.'],
+        ['¿Necesito comprar equipo especial?', 'No. Funciona en el navegador del celular, la tablet o la computadora que ya tenga. Para los tiquetes, la impresora térmica se conecta por Bluetooth o USB desde la caja; en iPhone se imprime con AirPrint.'],
         ['¿Qué pasa con mis datos si cancelo?', 'Le entregamos un respaldo completo de su información. Los datos personales de sus clientes se manejan según la Ley 8968 de protección de datos.'],
     ],
 ];

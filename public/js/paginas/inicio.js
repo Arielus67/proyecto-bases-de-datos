@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
     iniciarGaleria();
     iniciarEncabezado();
     iniciarBarraMovil();
+    iniciarContactoRapido();
 });
 
 function formatearPrecio(valor) {
@@ -253,5 +254,47 @@ function iniciarBarraMovil() {
 
     zonas.forEach(function (zona) {
         observador.observe(zona);
+    });
+}
+
+// «¿Prefiere que le escribamos?»: arma el mensaje con los datos y abre WhatsApp.
+// No se envía nada a este servidor; la persona decide si manda el mensaje.
+function iniciarContactoRapido() {
+    var formulario = document.querySelector('[data-contacto-rapido]');
+    if (!formulario) {
+        return;
+    }
+
+    var error = formulario.querySelector('[data-contacto-error]');
+    var nombre = formulario.elements.nombre;
+    formulario.hidden = false;
+
+    nombre.addEventListener('input', function () {
+        if (nombre.value.trim()) {
+            error.hidden = true;
+            nombre.removeAttribute('aria-invalid');
+        }
+    });
+
+    formulario.addEventListener('submit', function (evento) {
+        evento.preventDefault();
+        var quien = nombre.value.trim();
+        if (!quien) {
+            error.hidden = false;
+            nombre.setAttribute('aria-invalid', 'true');
+            nombre.setAttribute('aria-describedby', 'contacto-rapido-error');
+            nombre.focus();
+            return;
+        }
+
+        var restaurante = formulario.elements.restaurante.value.trim();
+        var consulta = formulario.elements.consulta.value.trim();
+        var lineas = ['Hola, soy ' + quien + (restaurante ? ', de ' + restaurante : '') + '.',
+            'Me interesa ' + formulario.dataset.marca + '.'];
+        if (consulta) {
+            lineas.push(consulta);
+        }
+
+        window.open('https://wa.me/' + formulario.dataset.numero + '?text=' + encodeURIComponent(lineas.join('\n')), '_blank', 'noopener');
     });
 }

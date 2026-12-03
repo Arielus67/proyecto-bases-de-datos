@@ -124,7 +124,17 @@ class PaginaInicialTest extends TestCase
             $this->assertFileExists(public_path('img/sistema/' . $pantalla . '.jpg'));
         }
 
+        // Funciones por puesto, factura electrónica, acompañamiento y contacto rápido por WhatsApp
+        $respuesta->assertSee('Lo que hace cada quien')
+            ->assertSee('Factura electrónica de Hacienda en todos los planes')
+            ->assertSee('Le ayudamos a arrancar')
+            ->assertSee('¿Emite factura electrónica?')
+            ->assertSee('data-contacto-rapido data-numero="50688887777"', false)
+            ->assertSee('class="contenedor pie__rejilla"', false);
+
         config(['restaurante.marca.whatsapp' => '']);
-        $this->get('/')->assertOk()->assertDontSee('wa.me', false);
+        $this->get('/')->assertOk()
+            ->assertDontSee('wa.me', false)
+            ->assertDontSee('data-contacto-rapido', false);
     }
 }
