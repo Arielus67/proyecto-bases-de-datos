@@ -69,6 +69,7 @@ class PanelAdminTest extends TestCase
             'admin.estaciones.index',
             'admin.productos.index',
             'admin.insumos.index',
+            'admin.proveedores.index',
             'admin.recetas.index',
             'admin.mesas.index',
             'admin.clientes.index',
@@ -103,6 +104,8 @@ class PanelAdminTest extends TestCase
             ['admin.productos.edit', [1]],
             ['admin.insumos.create', []],
             ['admin.insumos.edit', [1]],
+            ['admin.proveedores.create', []],
+            ['admin.proveedores.edit', [1]],
             ['admin.recetas.create', []],
             ['admin.mesas.create', []],
             ['admin.mesas.edit', [1]],
@@ -120,6 +123,7 @@ class PanelAdminTest extends TestCase
     {
         DB::connection('mysql')->table('INSUMO')->insert(['nombre_insumo' => 'Arroz', 'unidad_medida' => 'kg', 'stock_actual' => 10, 'stock_minimo' => 2, 'costo_unitario' => 900]);
         DB::connection('mysql')->table('CLIENTE')->insert(['cedula' => '123456789', 'nombre' => 'Ana', 'apellido' => 'Mora']);
+        DB::connection('mysql')->table('PROVEEDOR')->insert(['nombre_proveedor' => 'Distribuidora Central']);
 
         $this->get(route($ruta, $parametros))->assertOk();
     }

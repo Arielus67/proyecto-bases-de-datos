@@ -28,6 +28,7 @@ use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PlanEmpresaController;
 use App\Http\Controllers\ProductoController;
+use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\RecetaController;
 use App\Http\Controllers\ReporteVentasController;
 use App\Http\Controllers\RespaldoController;
@@ -127,6 +128,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
         'estaciones' => [EstacionController::class, 'estacion', 'estaciones'],
         'productos' => [ProductoController::class, 'producto', 'productos'],
         'insumos' => [InsumoController::class, 'insumo', 'insumos'],
+        'proveedores' => [ProveedorController::class, 'proveedor', 'proveedores'],
         'recetas' => [RecetaController::class, 'receta', 'recetas'],
         'mesas' => [MesaController::class, 'mesa', 'mesas'],
         'clientes' => [ClienteController::class, 'cliente', 'clientes'],

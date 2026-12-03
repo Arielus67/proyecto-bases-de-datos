@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Insumo extends Model
 {
@@ -18,5 +19,11 @@ class Insumo extends Model
         'stock_actual',
         'stock_minimo',
         'costo_unitario',
+        'id_proveedor',
     ];
+
+    public function proveedor(): BelongsTo
+    {
+        return $this->belongsTo(Proveedor::class, 'id_proveedor', 'id_proveedor');
+    }
 }

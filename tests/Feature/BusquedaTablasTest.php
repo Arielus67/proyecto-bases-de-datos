@@ -99,7 +99,7 @@ class BusquedaTablasTest extends TestCase
 
     public function test_todos_los_listados_del_panel_tienen_buscador(): void
     {
-        foreach (['roles', 'empleados', 'categorias', 'estaciones', 'productos', 'insumos', 'recetas', 'mesas', 'clientes', 'metodos-pago'] as $modulo) {
+        foreach (['roles', 'empleados', 'categorias', 'estaciones', 'productos', 'insumos', 'proveedores', 'recetas', 'mesas', 'clientes', 'metodos-pago'] as $modulo) {
             $this->get(route("admin.{$modulo}.index", ['q' => 'algo']))->assertOk()->assertSee('class="buscador-tabla"', false);
         }
     }

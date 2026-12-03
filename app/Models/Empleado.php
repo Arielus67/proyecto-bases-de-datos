@@ -32,6 +32,7 @@ class Empleado extends Authenticatable
         'facturas.ver' => 'admin.facturas.index',
         'productos.ver' => 'admin.productos.index',
         'insumos.ver' => 'admin.insumos.index',
+        'proveedores.ver' => 'admin.proveedores.index',
         'empleados.ver' => 'admin.empleados.index',
         'roles.ver' => 'admin.roles.index',
         'reportes.ver' => 'admin.reportes.ventas',

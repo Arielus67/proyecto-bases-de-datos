@@ -27,6 +27,7 @@
             ['admin.estaciones.index', 'ti-flame', 'Estaciones', 'admin.estaciones.*'],
             ['admin.productos.index', 'ti-soup', 'Productos', 'admin.productos.*'],
             ['admin.insumos.index', 'ti-packages', 'Insumos', 'admin.insumos.*'],
+            ['admin.proveedores.index', 'ti-truck-delivery', 'Proveedores', 'admin.proveedores.*'],
             ['admin.recetas.index', 'ti-notebook', 'Recetas', 'admin.recetas.*'],
         ],
         'Salón' => [

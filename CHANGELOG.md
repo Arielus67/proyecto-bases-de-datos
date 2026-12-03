@@ -1,5 +1,12 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · Proveedores
+
+### Nuevo
+- **Carta e inventario → Proveedores**: alta, edición, búsqueda (nombre, cédula, contacto, teléfono, correo) y baja de proveedores, con persona de contacto, teléfono, correo, dirección, notas (días de entrega, condiciones) y estado activo o inactivo. El listado muestra cuántos insumos abastece cada uno y la ficha, cuáles son y si están con stock bajo.
+- **Proveedor habitual de cada insumo**: se elige en el formulario del insumo (solo proveedores activos, más el que ya tenía) y aparece en el listado de insumos, que también busca por proveedor. Un proveedor que abastece insumos no se puede eliminar: se desactiva.
+- Actualización 008: tabla `PROVEEDOR` (nombre y cédula únicos; la cédula se guarda sin guiones), `INSUMO.id_proveedor`, `sp_proveedor_insertar` / `actualizar` / `eliminar` / `consultar` y los permisos `proveedores.ver` / `crear` / `editar` / `eliminar` para el rol Administrador. Se aplica con `php artisan restaurante:actualizar`.
+
 ## [Sin publicar] — 2026-12-02 · Consola de superadministración
 
 ### Nuevo
