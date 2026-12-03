@@ -1,5 +1,18 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · Jerarquía de permisos, insumos en cada empresa y captura de cocina
+
+### Seguridad
+- **Nadie administra a alguien con más permisos que él.** Antes, quien solo podía editar empleados podía cambiar el ID en la dirección, abrir la ficha del administrador y cambiarle la contraseña, o asignarse un rol más alto. Ahora editar, eliminar, cerrar la sesión o restablecer la verificación en dos pasos de una persona con permisos que uno no tiene responde 403; la lista de roles solo ofrece los que uno puede asignar, y un rol no se crea ni se amplía con permisos que uno no tiene (`App\Support\Jerarquia`). El administrador, que tiene todos, no cambia.
+
+### Corregido
+- **Error al crear insumos en los restaurantes contratados**: `actualizar.sh` solo actualizaba la base principal, así que a las bases de cada empresa no les llegaba la actualización de proveedores (columna `INSUMO.id_proveedor`). Ahora también corre `empresas:ejecutar restaurante:actualizar`.
+- El módulo Proveedores aparecía en «Otros» al asignar permisos; ahora está en «Carta e inventario».
+
+### Cambiado
+- **Permisos de roles**: los que quien edita no tiene se ven bloqueados (candado, sin poder marcarse); el contador cuenta solo los que puede dar y los interruptores de módulo y «Todos» solo mueven esos.
+- **Captura real de la pantalla de cocina** (`img/sistema/cocina.jpg` y WebP) en la galería de la página inicial, la página de comandas y el artículo sobre pedidos de cocina. Se tomó con un restaurante de demostración temporal que se borró después.
+
 ## [Sin publicar] — 2026-12-03 · Imágenes WebP y script de publicación
 
 ### Nuevo

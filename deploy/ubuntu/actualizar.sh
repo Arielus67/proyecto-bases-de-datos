@@ -38,6 +38,9 @@ COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-
 
 echo "==> Base de datos"
 php artisan restaurante:actualizar --no-interaction
+# Cada restaurante contratado tiene su propia base: también hay que actualizarla
+# (sin multiempresa, este comando solo vuelve a revisar la base principal)
+php artisan empresas:ejecutar restaurante:actualizar --no-interaction
 
 echo "==> Permisos y cachés"
 chown -R root:www-data "$DIR"

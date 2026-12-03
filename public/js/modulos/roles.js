@@ -11,6 +11,8 @@
     const modulos = Array.from(contenedor.querySelectorAll('[data-modulo]'));
     const secciones = Array.from(contenedor.querySelectorAll('[data-seccion]'));
     const casillas = raiz => Array.from(raiz.querySelectorAll('input[name="permisos[]"]'));
+    // Los interruptores solo mueven los permisos que quien edita puede dar
+    const disponibles = raiz => casillas(raiz).filter(c => !c.disabled);
 
     function reflejar(interruptor, lista) {
         const marcadas = lista.filter(c => c.checked).length;
@@ -22,26 +24,32 @@
     function actualizar() {
         modulos.forEach(modulo => {
             const lista = casillas(modulo);
-            const marcadas = reflejar(modulo.querySelector('[data-marcar-modulo]'), lista);
+            const interruptor = modulo.querySelector('[data-marcar-modulo]');
+            interruptor.disabled = disponibles(modulo).length === 0;
+            modulo.classList.toggle('modulo-permisos--bloqueado', interruptor.disabled);
+            reflejar(interruptor, disponibles(modulo));
+            const marcadas = lista.filter(c => c.checked).length;
             modulo.querySelector('[data-conteo]').textContent = marcadas + '/' + lista.length;
             modulo.classList.toggle('modulo-permisos--activo', marcadas > 0);
         });
 
         const lista = casillas(contenedor);
-        const marcadas = reflejar(todos, lista);
+        reflejar(todos, disponibles(contenedor));
+        const posibles = disponibles(contenedor).length;
+        const marcadas = lista.filter(c => c.checked).length;
         contador.textContent = marcadas;
-        progreso.style.width = (lista.length ? (marcadas / lista.length) * 100 : 0) + '%';
+        progreso.style.width = (posibles ? (marcadas / posibles) * 100 : 0) + '%';
     }
 
     modulos.forEach(modulo => {
         modulo.querySelector('[data-marcar-modulo]').addEventListener('change', evento => {
-            casillas(modulo).forEach(c => { c.checked = evento.target.checked; });
+            disponibles(modulo).forEach(c => { c.checked = evento.target.checked; });
             actualizar();
         });
     });
 
     todos.addEventListener('change', () => {
-        casillas(contenedor).forEach(c => { c.checked = todos.checked; });
+        disponibles(contenedor).forEach(c => { c.checked = todos.checked; });
         actualizar();
     });
 

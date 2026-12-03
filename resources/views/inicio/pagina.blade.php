@@ -35,6 +35,7 @@
 
     // Pantallas completas del sistema (capturas reales con datos de demostración)
     $pantallas = [
+        ['cocina', 'Cocina', 'Cada pedido llega con su mesa, las notas del cliente y los minutos que lleva esperando.'],
         ['caja', 'Caja', 'Se cobra en efectivo, tarjeta o SINPE Móvil, y sale el tiquete con el IVA y el servicio ya calculados.'],
         ['menu', 'Menú', 'Si cambia un precio, los meseros lo ven de inmediato. Cada plato con su foto y su categoría.'],
         ['inventario', 'Inventario', 'Cada plato vendido rebaja lo que lleva su receta, y le avisa antes de que algo se acabe.'],

@@ -105,7 +105,6 @@ Google solo admite perfiles de negocios con atención presencial o que **van don
 ## 7. Pendiente o fuera de alcance
 
 - **Certificación de la factura electrónica** con el ATV (ambiente de pruebas) y `FE_PROVEEDOR_SISTEMAS`. Cuando esté, cambiar los textos «en certificación» (inicio, `config/planes.php`, `soluciones/facturacion`) y su prueba.
-- **Captura de la pantalla de cocina**: no hay ninguna en `public/img/sistema`; la página de comandas usa la del menú. Tomar una real (con datos de prueba) mejoraría esa página.
 - **Página de cafeterías** cuando exista venta de mostrador / para llevar.
 - Testimonios o casos: solo con clientes reales y su permiso.
 
@@ -118,7 +117,7 @@ Google solo admite perfiles de negocios con atención presencial o que **van don
 | 2–4 | Escribir 2 de los artículos propuestos (abajo) | Indexados en ≤ 2 semanas |
 | 3–6 | Perfil de Empresa (si aplica); pedir a los primeros clientes una mención o enlace en su sitio o redes | Primeros enlaces externos |
 | 4–8 | Revisar en Search Console las búsquedas con impresiones y CTR bajo; ajustar títulos y descripciones de esas páginas | CTR de las 5 soluciones |
-| 6–10 | Los otros 2 artículos; captura de cocina; WebP | Core Web Vitals «buenas» en móvil |
+| 6–10 | Los otros 2 artículos | Core Web Vitals «buenas» en móvil |
 | 8–12 | Si la certificación de Hacienda se completa: actualizar textos y anunciarlo (artículo + página) | Demos desde `/facturacion-electronica-restaurantes` |
 | 12 | Revisión: páginas que traen demos, búsquedas nuevas, decidir los siguientes 4 artículos | Demos por mes y por página |
 

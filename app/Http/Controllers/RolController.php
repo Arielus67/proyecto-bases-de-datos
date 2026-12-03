@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Empleado;
 use App\Models\Permiso;
 use App\Models\Rol;
+use App\Support\Jerarquia;
 use App\Support\Sp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,12 +24,13 @@ class RolController extends Controller
 
     public function create()
     {
-        return view('admin.roles.form', ['item' => null, 'marcados' => [], 'modulos' => $this->modulos()]);
+        return view('admin.roles.form', ['item' => null, 'marcados' => [], 'modulos' => $this->modulos(), 'propios' => request()->user()->permisos()]);
     }
 
     public function store(Request $request)
     {
         $datos = $this->validar($request);
+        $this->exigirPermisosPropios($request, $datos['permisos']);
 
         return $this->intentar(
             fn () => $this->guardar(null, $datos['nombre_rol'], $datos['permisos']),
@@ -37,21 +39,25 @@ class RolController extends Controller
         );
     }
 
-    public function edit($id)
+    public function edit(Request $request, $id)
     {
         $item = Rol::with('permisos')->findOrFail($id);
+        $this->exigirRolManejable($request, $item);
 
         return view('admin.roles.form', [
             'item' => $item,
             'marcados' => $item->permisos->pluck('clave')->all(),
             'modulos' => $this->modulos(),
+            'propios' => $request->user()->permisos(),
         ]);
     }
 
     public function update(Request $request, $id)
     {
         $rol = Rol::findOrFail($id);
+        $this->exigirRolManejable($request, $rol);
         $datos = $this->validar($request, $rol->id_rol);
+        $this->exigirPermisosPropios($request, $datos['permisos']);
 
         $this->exigirQueAlguienAdministreRoles($rol, $datos['permisos']);
 
@@ -62,9 +68,10 @@ class RolController extends Controller
         );
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $rol = Rol::withCount('empleados')->findOrFail($id);
+        $this->exigirRolManejable($request, $rol);
 
         if ($rol->empleados_count > 0) {
             return back()->with('error', 'No se puede eliminar el rol: tiene ' . $rol->empleados_count . ' empleado(s) asignado(s). Cámbialos de rol primero.');
@@ -75,6 +82,24 @@ class RolController extends Controller
             'Rol eliminado correctamente.',
             'admin.roles.index'
         );
+    }
+
+    /** Un rol con permisos que quien edita no tiene no se abre, cambia ni elimina (aunque se cambie el ID). */
+    private function exigirRolManejable(Request $request, Rol $rol): void
+    {
+        abort_unless(Jerarquia::puedeManejarRol($request->user(), $rol), 403, Jerarquia::mensajeRol());
+    }
+
+    /** Nadie reparte permisos que no tiene. */
+    private function exigirPermisosPropios(Request $request, array $permisos): void
+    {
+        if ($faltan = Jerarquia::faltantes($request->user(), $permisos)) {
+            $nombres = Permiso::whereIn('clave', $faltan)->pluck('descripcion')->filter()->all() ?: $faltan;
+
+            throw ValidationException::withMessages([
+                'permisos' => 'No puede dar permisos que usted no tiene: ' . implode(', ', $nombres) . '.',
+            ]);
+        }
     }
 
     private function modulos()

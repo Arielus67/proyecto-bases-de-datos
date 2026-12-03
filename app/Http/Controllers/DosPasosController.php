@@ -173,6 +173,8 @@ class DosPasosController extends Controller
     /** Un administrador la restablece (p. ej. el empleado perdió el teléfono). */
     public function restablecer(Request $request, Empleado $empleado)
     {
+        abort_unless(\App\Support\Jerarquia::puedeManejarEmpleado($request->user(), $empleado), 403, \App\Support\Jerarquia::mensajeEmpleado());
+
         DosPasos::desactivar($empleado, $request->user()->id_empleado);
 
         return back()->with('success', "Verificación en dos pasos restablecida para {$empleado->nombre} {$empleado->apellido}. Deberá configurarla de nuevo al entrar.");

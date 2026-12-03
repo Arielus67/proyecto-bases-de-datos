@@ -51,8 +51,8 @@ return [
             'publicado' => '2026-12-03',
             'actualizado' => '2026-12-03',
             'lectura' => 7,
-            'imagen' => 'img/sistema/salon.jpg',
-            'imagen_alt' => 'Pantalla del salón con el pedido de una mesa listo para enviarse a la cocina',
+            'imagen' => 'img/sistema/cocina.jpg',
+            'imagen_alt' => 'Pantalla de cocina con las comandas en cola, ordenadas por llegada, con notas y minutos de espera',
             'soluciones' => ['comandas'],
         ],
         'como-mejorar-administracion-de-una-soda' => [

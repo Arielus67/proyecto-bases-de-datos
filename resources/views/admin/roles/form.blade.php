@@ -8,7 +8,7 @@
         'Operación' => ['Operación', 'Dashboard'],
         'Ventas y caja' => ['Pedidos', 'Facturas', 'Pagos', 'Métodos de pago', 'Turnos de caja', 'Reportes'],
         'Personal y acceso' => ['Roles', 'Empleados'],
-        'Carta e inventario' => ['Categorías', 'Estaciones', 'Productos', 'Insumos', 'Recetas'],
+        'Carta e inventario' => ['Categorías', 'Estaciones', 'Productos', 'Insumos', 'Proveedores', 'Recetas'],
         'Salón y clientes' => ['Mesas', 'Clientes'],
         'Control del sistema' => ['Auditoría', 'Alertas de stock', 'Respaldos', 'Empresa'],
     ];
@@ -17,7 +17,7 @@
         'Facturas' => 'ti-file-invoice', 'Pagos' => 'ti-cash', 'Métodos de pago' => 'ti-credit-card',
         'Turnos de caja' => 'ti-clock-hour-4', 'Reportes' => 'ti-chart-bar', 'Roles' => 'ti-shield',
         'Empleados' => 'ti-users', 'Categorías' => 'ti-category', 'Estaciones' => 'ti-flame',
-        'Productos' => 'ti-soup', 'Insumos' => 'ti-packages', 'Recetas' => 'ti-notebook', 'Mesas' => 'ti-armchair',
+        'Productos' => 'ti-soup', 'Insumos' => 'ti-packages', 'Proveedores' => 'ti-truck', 'Recetas' => 'ti-notebook', 'Mesas' => 'ti-armchair',
         'Clientes' => 'ti-user-circle', 'Auditoría' => 'ti-history', 'Alertas de stock' => 'ti-alert-triangle',
         'Respaldos' => 'ti-database-export', 'Empresa' => 'ti-building-store',
     ];
@@ -32,6 +32,8 @@
 
     $seleccion = old('permisos', $marcados);
     $total = $modulos->flatten()->count();
+    // Quien edita solo reparte los permisos que tiene: los demás se ven, pero bloqueados
+    $bloqueados = $modulos->flatten()->pluck('clave')->diff($propios)->values()->all();
 @endphp
 
 @section('contenido')
@@ -46,7 +48,12 @@
                     <h2 class="permisos__titulo">Permisos del rol <span class="permisos__obligatorio" aria-hidden="true">*</span></h2>
                     <p class="permisos__ayuda">Elija qué puede ver y hacer quien tenga este rol. Los cambios se aplican la próxima vez que cada persona cargue una pantalla.</p>
                 </div>
-                <p class="permisos__leyenda"><span class="permiso__etiqueta">Sensible</span> elimina, anula, restaura o expone datos</p>
+                <div class="permisos__leyendas">
+                    <p class="permisos__leyenda"><span class="permiso__etiqueta">Sensible</span> elimina, anula, restaura o expone datos</p>
+                    @if ($bloqueados)
+                        <p class="permisos__leyenda"><i class="ti ti-lock permisos__candado" aria-hidden="true"></i> usted no tiene ese permiso, así que no puede darlo</p>
+                    @endif
+                </div>
             </div>
 
             @error('permisos')
@@ -55,7 +62,7 @@
 
             <div class="permisos__barra">
                 <div class="permisos__resumen">
-                    <p><strong data-contador>0</strong> de {{ $total }} permisos</p>
+                    <p><strong data-contador>0</strong> de {{ $total - count($bloqueados) }} permisos @if ($bloqueados)<span class="permisos__bloqueados">· {{ count($bloqueados) }} bloqueados</span>@endif</p>
                     <span class="permisos__progreso" aria-hidden="true"><span data-progreso></span></span>
                 </div>
                 <label class="permisos__buscar">
@@ -66,7 +73,7 @@
                 <label class="permisos__todos">
                     <input type="checkbox" data-marcar-todo>
                     <span class="interruptor" aria-hidden="true"></span>
-                    Todos los permisos
+                    {{ $bloqueados ? 'Todos los que puede dar' : 'Todos los permisos' }}
                 </label>
             </div>
 
@@ -88,6 +95,7 @@
                                     <span class="modulo-permisos__icono" aria-hidden="true"><i class="ti {{ $iconos[$modulo] ?? 'ti-lock' }}"></i></span>
                                     <span class="modulo-permisos__nombre">{{ $modulo }}</span>
                                     <span class="modulo-permisos__conteo" data-conteo></span>
+                                    <i class="ti ti-lock modulo-permisos__candado" aria-hidden="true" title="Usted no tiene ningún permiso de este módulo"></i>
                                     <label class="modulo-permisos__todo" title="Marcar o quitar todo el módulo">
                                         <input type="checkbox" data-marcar-modulo>
                                         <span class="interruptor" aria-hidden="true"></span>
@@ -98,10 +106,11 @@
                                 <div class="modulo-permisos__lista">
                                     @foreach ($modulos[$modulo] as $permiso)
                                         @php($sensible = in_array(\Illuminate\Support\Str::afterLast($permiso->clave, '.'), $sensibles, true))
-                                        <label class="permiso {{ $sensible ? 'permiso--sensible' : '' }}" title="{{ $permiso->clave }}" data-permiso data-texto="{{ mb_strtolower($modulo . ' ' . $permiso->descripcion . ' ' . $permiso->clave) }}">
-                                            <input type="checkbox" class="permiso__entrada" name="permisos[]" value="{{ $permiso->clave }}" @checked(in_array($permiso->clave, $seleccion, true))>
-                                            <span class="permiso__marca" aria-hidden="true"><i class="ti ti-check"></i></span>
-                                            <span class="permiso__texto">{{ $permiso->descripcion }}</span>
+                                        @php($bloqueado = in_array($permiso->clave, $bloqueados, true))
+                                        <label @class(['permiso', 'permiso--sensible' => $sensible, 'permiso--bloqueado' => $bloqueado]) title="{{ $bloqueado ? 'Usted no tiene este permiso' : $permiso->clave }}" data-permiso data-texto="{{ mb_strtolower($modulo . ' ' . $permiso->descripcion . ' ' . $permiso->clave) }}">
+                                            <input type="checkbox" class="permiso__entrada" name="permisos[]" value="{{ $permiso->clave }}" @checked(! $bloqueado && in_array($permiso->clave, $seleccion, true)) @disabled($bloqueado)>
+                                            <span class="permiso__marca" aria-hidden="true"><i class="ti {{ $bloqueado ? 'ti-lock' : 'ti-check' }}"></i></span>
+                                            <span class="permiso__texto">{{ $permiso->descripcion }}@if ($bloqueado)<span class="sr-only"> (bloqueado: usted no tiene este permiso)</span>@endif</span>
                                             @if ($sensible)
                                                 <span class="permiso__etiqueta">Sensible</span>
                                             @endif

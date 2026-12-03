@@ -319,4 +319,83 @@ class PermisosTest extends TestCase
         $this->assertNotSame(403, $respuesta->status());
         $this->assertSame($cajero, request()->input('id_cajero'));
     }
+
+    /** Rol con permiso de editar empleados y roles, pero sin el resto de permisos del administrador. */
+    private function supervisor(): int
+    {
+        return $this->empleadoConRol('Supervisor', ['empleados.ver', 'empleados.crear', 'empleados.editar', 'empleados.eliminar', 'roles.ver', 'roles.crear', 'roles.editar', 'roles.eliminar'], 'supervisor@prueba.test');
+    }
+
+    public function test_cambiar_el_id_en_la_direccion_no_permite_editar_a_alguien_con_mas_permisos(): void
+    {
+        $this->iniciarSesionComo($this->supervisor());
+        $hashAntes = $this->bd()->table('EMPLEADO')->where('id_empleado', $this->idAdmin)->value('contrasena_hash');
+
+        $this->get(route('admin.empleados.edit', $this->idAdmin))->assertForbidden();
+        $this->put(route('admin.empleados.update', $this->idAdmin), [
+            'nombre' => 'Administrador', 'apellido' => 'Prueba', 'correo' => 'admin@prueba.test',
+            'contrasena' => 'OtraClave#2026x', 'id_rol' => $this->bd()->table('EMPLEADO')->where('id_empleado', $this->idAdmin)->value('id_rol'), 'activo' => 1,
+        ])->assertForbidden();
+        $this->delete(route('admin.empleados.destroy', $this->idAdmin))->assertForbidden();
+        $this->delete(route('admin.empleados.cerrar-sesion', $this->idAdmin))->assertForbidden();
+        $this->delete(route('admin.empleados.dos-pasos.restablecer', $this->idAdmin))->assertForbidden();
+
+        $this->assertSame($hashAntes, $this->bd()->table('EMPLEADO')->where('id_empleado', $this->idAdmin)->value('contrasena_hash'));
+        $this->assertSame(1, (int) $this->bd()->table('EMPLEADO')->where('id_empleado', $this->idAdmin)->value('activo'));
+    }
+
+    public function test_nadie_se_asigna_un_rol_con_permisos_que_no_tiene(): void
+    {
+        $yo = $this->supervisor();
+        $this->iniciarSesionComo($yo);
+        $idRolAdmin = $this->bd()->table('ROL')->where('nombre_rol', 'Administrador')->value('id_rol');
+
+        $this->get(route('admin.empleados.edit', $yo))->assertOk()->assertSee('>Supervisor</option>', false)->assertDontSee('>Administrador</option>', false);
+
+        $this->from(route('admin.empleados.edit', $yo))->put(route('admin.empleados.update', $yo), [
+            'nombre' => 'Supervisor', 'apellido' => 'Prueba', 'correo' => 'supervisor@prueba.test', 'id_rol' => $idRolAdmin, 'activo' => 1,
+        ])->assertSessionHasErrors('id_rol');
+
+        $this->assertNotEquals($idRolAdmin, $this->bd()->table('EMPLEADO')->where('id_empleado', $yo)->value('id_rol'));
+    }
+
+    public function test_un_rol_no_reparte_ni_toca_permisos_que_no_tiene(): void
+    {
+        $this->iniciarSesionComo($this->supervisor());
+        $idRolAdmin = $this->bd()->table('ROL')->where('nombre_rol', 'Administrador')->value('id_rol');
+        $idSupervisor = $this->bd()->table('ROL')->where('nombre_rol', 'Supervisor')->value('id_rol');
+        $permisosAdmin = $this->permisosDelRol('Administrador');
+
+        // En el formulario, los permisos ajenos se ven bloqueados
+        $html = $this->get(route('admin.roles.create'))->assertOk()->assertSee('Todos los que puede dar')->getContent();
+        $this->assertMatchesRegularExpression('/value="respaldos\.restaurar"[^>]*disabled/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="empleados\.ver"[^>]*disabled/', $html);
+
+        // El rol del administrador no se abre, cambia ni borra
+        $this->get(route('admin.roles.edit', $idRolAdmin))->assertForbidden();
+        $this->put(route('admin.roles.update', $idRolAdmin), ['nombre_rol' => 'Administrador', 'permisos' => ['roles.editar']])->assertForbidden();
+        $this->delete(route('admin.roles.destroy', $idRolAdmin))->assertForbidden();
+        $this->assertSame($permisosAdmin, $this->permisosDelRol('Administrador'));
+
+        // Ni crear un rol nuevo ni ampliar el propio con permisos ajenos
+        $this->from(route('admin.roles.create'))->post(route('admin.roles.store'), ['nombre_rol' => 'Atajo', 'permisos' => ['respaldos.restaurar']])->assertSessionHasErrors('permisos');
+        $this->assertNull($this->bd()->table('ROL')->where('nombre_rol', 'Atajo')->first());
+
+        $this->from(route('admin.roles.edit', $idSupervisor))->put(route('admin.roles.update', $idSupervisor), [
+            'nombre_rol' => 'Supervisor', 'permisos' => ['empleados.ver', 'roles.editar', 'respaldos.restaurar'],
+        ])->assertSessionHasErrors('permisos');
+        $this->assertNotContains('respaldos.restaurar', $this->permisosDelRol('Supervisor'));
+
+        // Con sus propios permisos sí puede
+        $this->post(route('admin.roles.store'), ['nombre_rol' => 'Ayudante', 'permisos' => ['empleados.ver']])->assertRedirect(route('admin.roles.index'));
+    }
+
+    public function test_el_administrador_sigue_editando_a_cualquiera(): void
+    {
+        $supervisor = $this->supervisor();
+        $this->iniciarSesionComo($this->idAdmin);
+
+        $this->get(route('admin.empleados.edit', $supervisor))->assertOk();
+        $this->get(route('admin.roles.edit', $this->bd()->table('ROL')->where('nombre_rol', 'Supervisor')->value('id_rol')))->assertOk();
+    }
 }

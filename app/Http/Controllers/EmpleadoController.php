@@ -6,6 +6,7 @@ use App\Models\Empleado;
 use App\Models\Estacion;
 use App\Models\Rol;
 use App\Support\Inquilino;
+use App\Support\Jerarquia;
 use App\Support\PlanEmpresa;
 use App\Support\SesionUnica;
 use App\Support\Sp;
@@ -41,6 +42,7 @@ class EmpleadoController extends Controller
     public function cerrarSesion(Request $request, $id)
     {
         $empleado = Empleado::findOrFail($id);
+        $this->exigirManejable($request, $empleado);
 
         if ((int) $empleado->id_empleado === (int) $request->user()->id_empleado) {
             return back()->with('error', 'Para cerrar tu propia sesión usa el botón «Salir».');
@@ -53,9 +55,9 @@ class EmpleadoController extends Controller
         );
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('admin.empleados.form', ['item' => null] + $this->catalogos());
+        return view('admin.empleados.form', ['item' => null] + $this->catalogos($request));
     }
 
     public function store(Request $request)
@@ -91,16 +93,18 @@ class EmpleadoController extends Controller
         }, 'Empleado creado correctamente.', 'admin.empleados.index');
     }
 
-    public function edit($id)
+    public function edit(Request $request, $id)
     {
-        $item = Empleado::with(['mesero', 'cocinero', 'cajero'])->findOrFail($id);
+        $item = Empleado::with(['rol', 'mesero', 'cocinero', 'cajero'])->findOrFail($id);
+        $this->exigirManejable($request, $item);
 
-        return view('admin.empleados.form', ['item' => $item] + $this->catalogos());
+        return view('admin.empleados.form', ['item' => $item] + $this->catalogos($request));
     }
 
     public function update(Request $request, $id)
     {
-        $empleado = Empleado::findOrFail($id);
+        $empleado = Empleado::with('rol')->findOrFail($id);
+        $this->exigirManejable($request, $empleado);
         [$datos, $tipo, $extra] = $this->validar($request, $id);
 
         if ($request->boolean('activo') && ($motivo = PlanEmpresa::motivoSinCupo(Rol::with('permisos')->find($datos['id_rol']), (int) $empleado->id_empleado))) {
@@ -147,8 +151,10 @@ class EmpleadoController extends Controller
         return $resultado;
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
+        $this->exigirManejable($request, Empleado::with('rol')->findOrFail($id));
+
         return $this->intentar(
             function () use ($id) {
                 Sp::ejecutar('sp_empleado_eliminar', ['id_empleado' => (int) $id]);
@@ -169,9 +175,16 @@ class EmpleadoController extends Controller
         }
     }
 
-    private function catalogos(): array
+    /** 403 si la persona tiene permisos que quien edita no tiene (p. ej. cambiar el ID en la dirección). */
+    private function exigirManejable(Request $request, Empleado $empleado): void
     {
-        $roles = Rol::with('permisos')->orderBy('nombre_rol')->get();
+        abort_unless(Jerarquia::puedeManejarEmpleado($request->user(), $empleado), 403, Jerarquia::mensajeEmpleado());
+    }
+
+    private function catalogos(Request $request): array
+    {
+        // Solo los roles que quien edita puede asignar
+        $roles = Rol::with('permisos')->whereIn('id_rol', Jerarquia::rolesAsignables($request->user()))->orderBy('nombre_rol')->get();
 
         return [
             'roles'      => $roles->pluck('nombre_rol', 'id_rol'),
@@ -197,7 +210,11 @@ class EmpleadoController extends Controller
                 }
             }],
             'contrasena' => [$id ? 'nullable' : 'required', 'string', \Illuminate\Validation\Rules\Password::defaults()],
-            'id_rol'     => ['required', 'integer', 'exists:ROL,id_rol'],
+            'id_rol'     => ['required', 'integer', 'exists:ROL,id_rol', function (string $atributo, mixed $valor, \Closure $fallar) use ($request) {
+                if (! in_array((int) $valor, Jerarquia::rolesAsignables($request->user()), true)) {
+                    $fallar('No puede asignar un rol con permisos que usted no tiene.');
+                }
+            }],
         ]);
 
         $tipo = $this->tipoDeRol($datos['id_rol']);

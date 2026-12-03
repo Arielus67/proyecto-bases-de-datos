@@ -387,6 +387,71 @@ input:focus-visible + .interruptor {
     background: var(--aviso-600);
 }
 
+/* Permisos que quien edita no tiene: se ven, pero no se pueden dar */
+.permisos__leyendas {
+    display: grid;
+    justify-items: end;
+    gap: var(--esp-1);
+}
+
+.permisos__candado {
+    font-size: 14px;
+    color: var(--texto-tenue);
+}
+
+.permisos__bloqueados {
+    color: var(--texto-tenue);
+}
+
+.permiso--bloqueado {
+    color: var(--texto-tenue);
+    cursor: not-allowed;
+}
+
+.permiso--bloqueado:hover {
+    background: none;
+}
+
+.permiso--bloqueado .permiso__marca {
+    border-style: dashed;
+    border-color: var(--tinta-200);
+    background: var(--superficie-suave);
+    color: var(--texto-tenue);
+    font-size: 12px;
+}
+
+.permiso--bloqueado .permiso__etiqueta {
+    background: var(--superficie-suave);
+    color: var(--texto-tenue);
+}
+
+.modulo-permisos__candado {
+    display: none;
+    font-size: 16px;
+    color: var(--texto-tenue);
+}
+
+.modulo-permisos--bloqueado {
+    border-style: dashed;
+    background: var(--superficie-suave);
+}
+
+.modulo-permisos--bloqueado .modulo-permisos__nombre {
+    color: var(--texto-suave);
+}
+
+.modulo-permisos--bloqueado .modulo-permisos__icono {
+    background: var(--superficie);
+}
+
+.modulo-permisos--bloqueado .modulo-permisos__candado {
+    display: inline-flex;
+}
+
+.modulo-permisos--bloqueado .modulo-permisos__todo {
+    display: none;
+}
+
 .permiso[hidden],
 .modulo-permisos[hidden],
 .permisos__seccion[hidden] {
@@ -401,6 +466,10 @@ input:focus-visible + .interruptor {
 
     .permisos__todos {
         margin-left: 0;
+    }
+
+    .permisos__leyendas {
+        justify-items: start;
     }
 
     .permisos__buscar {
