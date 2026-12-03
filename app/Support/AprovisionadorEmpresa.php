@@ -164,6 +164,7 @@ final class AprovisionadorEmpresa
     private static function instalar(EmpresaCliente $empresa, string $nombre, string $apellido, string $correo): void
     {
         self::crearBase($empresa->base_datos);
+        UsuarioBdEmpresa::asegurar($empresa);
 
         $base = $empresa->base_datos;
         RespaldoMysql::ejecutarSql(
@@ -256,7 +257,10 @@ final class AprovisionadorEmpresa
             $cuentas[] = "`{$m[1]}`@`{$m[2]}`";
         }
 
-        $objetivo = '/ ON `(' . preg_quote($base, '/') . '|' . preg_quote($base, '/') . '_seguridad)`\./i';
+        // El usuario y los roles propios de la empresa se borran con sus permisos
+        UsuarioBdEmpresa::eliminar($base);
+
+        $objetivo = '/ ON (?:PROCEDURE |FUNCTION )?`(' . preg_quote($base, '/') . '|' . preg_quote($base, '/') . '_seguridad)`\./i';
         $revocar = [];
 
         foreach ($cuentas as $cuenta) {

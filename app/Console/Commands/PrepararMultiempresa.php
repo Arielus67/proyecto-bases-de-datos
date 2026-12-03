@@ -185,6 +185,7 @@ SQL;
             'motivo_estado' => 'motivo_estado VARCHAR(255) NULL',
             'bloqueado_hasta' => 'bloqueado_hasta DATETIME NULL',
             'eliminada_en' => 'eliminada_en DATETIME NULL',
+            'usuario_bd' => 'usuario_bd VARCHAR(32) NULL', // usuario de MySQL propio de la empresa (AUD-04)
         ]);
         RespaldoMysql::ejecutarSql(
             "ALTER TABLE `{$central}`.EMPRESA_CLIENTE DROP CHECK CK_EMPRESA_CLIENTE_Estado;"

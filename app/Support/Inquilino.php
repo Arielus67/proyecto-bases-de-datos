@@ -85,8 +85,13 @@ final class Inquilino
         $principal = self::esPrincipal($empresa);
         $conexion = (string) config('database.default');
 
+        // Cada empresa entra con su propio usuario de MySQL, que solo ve su base (AUD-04)
+        $usuarioBd = $principal ? null : $empresa->usuario_bd;
+
         config([
             "database.connections.{$conexion}.database" => $empresa->base_datos,
+            "database.connections.{$conexion}.username" => $usuarioBd ?: $original['usuario'],
+            "database.connections.{$conexion}.password" => $usuarioBd ? UsuarioBdEmpresa::contrasena($empresa->base_datos) : $original['contrasena'],
             'cache.stores.file.path' => $principal ? $original['cache'] : $original['cache'] . DIRECTORY_SEPARATOR . 'e' . $empresa->id_empresa,
             'cache.stores.file.lock_path' => $principal ? $original['cache_bloqueos'] : ($original['cache_bloqueos'] ?? $original['cache']) . DIRECTORY_SEPARATOR . 'e' . $empresa->id_empresa,
             'restaurante.respaldos.ruta' => self::subcarpeta($original['respaldos'], $principal ? null : $empresa),
@@ -116,6 +121,8 @@ final class Inquilino
 
         config([
             "database.connections.{$conexion}.database" => self::$original['base'],
+            "database.connections.{$conexion}.username" => self::$original['usuario'],
+            "database.connections.{$conexion}.password" => self::$original['contrasena'],
             'cache.stores.file.path' => self::$original['cache'],
             'cache.stores.file.lock_path' => self::$original['cache_bloqueos'],
             'restaurante.respaldos.ruta' => self::$original['respaldos'],
@@ -199,6 +206,8 @@ final class Inquilino
     {
         return self::$original ??= [
             'base' => (string) config('database.connections.' . config('database.default') . '.database'),
+            'usuario' => config('database.connections.' . config('database.default') . '.username'),
+            'contrasena' => config('database.connections.' . config('database.default') . '.password'),
             'cache' => (string) config('cache.stores.file.path'),
             'cache_bloqueos' => config('cache.stores.file.lock_path') ?? config('cache.stores.file.path'),
             'respaldos' => config('restaurante.respaldos.ruta'),

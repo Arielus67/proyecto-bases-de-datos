@@ -10,6 +10,9 @@
 - Reporte de ventas con un rango máximo de 731 días; exportarlo, 10 veces por minuto.
 - Sin ruta pública `storage/{path}` (`serve => false`).
 - Pruebas `AuditoriaSeguridadTest`: fuerza bruta, inyección SQL, XSS guardado, IDs alterados en formularios, rutas GET destructivas.
+- **Un usuario de MySQL por restaurante**: cada empresa entra con `app_eN` y sus roles `rol_*_eN`, que solo ven su base; los roles compartidos pierden los permisos sobre ella. Comando `empresas:usuarios-bd` (lo ejecuta `actualizar.sh`).
+- **Permiso «Aplicar descuentos»** (`caja.descuento`, actualización 009): sin él la caja cobra sin descuento.
+- ONVO: un cobro sin monto o sin moneda ya no se da por pagado.
 
 ## [Sin publicar] — 2026-12-03 · Jerarquía de permisos, insumos en cada empresa y captura de cocina
 

@@ -76,7 +76,7 @@ final class ActualizadorEsquema
                 . sprintf("INSERT INTO VERSION_ESQUEMA (version, nombre, hash) VALUES (%d, '%s', '%s');", $version, addslashes($nombre), $hash)
                 . PHP_EOL;
 
-            RespaldoMysql::ejecutarSql($sql, $base);
+            RespaldoMysql::ejecutarSql(UsuarioBdEmpresa::rolesPara($sql, $base), $base);
 
             $aplicados[] = $nombre;
 
@@ -97,7 +97,7 @@ final class ActualizadorEsquema
 
     private static function prepararTabla(string $base): void
     {
-        RespaldoMysql::ejecutarSql(
+        RespaldoMysql::ejecutarSql(UsuarioBdEmpresa::rolesPara(
             'CREATE TABLE IF NOT EXISTS VERSION_ESQUEMA ('
             . ' version INT PRIMARY KEY,'
             . ' nombre VARCHAR(150) NOT NULL,'
@@ -106,7 +106,7 @@ final class ActualizadorEsquema
             . ') ENGINE = InnoDB;'
             . ' GRANT SELECT ON ' . self::identificador($base) . '.VERSION_ESQUEMA TO rol_administrador;',
             $base
-        );
+        ), $base);
     }
 
     private static function identificador(string $base): string

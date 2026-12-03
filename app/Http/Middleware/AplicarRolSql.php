@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Inquilino;
+use App\Support\UsuarioBdEmpresa;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +37,12 @@ class AplicarRolSql
         $request->user()?->permisos();
         $request->user()?->loadMissing('rol');
         \App\Support\Sp::precargarFirmas();
+        // Una empresa con usuario de MySQL propio usa sus roles propios (rol_mesero_e7...)
+        $empresa = Inquilino::actual();
+        if ($empresa?->usuario_bd) {
+            $rol = UsuarioBdEmpresa::rol(substr($rol, 4), $empresa->base_datos);
+        }
+
         $conexion->statement("SET ROLE {$rol}");
 
         try {

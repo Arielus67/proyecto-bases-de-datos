@@ -153,7 +153,7 @@ final class RespaldoMysql
 
         foreach ($permisos as [$tipo, $rutina, $roles]) {
             if (isset($existentes[strtolower($rutina)])) {
-                $sql .= "GRANT EXECUTE ON {$tipo} `{$base}`.`{$rutina}` TO {$roles};\n";
+                $sql .= UsuarioBdEmpresa::rolesPara("GRANT EXECUTE ON {$tipo} `{$base}`.`{$rutina}` TO {$roles};", $base) . "\n";
                 $cantidad++;
             }
         }
