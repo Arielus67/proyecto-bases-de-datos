@@ -78,7 +78,9 @@ fi
 [ ${#CONTRASENA} -ge 12 ] && [[ "$CONTRASENA" =~ [A-Z] ]] && [[ "$CONTRASENA" =~ [a-z] ]] && [[ "$CONTRASENA" =~ [0-9] ]] \
     || falla "La contraseña debe tener 12+ caracteres con mayúsculas, minúsculas y números."
 
-aleatoria() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "${1:-32}"; }
+# En una subshell sin pipefail: head cierra la tubería al terminar y tr sale por SIGPIPE (141),
+# que con pipefail haría fallar el script aunque la clave se generó bien.
+aleatoria() ( set +o pipefail; tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "${1:-32}" )
 
 if [ "$HTTPS" -eq 1 ]; then
     IP_PUBLICA="$(curl -fsS -4 --max-time 10 https://api.ipify.org || true)"
