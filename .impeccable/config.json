@@ -7,6 +7,18 @@
         "rule": "design-system-font",
         "value": "tabler-icons",
         "createdAt": "2026-12-02T20:57:35.515Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "dm sans",
+        "createdAt": "2026-12-03T22:01:41.609Z",
+        "reason": "Claude, por evidencia: DM Sans es la tipografía de texto del sistema interno (acceso, errores, legal), anterior a esta sesión; DESIGN.md documenta solo la página comercial"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "cormorant garamond",
+        "createdAt": "2026-12-03T22:01:41.741Z",
+        "reason": "Claude, por evidencia: Cormorant Garamond es la tipografía de titulares del acceso y las páginas de error, anterior a esta sesión; DESIGN.md documenta solo la página comercial"
       }
     ]
   }
