@@ -44,7 +44,7 @@
                 <div class="desglose__fila"><dt>Orden</dt><dd class="cifra">{{ $c->numero_orden }}</dd></div>
                 <div class="desglose__fila desglose__fila--total">
                     <dt>Total pagado</dt>
-                    <dd><span class="cifra">{{ $simbolo }}{{ number_format((float) $c->total, 2, '.', ',') }}</span> <small>{{ $c->moneda }} con IVA</small></dd>
+                    <dd><span class="cifra">{{ \App\Support\Formato::monto($c->total, $c->moneda) }}</span> <small>{{ $c->moneda }} con IVA</small></dd>
                 </div>
             </dl>
 

@@ -266,7 +266,7 @@
                             <label for="e-plan">Plan</label>
                             <select id="e-plan" name="plan" required>
                                 @foreach ($planes as $clave => $p)
-                                    <option value="{{ $clave }}" @selected(old('plan', $cliente->plan) === $clave)>{{ $p['nombre'] }} · ${{ $p['mensual'] }} al mes</option>
+                                    <option value="{{ $clave }}" @selected(old('plan', $cliente->plan) === $clave)>{{ $p['nombre'] }} · {{ \App\Support\Formato::monto($p['mensual']) }} al mes</option>
                                 @endforeach
                             </select>
                         </div>
@@ -330,7 +330,7 @@
                         @foreach ($contrataciones as $c)
                             <li>
                                 <strong><span class="cifra">{{ $c->numero_orden }}</span> · {{ ucfirst($c->plan) }} {{ $c->periodo }}</strong>
-                                <span class="eventos__meta"><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span> · <span class="cifra">${{ number_format((float) $c->total, 2) }}</span> · {{ $c->tipo === 'RENOVACION' ? 'renovación' : 'alta' }} · <span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span></span>
+                                <span class="eventos__meta"><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span> · <span class="cifra">{{ \App\Support\Formato::monto($c->total, $c->moneda) }}</span> · {{ $c->tipo === 'RENOVACION' ? 'renovación' : 'alta' }} · <span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span></span>
                             </li>
                         @endforeach
                     </ul>

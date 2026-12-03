@@ -5,9 +5,9 @@
 | Planes de suscripción de Arqenta System (página comercial)
 |--------------------------------------------------------------------------
 |
-| Precios en dólares estadounidenses, sin IVA. El plan anual equivale a pagar
-| 10 meses (≈ 17 % de descuento) y se expresa como precio mensual exacto para
-| que la comparación sea transparente.
+| Precios en colones costarricenses (CRC), sin IVA. El plan anual equivale a
+| pagar 10 meses (≈ 17 % de descuento) y se expresa como precio mensual exacto
+| para que la comparación sea transparente. Se cobran en colones con ONVO Pay.
 |
 | Cada plan incluye cuentas de administrador y un número de usuarios del
 | personal por rol (mesero, cajero, cocina). Usuarios adicionales de
@@ -26,8 +26,8 @@
 
 return [
 
-    'moneda' => 'USD',
-    'simbolo' => '$',
+    'moneda' => 'CRC',
+    'simbolo' => '₡',
     'meses_gratis_anual' => 2,
     // IVA de Costa Rica que se suma a los precios (solo para mostrar el total al cliente)
     'iva_porcentaje' => 13,
@@ -43,10 +43,10 @@ return [
         'esencial' => [
             'nombre' => 'Esencial',
             'descripcion' => 'Para sodas, cafeterías y locales pequeños que quieren dejar la libreta.',
-            'mensual' => 29,
-            'anual' => 288,
+            'mensual' => 12900,
+            'anual' => 129000,
             'usuarios' => ['administrador' => 1, 'mesero' => 1, 'cajero' => 1, 'cocina' => 1],
-            'usuario_extra' => 6,
+            'usuario_extra' => 2900,
             'destacado' => false,
             'incluye' => [
                 'Toma de pedidos por mesa desde celular o tablet',
@@ -62,10 +62,10 @@ return [
         'profesional' => [
             'nombre' => 'Profesional',
             'descripcion' => 'Para restaurantes que necesitan controlar inventario, turnos y costos.',
-            'mensual' => 59,
-            'anual' => 588,
+            'mensual' => 24900,
+            'anual' => 249000,
             'usuarios' => ['administrador' => 1, 'mesero' => 4, 'cajero' => 2, 'cocina' => 2],
-            'usuario_extra' => 5,
+            'usuario_extra' => 2500,
             'destacado' => true,
             'incluye_anterior' => 'Todo lo de Esencial, más:',
             'incluye' => [
@@ -82,10 +82,10 @@ return [
         'premium' => [
             'nombre' => 'Premium',
             'descripcion' => 'Para restaurantes con varios turnos que necesitan auditoría y acompañamiento.',
-            'mensual' => 109,
-            'anual' => 1068,
+            'mensual' => 46900,
+            'anual' => 469000,
             'usuarios' => ['administrador' => 2, 'mesero' => 10, 'cajero' => 3, 'cocina' => 5],
-            'usuario_extra' => 4,
+            'usuario_extra' => 1900,
             'destacado' => false,
             'incluye_anterior' => 'Todo lo de Profesional, más:',
             'incluye' => [
@@ -137,7 +137,7 @@ return [
     'preguntas' => [
         ['¿Puedo cambiar de plan después?', 'Sí. Puede subir de plan en cualquier momento y se cobra solo la diferencia proporcional del período. Al bajar de plan, el cambio aplica en la siguiente renovación.'],
         ['¿Qué pasa si necesito más usuarios?', 'Agregue los que necesite, de cualquier rol, por el precio de usuario adicional de su plan. Por ejemplo, un mesero extra para la temporada alta y lo quita cuando ya no lo ocupe.'],
-        ['¿Los precios incluyen IVA?', 'No. Los precios están en dólares y se les suma el IVA vigente (13 % en Costa Rica). Puede pagar en colones al tipo de cambio del día.'],
+        ['¿Los precios incluyen IVA?', 'No. Los precios están en colones y se les suma el IVA vigente (13 % en Costa Rica). El total con IVA se muestra antes de pagar.'],
         ['¿Hay permanencia mínima?', 'El plan mensual no tiene permanencia: lo cancela cuando quiera. El plan anual se paga por adelantado con el equivalente a 2 meses gratis.'],
         ['¿Emite factura electrónica?', 'El sistema ya genera y firma el tiquete, la factura y la nota de crédito electrónicos (versión 4.4) y los envía a Hacienda al cobrar. Estamos terminando la certificación con el ambiente de pruebas de Hacienda, así que todavía no la activamos en restaurantes: le avisamos cuando esté lista. Para usarla necesitará su usuario de ATV y su llave criptográfica; si no sabe dónde sacarlos, le explicamos.'],
         ['¿Sirve en mi provincia?', 'Sí. Funciona por internet, así que sirve igual en San José, Heredia, Alajuela, Cartago, Guanacaste, Puntarenas o Limón. La activación se coordina por WhatsApp o correo, sin importar dónde esté.'],

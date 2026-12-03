@@ -13,8 +13,9 @@
     var accion = color('--accion', '#077a56');
     var tinta = color('--tinta-suave', '#3f5a58');
     var rejilla = color('--borde', '#dde6e3');
-    var numeroDinero = new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
-    var dinero = { format: function (v) { return '$' + numeroDinero.format(v); } };
+    // Cifras al estilo de Costa Rica (₡12 900), con el símbolo de la moneda de los planes
+    var numeroDinero = new Intl.NumberFormat('es-CR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    var dinero = { format: function (v) { return (datos.simbolo || '₡') + numeroDinero.format(v).replace(/\s/g, ' '); } };
     var entero = new Intl.NumberFormat('es');
 
     Chart.defaults.font.family = '"Schibsted Grotesk", system-ui, sans-serif';

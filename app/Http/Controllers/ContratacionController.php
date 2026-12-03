@@ -565,7 +565,7 @@ class ContratacionController extends Controller
             'planes' => PaginaInicialController::planes(),
             'roles' => config('planes.roles'),
             'simbolo' => config('planes.simbolo'),
-            'moneda' => config('planes.moneda', 'USD'),
+            'moneda' => config('planes.moneda', 'CRC'),
             'iva' => (float) config('planes.iva_porcentaje', 13),
             'provincias' => self::PROVINCIAS,
             'pagoDisponible' => Onvo::disponible(),

@@ -4,14 +4,14 @@
 
 @php
     $i = $indicadores;
-    $dinero = fn ($v) => number_format((float) $v, 2, '.', ',');
+    $dinero = fn ($v) => \App\Support\Formato::monto($v);
     $variacion = $i['altas_mes'] - $i['altas_mes_anterior'];
     $sinIngresos = collect($graficas['ingresos']['valores'])->sum() == 0;
     $sinActividad = collect($graficas['actividad']['valores'])->sum() === 0;
     $tablaGrafica = [
         'restaurantes' => ['Restaurantes registrados al cierre de cada mes', 'Restaurantes'],
         'usuarios' => ['Cuentas del personal al cierre de cada mes', 'Cuentas'],
-        'ingresos' => ['Cobrado por mes (USD, con IVA)', 'USD'],
+        'ingresos' => ['Cobrado por mes (' . \App\Support\Formato::nombreMoneda() . ', con IVA)', config('planes.moneda')],
         'actividad' => ['Eventos de la auditoría por día', 'Eventos'],
         'situacion' => ['Restaurantes por situación', 'Restaurantes'],
     ];
@@ -62,8 +62,8 @@
                     <div class="resumen__principal"><dt>Vigentes</dt><dd class="cifra">{{ $i['vigentes'] }}</dd></div>
                     <div @class(['resumen--atencion' => $i['gracia'] > 0])><dt>En gracia</dt><dd class="cifra">{{ $i['gracia'] }}</dd></div>
                     <div @class(['resumen--error' => $i['vencidas'] > 0])><dt>Vencidas</dt><dd class="cifra">{{ $i['vencidas'] }}</dd></div>
-                    <div><dt>Valor mensual (sin IVA)</dt><dd class="cifra">${{ $dinero($i['mensual']) }}</dd></div>
-                    <div><dt>Cobrado en 30 días</dt><dd class="cifra">${{ $dinero($i['cobrado30']) }}</dd></div>
+                    <div><dt>Valor mensual (sin IVA)</dt><dd class="cifra">{{ $dinero($i['mensual']) }}</dd></div>
+                    <div><dt>Cobrado en 30 días</dt><dd class="cifra">{{ $dinero($i['cobrado30']) }}</dd></div>
                 </dl>
             </dd>
         </dl>
@@ -123,7 +123,7 @@
 @endsection
 
 @push('scripts')
-    <script type="application/json" id="datos-graficas">@json($graficas)</script>
+    <script type="application/json" id="datos-graficas">@json($graficas + ['simbolo' => config('planes.simbolo')])</script>
     <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
     <script src="{{ asset('js/plataforma/panel.js') }}?v={{ @filemtime(public_path('js/plataforma/panel.js')) }}"></script>
 @endpush

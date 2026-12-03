@@ -277,7 +277,7 @@ Paleta de tinta verde azulada sobre blanco y niebla, con un único verde de acci
 - **Borde Fuerte** (`borde-fuerte`): contorno de campos, del paso numérico y del botón con borde; estados deshabilitados y marcas de «no».
 - **Tinta** (`tinta`): el texto oscuro del logo; titulares, cuerpo, botón oscuro, pestaña activa.
 - **Tinta Suave** (`tinta-suave`): bajadas, descripciones, enlaces de navegación.
-- **Tenue** (`tenue`): notas, unidades («USD al mes + IVA»), ayudas y textos legales cortos.
+- **Tenue** (`tenue`): notas, unidades («al mes + IVA»), ayudas y textos legales cortos.
 - **Hondo** (`hondo`): bloque de resultado de la calculadora y banda de cierre; también el velo del fondo del diálogo (55 %).
 - **Texto sobre Hondo** (`texto-sobre-hondo`) y **Tenue sobre Hondo** (`tenue-sobre-hondo`): texto secundario sobre el fondo hondo.
 - **Columna Destacada** (`columna-destacada`): fondo de la columna del plan recomendado en la tabla de comparación.

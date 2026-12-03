@@ -16,7 +16,7 @@
                 <header class="tarjeta__cabecera">
                     <div>
                         <h2 id="plan-{{ $plan['clave'] }}">{{ $plan['nombre'] }}</h2>
-                        <p><span class="cifra">${{ $plan['mensual'] }}</span> al mes · <span class="cifra">${{ $plan['anual'] }}</span> al año · usuario extra <span class="cifra">${{ $plan['usuario_extra'] }}</span></p>
+                        <p><span class="cifra">{{ \App\Support\Formato::monto($plan['mensual']) }}</span> al mes · <span class="cifra">{{ \App\Support\Formato::monto($plan['anual']) }}</span> al año · usuario extra <span class="cifra">{{ \App\Support\Formato::monto($plan['usuario_extra']) }}</span></p>
                     </div>
                     <a class="boton-texto boton-texto--accion" href="{{ route('plataforma.empresas.index', ['plan' => $plan['clave']]) }}"><span class="cifra">{{ $plan['restaurantes']->count() }}</span>&nbsp;{{ $plan['restaurantes']->count() === 1 ? 'restaurante' : 'restaurantes' }}</a>
                 </header>
@@ -84,7 +84,7 @@
                     @foreach ($renovaciones as $c)
                         <li>
                             <strong>{{ $c->empresa?->nombre ?? $c->nombre_restaurante }} · {{ ucfirst($c->plan) }} {{ $c->periodo }}</strong>
-                            <span class="eventos__meta"><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span> · <span class="cifra">${{ number_format((float) $c->total, 2) }}</span> · <span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span></span>
+                            <span class="eventos__meta"><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span> · <span class="cifra">{{ \App\Support\Formato::monto($c->total, $c->moneda) }}</span> · <span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span></span>
                         </li>
                     @endforeach
                 </ul>

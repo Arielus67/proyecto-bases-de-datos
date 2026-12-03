@@ -174,7 +174,7 @@ class SeoTest extends TestCase
         $grafo = $this->datosEstructurados($html);
         $software = $grafo['SoftwareApplication'];
         $this->assertCount(count(config('planes.lista')), $software['offers']);
-        $this->assertSame('USD', $software['offers'][0]['priceCurrency']);
+        $this->assertSame('CRC', $software['offers'][0]['priceCurrency']);
         $this->assertSame((string) config('planes.lista.esencial.mensual'), $software['offers'][0]['price']);
         // Sin FAQPage: Google ya no muestra ese resultado para sitios comerciales
         $this->assertArrayNotHasKey('FAQPage', $grafo);

@@ -38,7 +38,7 @@ class PaginaInicialTest extends TestCase
 
         foreach (config('planes.lista') as $plan) {
             $respuesta->assertSee($plan['nombre']);
-            $respuesta->assertSee('$'.$plan['mensual']);
+            $respuesta->assertSee('₡' . \App\Support\Formato::cifra($plan['mensual']));
         }
         $respuesta->assertSee('Mensual')->assertSee('Anual')
             ->assertSee('Meseros')->assertSee('Cajeros')->assertSee('Cocina')
@@ -117,7 +117,7 @@ class PaginaInicialTest extends TestCase
             ->assertSee('https://wa.me/50688887777?text=', false)
             ->assertSee('¿Qué plan le alcanza?')
             ->assertSee('data-planes=', false)
-            ->assertSee('Precios en dólares (USD)');
+            ->assertSee('Precios en colones');
 
         foreach (['salon', 'caja', 'menu', 'inventario', 'reportes'] as $pantalla) {
             $respuesta->assertSee('img/sistema/' . $pantalla . '.jpg', false);

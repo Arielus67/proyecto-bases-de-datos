@@ -1,5 +1,13 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-03 · Precios en colones
+
+### Cambiado
+- **Los planes se cobran en colones y bajan de precio** (más IVA): Esencial ₡12 900/mes (antes $29), Profesional ₡24 900 (antes $59) y Premium ₡46 900 (antes $109). El anual sigue equivaliendo a 10 meses: ₡129 000, ₡249 000 y ₡469 000. Usuario extra: ₡2 900, ₡2 500 y ₡1 900 al mes.
+- Los montos se muestran al estilo de Costa Rica (₡12 900, ₡14 577,50) en la página, la ventana de pago, «Mi plan», el comprobante por correo y la consola (`Formato::monto`, y el mismo criterio en `inicio.js`, `pago.js` y `panel.js`). Cada cobro ya hecho se muestra en su propia moneda.
+- ONVO recibe `currency: CRC`. En la consola, los totales cobrados y la gráfica de ingresos suman solo los cobros en la moneda vigente, para no mezclar dólares con colones.
+- Condiciones de contratación, preguntas frecuentes y pie: «precios en colones». Sin colones no aplica el aviso de cargos por compras en otra moneda.
+
 ## [Sin publicar] — 2026-12-03 · SEO y páginas comerciales
 
 ### Nuevo

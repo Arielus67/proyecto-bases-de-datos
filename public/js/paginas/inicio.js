@@ -10,10 +10,13 @@ document.addEventListener('DOMContentLoaded', function () {
     iniciarContactoRapido();
 });
 
+// Cifras al estilo de Costa Rica, igual que App\Support\Formato (₡12 900, ₡14 577,50)
 function formatearPrecio(valor) {
     var redondo = Math.round(valor * 100) / 100;
     var decimales = redondo % 1 === 0 ? 0 : 2;
-    return redondo.toLocaleString('en-US', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
+    var partes = redondo.toFixed(decimales).split('.');
+    partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return partes.join(',');
 }
 
 // Mismo criterio que la vista: el plan más económico para el equipo (mensual + usuarios extra);
@@ -40,7 +43,7 @@ function iniciarArmador() {
     }
 
     var planes = JSON.parse(armador.getAttribute('data-planes') || '[]');
-    var simbolo = armador.getAttribute('data-simbolo') || '$';
+    var simbolo = armador.getAttribute('data-simbolo') || '₡';
     var iva = parseFloat(armador.getAttribute('data-iva')) || 0;
     var resultado = armador.querySelector('.armador__resultado');
     var boton = armador.querySelector('[data-desde-armador]');

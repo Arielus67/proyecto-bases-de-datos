@@ -20,6 +20,35 @@ final class Formato
         return '₡' . self::numero($valor, $decimales);
     }
 
+    /**
+     * Cifra de un precio: 12 900 o 14 577,50, sin decimales cuando es entera. Los miles van con un
+     * espacio fino que no se parte (U+202F): en la letra monoespaciada de los precios, el espacio
+     * normal deja un hueco del ancho de un dígito.
+     */
+    public static function cifra(float|int|string|null $valor): string
+    {
+        $valor = round((float) $valor, 2);
+
+        return number_format($valor, fmod($valor, 1.0) == 0.0 ? 0 : 2, ',', "\u{202F}");
+    }
+
+    /** Monto en una moneda (por defecto, la de los planes): ₡12 900 o ₡14 577,50. En dólares: $29. */
+    public static function monto(float|int|string|null $valor, ?string $moneda = null): string
+    {
+        $moneda = strtoupper($moneda ?? (string) config('planes.moneda', 'CRC'));
+        $simbolo = ['CRC' => '₡', 'USD' => '$'][$moneda] ?? $moneda . self::MILES;
+
+        return $simbolo . self::cifra($valor);
+    }
+
+    /** «colones» o «dólares», para los textos. */
+    public static function nombreMoneda(?string $moneda = null): string
+    {
+        $moneda = strtoupper($moneda ?? (string) config('planes.moneda', 'CRC'));
+
+        return ['CRC' => 'colones', 'USD' => 'dólares'][$moneda] ?? $moneda;
+    }
+
     /** 13 → «13», 13.5 → «13,5» (sin ceros sobrantes) */
     public static function porcentaje(float|int|string|null $valor): string
     {

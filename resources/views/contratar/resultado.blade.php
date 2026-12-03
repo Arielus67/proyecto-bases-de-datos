@@ -71,7 +71,7 @@
                 @endif
                 <div class="desglose__fila desglose__fila--total">
                     <dt>{{ $estado === 'PAGADA' ? 'Total pagado' : 'Total' }}</dt>
-                    <dd><span class="cifra">{{ $simbolo }}{{ number_format((float) $contratacion->total, 2, '.', ',') }}</span> <small>{{ $contratacion->moneda }} con IVA</small></dd>
+                    <dd><span class="cifra">{{ \App\Support\Formato::monto($contratacion->total, $contratacion->moneda) }}</span> <small>{{ $contratacion->moneda }} con IVA</small></dd>
                 </div>
             </dl>
 

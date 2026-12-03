@@ -17,7 +17,7 @@ use RuntimeException;
  * - GET /v1/payment-intents/{id}: estado real del cobro. El aviso del formulario, el retorno y los
  *   webhooks solo dicen qué revisar; el resultado se decide con esta consulta.
  *
- * Los montos van en la unidad menor de la moneda (centavos de dólar). Las llaves deciden el modo:
+ * Los montos van en la unidad menor de la moneda (céntimos de colón o centavos de dólar). Las llaves deciden el modo:
  * onvo_test_… cobra con tarjetas de prueba, onvo_live_… cobra de verdad.
  */
 class Onvo

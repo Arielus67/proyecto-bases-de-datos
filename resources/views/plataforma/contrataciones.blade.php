@@ -11,7 +11,7 @@
     <header class="encabezado">
         <div>
             <h1>Contrataciones</h1>
-            <p>Pagos de planes desde la página comercial y renovaciones desde «Mi plan». Montos en USD con IVA.</p>
+            <p>Pagos de planes desde la página comercial y renovaciones desde «Mi plan». Montos con IVA, en la moneda en que se cobró cada uno.</p>
         </div>
     </header>
 
@@ -53,7 +53,7 @@
                             <td>{{ $planes[$c->plan]['nombre'] ?? ucfirst($c->plan) }}<span class="tabla__secundario">{{ $c->periodo }}@if ($c->usuarios_extra) · {{ $c->usuarios_extra }} {{ $c->usuarios_extra === 1 ? 'usuario extra' : 'usuarios extra' }}@endif</span></td>
                             <td @if (($c->tipo ?? '') === 'PREVIA') title="Pagada antes de que existiera la plataforma multiempresa" @endif>{{ $tipos[$c->tipo ?? 'NUEVA'] ?? $c->tipo }}</td>
                             <td><span class="estado estado--{{ strtolower($c->estado) }}">{{ ucfirst(strtolower($c->estado)) }}</span></td>
-                            <td class="numero cifra">${{ number_format((float) $c->total, 2, '.', ',') }}</td>
+                            <td class="numero cifra">{{ \App\Support\Formato::monto($c->total, $c->moneda) }}</td>
                             <td class="numero"><span class="cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('d/m/Y') }}</span><span class="tabla__secundario cifra">{{ ($c->fecha_pago ?? $c->fecha_creacion)?->format('H:i') }}</span></td>
                         </tr>
                     @empty

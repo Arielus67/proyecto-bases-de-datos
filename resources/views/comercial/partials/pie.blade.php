@@ -55,6 +55,6 @@
         </nav>
     </div>
     <div class="contenedor pie__base">
-        <p>© {{ now()->year }} {{ $marcaPie }}. Precios en dólares (USD) más IVA.</p>
+        <p>© {{ now()->year }} {{ $marcaPie }}. Precios en {{ \App\Support\Formato::nombreMoneda() }} más IVA.</p>
     </div>
 </footer>

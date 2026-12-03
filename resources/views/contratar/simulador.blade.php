@@ -13,7 +13,7 @@
                 <div class="desglose__fila"><dt>Plan</dt><dd>{{ $plan['nombre'] ?? $contratacion->plan }} · {{ $contratacion->periodo }}</dd></div>
                 <div class="desglose__fila desglose__fila--total">
                     <dt>Total</dt>
-                    <dd><span class="cifra">{{ $simbolo }}{{ number_format((float) $contratacion->total, 2, '.', ',') }}</span> <small>{{ $contratacion->moneda }}</small></dd>
+                    <dd><span class="cifra">{{ \App\Support\Formato::monto($contratacion->total, $contratacion->moneda) }}</span> <small>{{ $contratacion->moneda }}</small></dd>
                 </div>
             </dl>
 

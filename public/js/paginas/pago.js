@@ -17,13 +17,22 @@ var MENSAJES_PAGO = {
     acepto: 'Para pagar debe aceptar los términos y condiciones.'
 };
 
+function cifraCostaRica(valor) {
+    var redondo = Math.round(valor * 100) / 100;
+    var decimales = redondo % 1 === 0 ? 0 : 2;
+    var partes = redondo.toFixed(decimales).split('.');
+    partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return partes.join(',');
+}
+
+// Cifras al estilo de Costa Rica, igual que App\Support\Formato (₡12 900, ₡14 577,50)
 function dinero(valor) {
-    return (Math.round(valor * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return cifraCostaRica(valor);
 }
 
 function iniciarFormularioPago(formulario) {
     var planes = JSON.parse(formulario.getAttribute('data-planes') || '[]');
-    var simbolo = formulario.getAttribute('data-simbolo') || '$';
+    var simbolo = formulario.getAttribute('data-simbolo') || '₡';
     var iva = parseFloat(formulario.getAttribute('data-iva')) || 0;
     var extra = formulario.querySelector('input[name="usuarios_extra"]');
     var texto = function (nombre) { return formulario.querySelector('[data-pago-texto="' + nombre + '"]'); };
@@ -44,7 +53,7 @@ function iniciarFormularioPago(formulario) {
         if (n > 0) {
             lineas.push('Usuarios extra: ' + n);
         }
-        lineas.push('Total: ' + simbolo + dinero(total) + ' ' + (formulario.getAttribute('data-moneda') || 'USD') + ' (IVA incluido)');
+        lineas.push('Total: ' + simbolo + dinero(total) + ' ' + (formulario.getAttribute('data-moneda') || 'CRC') + ' (IVA incluido)');
         return lineas.join('\n');
     }
 
@@ -96,7 +105,7 @@ function iniciarFormularioPago(formulario) {
             texto('total-boton').textContent = simbolo + dinero(total);
         }
         texto('ayuda-extra').textContent = 'Además de los ' + plan.incluidos + ' incluidos, de cualquier rol. '
-            + simbolo + plan.extra + ' al mes cada uno.';
+            + simbolo + dinero(plan.extra) + ' al mes cada uno.';
         texto('condicion').textContent = anual
             ? 'Un solo pago por 12 meses de servicio.'
             : 'Cubre el primer mes. Sin permanencia: cancela cuando quiera.';

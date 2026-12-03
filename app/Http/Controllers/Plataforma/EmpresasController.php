@@ -74,7 +74,7 @@ class EmpresasController extends Controller
         [, $filas] = $this->filtrar($request);
         BitacoraPlataforma::registrar('exportacion', 'Listado de restaurantes exportado a CSV (' . $filas->count() . ' filas).');
 
-        return Csv::descargar('restaurantes', ['ID', 'Restaurante', 'Base', 'Plan', 'Periodo', 'Situación', 'Registro', 'Vence', 'Usuarios activos', 'Límite', 'Empleados', 'Propietarios', 'Última actividad', 'Mensual USD sin IVA'],
+        return Csv::descargar('restaurantes', ['ID', 'Restaurante', 'Base', 'Plan', 'Periodo', 'Situación', 'Registro', 'Vence', 'Usuarios activos', 'Límite', 'Empleados', 'Propietarios', 'Última actividad', 'Mensual ' . config('planes.moneda') . ' sin IVA'],
             $filas->map(fn (array $f) => [
                 $f['empresa']->id_empresa,
                 $f['empresa']->nombre,
@@ -358,7 +358,7 @@ class EmpresasController extends Controller
 
         return view('plataforma.contrataciones', [
             'contrataciones' => (clone $consulta)->orderByDesc('fecha_creacion')->paginate(25)->withQueryString(),
-            'total' => (float) (clone $consulta)->where('estado', Contratacion::PAGADA)->sum('total'),
+            'total' => (float) (clone $consulta)->where('estado', Contratacion::PAGADA)->where('moneda', config('planes.moneda'))->sum('total'),
             'estado' => $estado,
             'q' => $filtros['q'] ?? '',
             'planes' => config('planes.lista'),

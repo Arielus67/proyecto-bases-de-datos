@@ -87,7 +87,7 @@ class ContratacionTest extends TestCase
 
     private function cobrado(int $centavos, string $last4 = '4242'): array
     {
-        return ['status' => 'succeeded', 'amount' => $centavos, 'currency' => 'USD', 'paymentMethod' => ['card' => ['last4' => $last4, 'brand' => 'visa']]];
+        return ['status' => 'succeeded', 'amount' => $centavos, 'currency' => 'CRC', 'paymentMethod' => ['card' => ['last4' => $last4, 'brand' => 'visa']]];
     }
 
     private function totalEnCentavos(): int
@@ -145,7 +145,7 @@ class ContratacionTest extends TestCase
             'Hola, quiero contratar ' . (config('restaurante.marca.nombre') ?: 'Arqenta System') . '.',
             'Plan: ' . config('planes.lista.profesional.nombre') . ', pago anual (12 meses)',
             'Usuarios extra: 2',
-            'Total: ' . config('planes.simbolo') . number_format(Cotizacion::calcular('profesional', 'anual', 2)->total, 2, '.', ',') . ' ' . config('planes.moneda', 'USD') . ' (IVA incluido)',
+            'Total: ' . \App\Support\Formato::monto(Cotizacion::calcular('profesional', 'anual', 2)->total) . ' CRC (IVA incluido)',
         ]);
 
         $this->get('/contratar?plan=profesional&periodo=anual&extra=2')
@@ -204,7 +204,7 @@ class ContratacionTest extends TestCase
             && str_ends_with($peticion->url(), '/v1/payment-intents')
             && $peticion->hasHeader('Authorization', 'Bearer onvo_test_secret_key_prueba')
             && $peticion['amount'] === $this->totalEnCentavos()
-            && $peticion['currency'] === 'USD'
+            && $peticion['currency'] === 'CRC'
             && str_contains($peticion['description'], $contratacion->numero_orden)
             && $peticion['metadata'] === ['orden' => $contratacion->numero_orden]);
 
@@ -404,7 +404,7 @@ class ContratacionTest extends TestCase
         $this->assertStringContainsString('¡Gracias, María! Soda La Esquina ya tiene su plan Profesional.', $html);
         $this->assertStringContainsString($orden, $html);
         $this->assertStringContainsString('terminada en 1111', $html);
-        $this->assertStringContainsString(Cotizacion::monto((float) Contratacion::sole()->total), $html);
+        $this->assertStringContainsString(e(\App\Support\Formato::monto(Contratacion::sole()->total, 'CRC')), $html);
         $this->assertStringContainsString('2 usuarios extra', $html);
     }
 

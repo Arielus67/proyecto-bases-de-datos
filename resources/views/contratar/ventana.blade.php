@@ -6,7 +6,7 @@
     $correoVentas, $whatsapp, $marca, $seleccion (plan, periodo, extra), $titulo (id del título).
 --}}
 @php
-    $dinero = fn ($v) => number_format((float) $v, 2, '.', ',');
+    $dinero = fn ($v) => \App\Support\Formato::cifra($v);
     $plan = $planes[old('plan', $seleccion['plan'])] ?? reset($planes);
     $periodo = old('periodo', $seleccion['periodo']) === 'anual' ? 'anual' : 'mensual';
     $extra = max(0, min(\App\Support\Cotizacion::MAX_EXTRA, (int) old('usuarios_extra', $seleccion['extra'])));
@@ -52,7 +52,7 @@
                     <label class="opcion-plan">
                         <input type="radio" name="plan" value="{{ $p['clave'] }}" @checked($p['clave'] === $plan['clave'])>
                         <span class="opcion-plan__nombre">{{ $p['nombre'] }}</span>
-                        <span class="opcion-plan__precio"><span class="cifra">{{ $simbolo }}{{ $p['mensual'] }}</span>/mes</span>
+                        <span class="opcion-plan__precio"><span class="cifra">{{ $simbolo }}{{ $dinero($p['mensual']) }}</span>/mes</span>
                         <span class="opcion-plan__usuarios">{{ $p['total_usuarios'] }} usuarios</span>
                     </label>
                 @endforeach
@@ -77,7 +77,7 @@
                     <button type="button" class="paso-numero__boton" data-paso="1" aria-controls="{{ $titulo }}-extra" aria-label="Agregar un usuario extra">@include('inicio.icono', ['n' => 'mas'])</button>
                 </div>
                 <p class="pago__ayuda" id="{{ $titulo }}-extra-ayuda" data-pago-texto="ayuda-extra">
-                    Además de los {{ $plan['total_usuarios'] }} incluidos, de cualquier rol. {{ $simbolo }}{{ $plan['usuario_extra'] }} al mes cada uno.
+                    Además de los {{ $plan['total_usuarios'] }} incluidos, de cualquier rol. {{ $simbolo }}{{ $dinero($plan['usuario_extra']) }} al mes cada uno.
                 </p>
             </div>
         </div>

@@ -6,7 +6,7 @@
     $anual = $c->periodo === 'anual';
     $extraUnitario = (float) ($plan['usuario_extra'] ?? 0) * ($anual ? 12 : 1);
     $precioExtras = $c->usuarios_extra * $extraUnitario;
-    $dinero = fn ($v) => $simbolo . number_format((float) $v, 2, '.', ',');
+    $dinero = fn ($v) => \App\Support\Formato::monto($v, $c->moneda);
     $prueba = str_starts_with($llavePublica, 'onvo_test_');
 @endphp
 

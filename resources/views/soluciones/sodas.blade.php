@@ -1,9 +1,9 @@
 @php
     $esencial = config('planes.lista.esencial');
-    $simboloPlanes = config('planes.simbolo');
+    $precioEsencial = \App\Support\Formato::monto($esencial['mensual']);
     $mensajeWhatsapp = 'Hola, tengo una soda y quiero saber si ' . \App\Support\Comercial::marca() . ' me sirve.';
     $preguntas = [
-        ['¿Qué plan le sirve a una soda?', "El plan Esencial ({$simboloPlanes}{$esencial['mensual']} al mes más IVA) trae una cuenta de administrador, un mesero, un cajero y una de cocina, con pedidos, caja, pantalla de cocina, menú con fotos y el reporte de ventas del día. Si quiere controlar inventario con recetas, el plan Profesional lo incluye."],
+        ['¿Qué plan le sirve a una soda?', "El plan Esencial ({$precioEsencial} al mes más IVA) trae una cuenta de administrador, un mesero, un cajero y una de cocina, con pedidos, caja, pantalla de cocina, menú con fotos y el reporte de ventas del día. Si quiere controlar inventario con recetas, el plan Profesional lo incluye."],
         ['Somos dos personas: ¿alguien tiene que ser solo mesero?', 'No. La cuenta de administrador puede tomar pedidos y cobrar, además de ver los reportes. Así el dueño puede atender y cobrar con la misma cuenta.'],
         ['¿Cómo cambio el casado o el plato del día?', 'Desde el menú: cambie el precio o active y desactive platos. Los meseros ven el cambio de inmediato en su pantalla.'],
         ['¿Puedo cobrar con SINPE Móvil?', 'Sí. Al cobrar elija SINPE Móvil y anote la referencia, para encontrar el pago después. También puede combinarlo con efectivo en la misma cuenta.'],

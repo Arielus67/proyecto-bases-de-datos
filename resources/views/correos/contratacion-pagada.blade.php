@@ -1,8 +1,7 @@
 {{-- Correo al cliente cuando ONVO confirma el pago de su plan. Estilos en línea: los clientes de correo no cargan hojas de estilo. --}}
 @php
     $c = $contratacion;
-    $simbolo = config('planes.simbolo', '$');
-    $dinero = fn ($valor) => $simbolo . number_format((float) $valor, 2, '.', ',');
+    $dinero = fn ($valor) => \App\Support\Formato::monto($valor, $c->moneda);
     $anual = $c->periodo === 'anual';
     $vence = ($c->fecha_pago ?? now())->copy()->addMonths($anual ? 12 : 1);
 @endphp

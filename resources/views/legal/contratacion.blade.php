@@ -29,13 +29,15 @@
 
     <h2>2. Precio y pago</h2>
     <ul>
-        <li>Los precios están en {{ $moneda === 'USD' ? 'dólares estadounidenses' : $moneda }}. Al precio del plan se le suma el IVA ({{ rtrim(rtrim(number_format($iva, 2, '.', ''), '0'), '.') }} %); el total con IVA se muestra antes de pagar y es el único monto que se cobra.</li>
+        <li>Los precios están en {{ $moneda === 'CRC' ? 'colones costarricenses' : ($moneda === 'USD' ? 'dólares estadounidenses' : $moneda) }}. Al precio del plan se le suma el IVA ({{ rtrim(rtrim(number_format($iva, 2, '.', ''), '0'), '.') }} %); el total con IVA se muestra antes de pagar y es el único monto que se cobra.</li>
         @if ($pagoEnLinea)
             <li>El pago se hace con tarjeta de débito o crédito por medio de ONVO Pay, una pasarela de pagos autorizada. Los datos de la tarjeta se escriben en el formulario de ONVO: {{ $marca }} no los recibe ni los guarda; solo conserva los últimos cuatro dígitos y el número de la transacción.</li>
         @else
             <li>El cliente envía el plan elegido a {{ $marca }} por WhatsApp o correo, y {{ $marca }} le indica los medios de pago disponibles. El monto a pagar es el total con IVA que se mostró al elegir el plan.</li>
         @endif
-        <li>El banco emisor puede aplicar cargos por compras en otra moneda o en el exterior; esos cargos no dependen de {{ $marca }}.</li>
+        @if ($moneda !== 'CRC')
+            <li>El banco emisor puede aplicar cargos por compras en otra moneda o en el exterior; esos cargos no dependen de {{ $marca }}.</li>
+        @endif
     </ul>
 
     <h2>3. Periodo y renovación</h2>

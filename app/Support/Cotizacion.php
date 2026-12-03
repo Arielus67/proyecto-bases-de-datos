@@ -53,7 +53,7 @@ final class Cotizacion
 
         return new self(
             $clave, $plan + ['clave' => $clave], $periodo, $usuariosExtra, $precioPlan, $precioExtras,
-            $subtotal, $iva, round($subtotal + $iva, 2), $porcentaje, (string) config('planes.moneda', 'USD'),
+            $subtotal, $iva, round($subtotal + $iva, 2), $porcentaje, (string) config('planes.moneda', 'CRC'),
         );
     }
 

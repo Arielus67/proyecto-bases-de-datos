@@ -1,6 +1,7 @@
 @php
-    $precio = fn ($valor) => fmod((float) $valor, 1.0) == 0.0 ? number_format($valor, 0, '.', ',') : number_format($valor, 2, '.', ',');
-    $conIva = fn ($valor) => number_format(round($valor * (1 + $iva / 100), 2), 2, '.', ',');
+    // Cifras al estilo de Costa Rica (₡12 900, ₡14 577,50): sin decimales si el monto es entero
+    $precio = fn ($valor) => \App\Support\Formato::cifra($valor);
+    $conIva = fn ($valor) => $precio(round($valor * (1 + $iva / 100), 2));
     $wa = fn (string $texto) => $whatsapp ? 'https://wa.me/' . $whatsapp . '?text=' . rawurlencode($texto) : null;
     $waVisible = $whatsapp ? '+' . substr($whatsapp, 0, 3) . ' ' . substr($whatsapp, 3, 4) . ' ' . substr($whatsapp, 7) : null;
     $minimo = min(array_column($planes, 'anual_por_mes'));
@@ -63,7 +64,7 @@
                 '@type' => 'Offer',
                 'name' => 'Plan ' . $p['nombre'],
                 'price' => (string) $p['mensual'],
-                'priceCurrency' => 'USD',
+                'priceCurrency' => config('planes.moneda'),
                 'eligibleRegion' => ['@type' => 'Country', 'name' => 'Costa Rica'],
                 'url' => \App\Support\Seo::url() . '#plan-' . $p['clave'],
             ])->values()->all(),
@@ -293,7 +294,7 @@
                         <p class="resultado__plan">Su equipo cabe en <span data-resultado="plan">{{ $inicial['plan']['nombre'] }}</span></p>
                         <p class="resultado__precio">
                             <span class="cifra" data-resultado="precio">{{ $simbolo }}{{ $precio($inicial['costo']) }}</span>
-                            <span class="resultado__unidad">USD al mes + IVA</span>
+                            <span class="resultado__unidad">al mes + IVA</span>
                         </p>
                         <p class="resultado__detalle" data-resultado="detalle">
                             @if ($inicial['faltan'] > 0)
@@ -330,7 +331,7 @@
                         <label><input type="radio" name="periodo-planes" value="mensual" checked><span>Mensual</span></label>
                         <label><input type="radio" name="periodo-planes" value="anual"><span>Anual <small>{{ $mesesGratis }} meses gratis</small></span></label>
                     </fieldset>
-                    <p class="planes__moneda">Precios en dólares (USD) más IVA del {{ $precio($iva) }}&nbsp;%.</p>
+                    <p class="planes__moneda">Precios en {{ \App\Support\Formato::nombreMoneda() }} más IVA del {{ $precio($iva) }}&nbsp;%.</p>
                 </header>
                 <p class="solo-lectores" id="anuncio-periodo" aria-live="polite"></p>
 
@@ -350,7 +351,7 @@
                                     <div class="plan__periodo plan__periodo--{{ $periodo }}">
                                         <p class="plan__precio">
                                             <span class="plan__monto cifra">{{ $simbolo }}{{ $precio($periodo === 'anual' ? $plan['anual_por_mes'] : $plan['mensual']) }}</span>
-                                            <span class="plan__unidad">USD/mes + IVA</span>
+                                            <span class="plan__unidad">/mes + IVA</span>
                                         </p>
                                         <p class="plan__nota">
                                             @if ($periodo === 'anual')
@@ -520,7 +521,7 @@
 @section('despues')
     {{-- Barra fija en celulares: el plan recomendado siempre a mano --}}
     <div class="barra-movil" data-barra-movil hidden>
-        <p><strong>{{ $destacado['nombre'] }}</strong> <span class="cifra">{{ $simbolo }}{{ $precio($destacado['mensual']) }}</span> USD/mes + IVA</p>
+        <p><strong>{{ $destacado['nombre'] }}</strong> <span class="cifra">{{ $simbolo }}{{ $precio($destacado['mensual']) }}</span>/mes + IVA</p>
         <a class="boton boton--accion boton--compacto" href="{{ $contratar($destacado['clave']) }}" data-abrir-pago data-plan="{{ $destacado['clave'] }}" data-periodo="mensual">Contratar</a>
     </div>
 

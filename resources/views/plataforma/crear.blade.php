@@ -36,7 +36,7 @@
                         <label class="opcion-plan">
                             <input type="radio" name="plan" value="{{ $clave }}" @checked($plan === $clave) required>
                             <strong>{{ $p['nombre'] }}</strong>
-                            <span><span class="cifra">${{ $p['mensual'] }}</span> al mes · {{ array_sum($p['usuarios']) }} usuarios</span>
+                            <span><span class="cifra">{{ \App\Support\Formato::monto($p['mensual']) }}</span> al mes · {{ array_sum($p['usuarios']) }} usuarios</span>
                         </label>
                     @endforeach
                 </div>

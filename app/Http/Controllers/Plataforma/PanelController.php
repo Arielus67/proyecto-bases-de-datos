@@ -49,7 +49,7 @@ class PanelController extends Controller
             'altas_mes' => $altasMes,
             'altas_mes_anterior' => $altasMesAnterior,
             'mensual' => $vivas->filter(fn ($r) => in_array($r['situacion'], ['vigente', 'gracia'], true))->sum('mensual'),
-            'cobrado30' => (float) Contratacion::where('estado', Contratacion::PAGADA)->where('fecha_pago', '>=', $hace30)->sum('total'),
+            'cobrado30' => (float) Contratacion::where('estado', Contratacion::PAGADA)->where('moneda', config('planes.moneda'))->where('fecha_pago', '>=', $hace30)->sum('total'),
         ];
 
         return view('plataforma.inicio', [
@@ -127,7 +127,7 @@ class PanelController extends Controller
         $fechasEmpresas = $todas->map(fn ($r) => $r['empresa']->fecha_creacion);
         $fechasUsuarios = $usuarios->pluck('fecha_ingreso');
 
-        $cobros = Contratacion::where('estado', Contratacion::PAGADA)->whereNotNull('fecha_pago')->where('fecha_pago', '>=', $inicio)
+        $cobros = Contratacion::where('estado', Contratacion::PAGADA)->where('moneda', config('planes.moneda'))->whereNotNull('fecha_pago')->where('fecha_pago', '>=', $inicio)
             ->get(['fecha_pago', 'total'])->groupBy(fn ($c) => $c->fecha_pago->format('Y-m'));
 
         $dias = collect(range(29, 0))->map(fn ($n) => now()->startOfDay()->subDays($n));

@@ -3,7 +3,7 @@
 @section('titulo', 'Restaurantes')
 
 @php
-    $dinero = fn ($v) => number_format((float) $v, 2, '.', ',');
+    $dinero = fn ($v) => \App\Support\Formato::monto($v);
     $enlaceFiltro = fn (array $cambio) => route('plataforma.empresas.index', array_filter(array_merge($filtros, $cambio), 'filled'));
     $ordenes = ['vence' => 'Vencimiento más próximo', 'nombre' => 'Nombre', 'registro' => 'Registro más reciente', 'actividad' => 'Actividad más reciente', 'usuarios' => 'Más usuarios', 'mensual' => 'Mayor valor mensual'];
     $hayFiltros = filled($filtros['q'] ?? null) || filled($filtros['plan'] ?? null) || filled($filtros['estado'] ?? null);
@@ -109,7 +109,7 @@
                                 @endif
                             </td>
                             <td data-etiqueta="Última actividad" class="numero"><span class="cifra">{{ $fila['ultima_actividad']?->format('d/m/Y H:i') ?? '—' }}</span></td>
-                            <td data-etiqueta="Mensual" class="numero cifra">{{ $fila['mensual'] > 0 ? '$' . $dinero($fila['mensual']) : '—' }}</td>
+                            <td data-etiqueta="Mensual" class="numero cifra">{{ $fila['mensual'] > 0 ? $dinero($fila['mensual']) : '—' }}</td>
                             <td class="tabla__celda-acciones"><div class="tabla__acciones"><a class="boton-texto boton-texto--accion" href="{{ route('plataforma.empresas.show', $e) }}">Administrar <i class="ti ti-chevron-right" aria-hidden="true"></i></a></div></td>
                         </tr>
                     @empty

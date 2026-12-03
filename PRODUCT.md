@@ -21,7 +21,7 @@ Que el restaurante deje la libreta: el mesero toma el pedido en la mesa, la coci
 
 ## Positioning
 
-Tres planes (Esencial, Profesional, Premium) con pago mensual o anual (equivale a 2 meses gratis). Lo distintivo: cada plan incluye **cuentas del personal por rol** (administrador, mesero, cajero, cocina) y se agregan usuarios extra de cualquier rol. Precios en USD más IVA, definidos en `config/planes.php` (fuente de verdad; no se cambian desde el diseño).
+Tres planes (Esencial, Profesional, Premium) con pago mensual o anual (equivale a 2 meses gratis). Lo distintivo: cada plan incluye **cuentas del personal por rol** (administrador, mesero, cajero, cocina) y se agregan usuarios extra de cualquier rol. Precios en colones (CRC) más IVA, definidos en `config/planes.php` (fuente de verdad; no se cambian desde el diseño).
 
 ## Operating Context
 
