@@ -57,6 +57,8 @@ if [ "$WWW" -eq 1 ]; then
 fi
 [ -f "$DIR/.env" ] || falla "No existe $DIR/.env: instale primero con instalar-servidor.sh."
 [ -f "$SITIO" ] || falla "No existe $SITIO: instale primero con instalar-servidor.sh."
+# Un dominio mal escrito dejaría canónicas y sitemap apuntando a un sitio que no existe
+getent ahosts "$DOMINIO" >/dev/null || falla "$DOMINIO no existe en el DNS. ¿Está bien escrito? No se cambió nada."
 cd "$DIR"
 
 # ----------------------------------------------------------------------------- .env
@@ -133,7 +135,10 @@ if [ "$WWW" -eq 1 ]; then
     paso "Redirección de www.$DOMINIO a $DOMINIO"
     IP_PUBLICA="$(curl -fsS -4 --max-time 10 https://api.ipify.org || true)"
     IP_WWW="$(getent ahostsv4 "www.$DOMINIO" | awk 'NR==1{print $1}' || true)"
-    if [ -z "$IP_WWW" ]; then
+    YA="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "https://www.$DOMINIO/" 2>/dev/null || true)"
+    if [[ "$YA" == "301 https://$DOMINIO/"* ]] && [ ! -f /etc/nginx/sites-enabled/restaurante-www ]; then
+        echo "  www.$DOMINIO ya redirige a https://$DOMINIO (configurado fuera de este script); no se toca."
+    elif [ -z "$IP_WWW" ]; then
         aviso "www.$DOMINIO no tiene registro DNS. Cree un registro A (o CNAME a $DOMINIO) y vuelva a ejecutar este script."
     elif [ -n "$IP_PUBLICA" ] && [ "$IP_WWW" != "$IP_PUBLICA" ]; then
         aviso "www.$DOMINIO apunta a $IP_WWW, pero este servidor es $IP_PUBLICA. Corrija el DNS y vuelva a ejecutar este script."
