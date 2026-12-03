@@ -45,6 +45,7 @@ class AccesoController extends Controller
         if (! Auth::guard('plataforma')->validate($credenciales)) {
             RateLimiter::hit($llave, 300);
             BitacoraPlataforma::registrar('acceso_fallido', "Contraseña incorrecta o cuenta inactiva para {$correo}.", null, 'operador', $correo);
+            \App\Support\RegistroSeguridad::evento('consola_login_fallido', ['correo' => $correo]);
 
             throw ValidationException::withMessages(['correo' => 'El correo o la contraseña no son correctos.']);
         }
@@ -178,6 +179,7 @@ class AccesoController extends Controller
     {
         if (RateLimiter::tooManyAttempts($llave, 5)) {
             $minutos = max(1, (int) ceil(RateLimiter::availableIn($llave) / 60));
+            \App\Support\RegistroSeguridad::evento('consola_bloqueada_por_intentos', ['llave' => $llave]);
 
             throw ValidationException::withMessages([
                 'correo' => "Demasiados intentos. Intente de nuevo en {$minutos} " . ($minutos === 1 ? 'minuto.' : 'minutos.'),

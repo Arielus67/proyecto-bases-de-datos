@@ -51,6 +51,7 @@ class DosPasosController extends Controller
 
         if (RateLimiter::tooManyAttempts($llave, self::INTENTOS)) {
             // Demasiados intentos: se descarta el desafío y hay que empezar de nuevo
+            \App\Support\RegistroSeguridad::evento('dos_pasos_bloqueado_por_intentos', ['id_empleado' => $empleado->id_empleado]);
             $request->session()->forget(self::PENDIENTE);
 
             return redirect()->route('login')->withErrors([
@@ -62,6 +63,7 @@ class DosPasosController extends Controller
 
         if ($tipo === null) {
             RateLimiter::hit($llave, 300);
+            \App\Support\RegistroSeguridad::evento('dos_pasos_codigo_incorrecto', ['id_empleado' => $empleado->id_empleado]);
 
             throw ValidationException::withMessages(['codigo' => 'El código no es correcto o ya se usó. Escribe el que muestra ahora tu aplicación.']);
         }

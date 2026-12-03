@@ -43,4 +43,19 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         // Nunca se registran contraseñas en los informes de error
         $exceptions->dontFlash(['contrasena', 'contrasena_confirmation', 'password', 'password_confirmation']);
+
+        // Actividad sospechosa a storage/logs/seguridad-*.log (la respuesta no cambia)
+        // (cuando llegan aquí ya se convirtieron en HttpException: 419 sin token CSRF, 403 sin permiso)
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            $tipo = match (true) {
+                $e instanceof \Illuminate\Routing\Exceptions\InvalidSignatureException => 'enlace_firmado_invalido',
+                $e->getStatusCode() === 419 => 'csrf_invalido',
+                $e->getStatusCode() === 403 => 'acceso_denegado',
+                default => null,
+            };
+
+            if ($tipo) {
+                \App\Support\RegistroSeguridad::evento($tipo);
+            }
+        });
     })->create();

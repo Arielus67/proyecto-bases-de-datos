@@ -38,6 +38,8 @@ class AuthController extends Controller
         $llave = Str::lower($datos['correo']) . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($llave, 5)) {
+            \App\Support\RegistroSeguridad::evento('login_bloqueado_por_intentos', ['correo' => $datos['correo']]);
+
             throw ValidationException::withMessages([
                 'correo' => 'Demasiados intentos. Intenta de nuevo en ' . RateLimiter::availableIn($llave) . ' segundos.',
             ]);
@@ -55,6 +57,7 @@ class AuthController extends Controller
 
             if (! $empresa || $empresa->motivoSinAcceso() !== null) {
                 RateLimiter::hit($llave, 60);
+                \App\Support\RegistroSeguridad::evento('login_fallido', ['correo' => $datos['correo'], 'motivo' => 'correo sin empresa']);
 
                 throw ValidationException::withMessages([
                     'correo' => 'El correo o la contraseña no son correctos, o el usuario está inactivo.',
@@ -81,6 +84,7 @@ class AuthController extends Controller
 
         if (! $valido) {
             RateLimiter::hit($llave, 60);
+            \App\Support\RegistroSeguridad::evento('login_fallido', ['correo' => $datos['correo']]);
 
             throw ValidationException::withMessages([
                 'correo' => 'El correo o la contraseña no son correctos, o el usuario está inactivo.',

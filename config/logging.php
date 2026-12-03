@@ -80,6 +80,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Actividad sospechosa (App\Support\RegistroSeguridad)
+        'seguridad' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/seguridad.log'),
+            'level' => 'info',
+            'days' => env('LOG_SEGURIDAD_DIAS', 90),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
