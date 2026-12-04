@@ -86,7 +86,10 @@ class DemostracionController extends Controller
         try {
             throw_unless($destino, new \RuntimeException('No hay correo de ventas configurado (SISTEMA_MARCA_CORREO).'));
 
-            Mail::raw(implode("\n", $lineas), function ($mensaje) use ($destino, $datos) {
+            Mail::send([
+                'html' => 'correos.solicitud-demostracion',
+                'raw' => implode("\n", $lineas),
+            ], ['datos' => $datos, 'marca' => Comercial::marca(), 'fecha' => now()], function ($mensaje) use ($destino, $datos) {
                 $mensaje->to($destino)->subject("Demostración: {$datos['restaurante']} ({$datos['provincia']})");
                 if (! empty($datos['correo'])) {
                     $mensaje->replyTo($datos['correo'], $datos['nombre']);

@@ -489,7 +489,7 @@ class ContratacionController extends Controller
         }
 
         try {
-            Mail::raw(implode("\n", [
+            Mail::send(['html' => 'correos.aviso-contratacion', 'raw' => implode("\n", [
                 'Nueva contratación pagada con tarjeta.',
                 '',
                 "Orden: {$contratacion->numero_orden}",
@@ -498,7 +498,7 @@ class ContratacionController extends Controller
                 "Restaurante: {$contratacion->nombre_restaurante}",
                 "Contacto: {$contratacion->nombre_contacto} {$contratacion->apellido_contacto}, {$contratacion->correo}, {$contratacion->telefono}",
                 "Autorización: {$contratacion->autorizacion}",
-            ]), fn ($mensaje) => $mensaje->to($correo)->subject("Contratación pagada: {$contratacion->nombre_restaurante}"));
+            ])], ['contratacion' => $contratacion, 'marca' => self::datosVentana()['marca']], fn ($mensaje) => $mensaje->to($correo)->subject("Contratación pagada: {$contratacion->nombre_restaurante}"));
         } catch (Throwable $e) {
             Log::warning('No se pudo avisar a ventas de la contratación pagada', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
         }
