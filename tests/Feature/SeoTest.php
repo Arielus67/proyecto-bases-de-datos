@@ -281,6 +281,15 @@ class SeoTest extends TestCase
         $this->assertStringNotContainsString('googletagmanager', $login->headers->get('Content-Security-Policy'));
     }
 
+    public function test_acepta_un_contenedor_de_tag_manager(): void
+    {
+        config(['seo.ga4' => 'GTM-5ST2K2SH']);
+
+        $respuesta = $this->get('/')->assertOk()
+            ->assertSee('<meta name="analitica-ga4" content="GTM-5ST2K2SH">', false);
+        $this->assertStringContainsString('https://www.googletagmanager.com', $respuesta->headers->get('Content-Security-Policy'));
+    }
+
     public function test_un_id_de_analytics_mal_escrito_se_ignora(): void
     {
         config(['seo.ga4' => 'UA-1234-1']);

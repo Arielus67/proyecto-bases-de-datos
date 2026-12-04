@@ -46,7 +46,8 @@ final class Seo
     {
         $id = strtoupper(trim((string) config('seo.ga4')));
 
-        return preg_match('/^G-[A-Z0-9]{4,20}$/', $id) ? $id : null;
+        // Google Analytics 4 (G-…) o un contenedor de Google Tag Manager (GTM-…)
+        return preg_match('/^(G|GTM)-[A-Z0-9]{4,20}$/', $id) ? $id : null;
     }
 
     /** ¿Esta instalación muestra la página comercial (y se deja indexar)? */

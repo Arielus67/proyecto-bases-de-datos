@@ -17,7 +17,7 @@
 # Opciones:
 #   --dominio D        Dominio canónico, sin www (obligatorio)
 #   --correo C         Correo para Let's Encrypt (obligatorio si se configura www)
-#   --ga4 ID           ID de Google Analytics 4 (G-…). Sin él no hay analítica ni aviso de cookies
+#   --ga4 ID           ID de Google Analytics 4 (G-…) o de Google Tag Manager (GTM-…). Sin él no hay analítica ni aviso de cookies
 #   --verificacion V   Código de la etiqueta HTML de Search Console (solo el valor de content="…")
 #   --sin-www          No tocar www (ni certificado ni redirección)
 # =============================================================================
@@ -50,7 +50,7 @@ done
 [ -n "$DOMINIO" ] || falla "Falta --dominio (use --help)."
 DOMINIO="${DOMINIO#www.}"
 [[ "$DOMINIO" =~ ^[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || falla "El dominio no es válido: $DOMINIO"
-[ -z "$GA4" ] || [[ "$GA4" =~ ^G-[A-Z0-9]{4,20}$ ]] || falla "El ID de Google Analytics debe tener la forma G-XXXXXXXXXX."
+[ -z "$GA4" ] || [[ "$GA4" =~ ^(G|GTM)-[A-Z0-9]{4,20}$ ]] || falla "El ID debe ser de Google Analytics (G-XXXXXXXXXX) o de Tag Manager (GTM-XXXXXXX)."
 [ -z "$VERIFICACION" ] || [[ "$VERIFICACION" =~ ^[A-Za-z0-9_-]{10,100}$ ]] || falla "El código de verificación no es válido: copie solo el valor de content=\"…\"."
 if [ "$WWW" -eq 1 ]; then
     [[ "$CORREO" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || falla "Falta --correo (o es inválido) para el certificado de www. Use --sin-www para omitir www."

@@ -1,9 +1,12 @@
 /* =========================================================================
-   Analítica de la página comercial (Google Analytics 4) con consentimiento.
+   Analítica de la página comercial (Google Analytics 4 o Google Tag Manager) con consentimiento.
 
-   - Solo actúa si la página trae <meta name="analitica-ga4" content="G-...">, que el servidor
-     pone cuando GOOGLE_ANALYTICS_ID está configurado.
-   - gtag.js NO se carga hasta que la persona acepta en el aviso de cookies. La decisión se
+   - Solo actúa si la página trae <meta name="analitica-ga4" content="G-... o GTM-...">, que el
+     servidor pone cuando GOOGLE_ANALYTICS_ID está configurado.
+   - Con G-… carga gtag.js; con GTM-… carga el contenedor gtm.js (las etiquetas se configuran en
+     tagmanager.google.com). Este archivo reemplaza el fragmento en línea que da Google: la CSP
+     del sitio no permite scripts en línea.
+   - Nada de Google se carga hasta que la persona acepta en el aviso de cookies. La decisión se
      guarda en este navegador (localStorage) y se puede cambiar con «Preferencias de cookies».
    - Eventos medidos (sin datos personales):
        contacto_whatsapp          clic en un enlace a wa.me
@@ -22,9 +25,10 @@
 
     var meta = document.querySelector('meta[name="analitica-ga4"]');
     var id = meta && meta.getAttribute('content');
-    if (!id || !/^G-[A-Z0-9]{4,20}$/.test(id)) {
+    if (!id || !/^(G|GTM)-[A-Z0-9]{4,20}$/.test(id)) {
         return;
     }
+    var gtm = id.indexOf('GTM-') === 0;
 
     var CLAVE = 'arqenta_analitica';
     var cargada = false;
@@ -45,11 +49,17 @@
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () { window.dataLayer.push(arguments); };
         window.gtag('js', new Date());
-        window.gtag('config', id);
 
         var script = document.createElement('script');
         script.async = true;
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+        if (gtm) {
+            // Contenedor de Tag Manager: los eventos llegan a dataLayer y GTM decide a qué etiqueta enviarlos
+            window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+            script.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(id);
+        } else {
+            window.gtag('config', id);
+            script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+        }
         document.head.appendChild(script);
     }
 
@@ -59,6 +69,12 @@
         }
         var parametros = datos || {};
         parametros.pagina = window.location.pathname;
+        if (gtm) {
+            // En Tag Manager cada evento es un objeto en dataLayer; un activador «Evento personalizado» lo toma por su nombre
+            parametros.event = nombre;
+            window.dataLayer.push(parametros);
+            return;
+        }
         window.gtag('event', nombre, parametros);
     }
 
