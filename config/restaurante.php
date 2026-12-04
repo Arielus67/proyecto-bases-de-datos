@@ -9,6 +9,8 @@ return [
         'permisos_administrativos' => ['roles.crear', 'roles.editar', 'empleados.crear', 'empleados.editar', 'respaldos.restaurar', 'empresa.configurar'],
         // Minutos para escribir el código después de la contraseña
         'minutos_desafio' => 5,
+        // Empresas (id_empresa, separados por coma) que no piden la 2FA: p. ej. la demo que se muestra a clientes
+        'empresas_exentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('SEGURIDAD_2FA_EMPRESAS_EXENTAS', ''))))),
     ],
 
     // Marca del software (quien lo desarrolla), distinta del nombre del restaurante que lo usa

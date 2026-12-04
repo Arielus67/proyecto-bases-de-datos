@@ -59,7 +59,15 @@ class DosPasos
 
     public static function activa(Empleado|int $empleado): bool
     {
-        return self::registro($empleado) !== null;
+        return ! self::empresaExenta() && self::registro($empleado) !== null;
+    }
+
+    /** La empresa actual está en restaurante.dos_pasos.empresas_exentas (no pide la 2FA a nadie). */
+    public static function empresaExenta(): bool
+    {
+        $id = Inquilino::id();
+
+        return $id !== null && in_array($id, (array) config('restaurante.dos_pasos.empresas_exentas', []), true);
     }
 
     /**
@@ -68,6 +76,10 @@ class DosPasos
      */
     public static function obligatoria(Empleado $empleado): bool
     {
+        if (self::empresaExenta()) {
+            return false;
+        }
+
         return match (config('restaurante.dos_pasos.obligatoria')) {
             'todos' => true,
             'nadie', '', null => false,
