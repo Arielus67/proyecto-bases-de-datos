@@ -131,7 +131,7 @@
                 </ul>
                 @if ($whatsapp)
                     <p class="heroe__contacto">
-                        ¿Prefiere preguntar antes? <a href="{{ $wa("Hola, tengo una consulta sobre {$marca}.") }}" target="_blank" rel="noopener">@include('inicio.icono', ['n' => 'whatsapp']) Escríbanos por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span></a>
+                        ¿Prefiere preguntar antes? <a href="{{ $wa("¡Hola, equipo de {$marca}! 👋\nTengo una consulta sobre el sistema.") }}" target="_blank" rel="noopener">@include('inicio.icono', ['n' => 'whatsapp']) Escríbanos por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span></a>
                     </p>
                 @endif
             </div>
@@ -240,7 +240,7 @@
                     <h2 id="acompanamiento-titulo">Le ayudamos a arrancar</h2>
                     <p>Cuando nos escribe, le contesta una persona. Vemos con usted cómo trabaja su restaurante y le dejamos el sistema listo para el primer servicio.</p>
                     @if ($whatsapp)
-                        <a class="boton boton--borde acompanamiento__boton" href="{{ $wa("Hola, quiero empezar con {$marca}. ¿Me ayudan a configurarlo?") }}" target="_blank" rel="noopener">
+                        <a class="boton boton--borde acompanamiento__boton" href="{{ $wa("¡Hola, equipo de {$marca}! 👋\nQuiero empezar con el sistema. ¿Me ayudan a configurarlo?") }}" target="_blank" rel="noopener">
                             @include('inicio.icono', ['n' => 'whatsapp']) Escribirnos por WhatsApp<span class="solo-lectores"> (se abre en otra pestaña)</span>
                         </a>
                     @endif
@@ -488,7 +488,7 @@
                     <a class="boton boton--transparente boton--grande" href="{{ route('demostracion') }}" data-evento="clic_demostracion" data-ubicacion="cierre">Pedir una demostración</a>
                 </div>
                 <ul class="cierre__datos">
-                    @if ($waVisible)<li>WhatsApp <a class="cifra" href="{{ $wa("Hola, quiero empezar con {$marca}.") }}" target="_blank" rel="noopener">{{ $waVisible }}</a></li>@endif
+                    @if ($waVisible)<li>WhatsApp <a class="cifra" href="{{ $wa("¡Hola, equipo de {$marca}! 👋\nQuiero empezar con el sistema para mi restaurante.") }}" target="_blank" rel="noopener">{{ $waVisible }}</a></li>@endif
                     @if ($correoVentas)<li>Correo <a href="mailto:{{ $correoVentas }}">{{ $correoVentas }}</a></li>@endif
                 </ul>
 

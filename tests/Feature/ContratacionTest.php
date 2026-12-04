@@ -142,17 +142,23 @@ class ContratacionTest extends TestCase
         config(['services.onvo.activo' => false, 'services.onvo.simular' => true, 'restaurante.marca.whatsapp' => '50686913917', 'restaurante.marca.correo' => 'ventas@arqenta.test']);
 
         $mensaje = implode("\n", [
-            'Hola, quiero contratar ' . (config('restaurante.marca.nombre') ?: 'Arqenta System') . '.',
-            'Plan: ' . config('planes.lista.profesional.nombre') . ', pago anual (12 meses)',
-            'Usuarios extra: 2',
-            'Total: ' . \App\Support\Formato::monto(Cotizacion::calcular('profesional', 'anual', 2)->total) . ' CRC (IVA incluido)',
+            '¡Hola, equipo de ' . (config('restaurante.marca.nombre') ?: 'Arqenta System') . '! 👋',
+            'Quiero contratar el sistema para mi restaurante.',
+            '',
+            '*Plan:* ' . config('planes.lista.profesional.nombre'),
+            '*Pago:* anual (12 meses)',
+            '*Usuarios extra:* 2',
+            '*Total:* ' . \App\Support\Formato::monto(Cotizacion::calcular('profesional', 'anual', 2)->total) . ' CRC (IVA incluido)',
+            '',
+            '*Mi restaurante:* ',
+            '*Mi nombre:* ',
         ]);
 
         $this->get('/contratar?plan=profesional&periodo=anual&extra=2')
             ->assertOk()
             ->assertSee('Contrate con nuestro equipo')
             ->assertSee('https://wa.me/50686913917?text=' . rawurlencode($mensaje), false)
-            ->assertSee('&amp;body=' . rawurlencode($mensaje), false)
+            ->assertSee('&amp;body=' . rawurlencode(str_replace('*', '', $mensaje)), false)
             ->assertDontSee('Datos del restaurante')
             ->assertDontSee('con tarjeta</span>', false)
             ->assertDontSee('sdk.onvopay.com', false);
@@ -160,7 +166,7 @@ class ContratacionTest extends TestCase
         // Sin usuarios extra, el mensaje no los menciona
         $this->get('/contratar?plan=esencial&periodo=mensual&extra=0')
             ->assertOk()
-            ->assertSee(rawurlencode('Plan: ' . config('planes.lista.esencial.nombre') . ', pago mensual'), false)
+            ->assertSee(rawurlencode('*Plan:* ' . config('planes.lista.esencial.nombre') . "\n*Pago:* mensual"), false)
             ->assertDontSee(rawurlencode('Usuarios extra'), false);
 
         // La página de planes y las condiciones no prometen el pago con tarjeta

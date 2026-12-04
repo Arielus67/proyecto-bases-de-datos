@@ -44,16 +44,24 @@ function iniciarFormularioPago(formulario) {
     function mensajeContacto(plan, anual, n, total) {
         var marca = contacto.getAttribute('data-marca');
         var restaurante = contacto.getAttribute('data-restaurante') || '';
+        var renovar = contacto.getAttribute('data-renovar') === '1';
         var lineas = [
-            contacto.getAttribute('data-renovar') === '1'
-                ? 'Hola, quiero renovar o cambiar mi plan de ' + marca + (restaurante ? ' (' + restaurante + ')' : '') + '.'
-                : 'Hola, quiero contratar ' + marca + '.',
-            'Plan: ' + plan.nombre + ', pago ' + (anual ? 'anual (12 meses)' : 'mensual')
+            '¡Hola, equipo de ' + marca + '! 👋',
+            renovar
+                ? 'Quiero renovar o cambiar mi plan' + (restaurante ? ' de *' + restaurante + '*' : '') + '.'
+                : 'Quiero contratar el sistema para mi restaurante.',
+            '',
+            '*Plan:* ' + plan.nombre,
+            '*Pago:* ' + (anual ? 'anual (12 meses)' : 'mensual')
         ];
         if (n > 0) {
-            lineas.push('Usuarios extra: ' + n);
+            lineas.push('*Usuarios extra:* ' + n);
         }
-        lineas.push('Total: ' + simbolo + dinero(total) + ' ' + (formulario.getAttribute('data-moneda') || 'CRC') + ' (IVA incluido)');
+        lineas.push('*Total:* ' + simbolo + dinero(total) + ' ' + (formulario.getAttribute('data-moneda') || 'CRC') + ' (IVA incluido)', '');
+        if (!restaurante) {
+            lineas.push('*Mi restaurante:* ');
+        }
+        lineas.push('*Mi nombre:* ');
         return lineas.join('\n');
     }
 
@@ -70,7 +78,7 @@ function iniciarFormularioPago(formulario) {
         if (correo) {
             correo.href = 'mailto:' + correo.getAttribute('data-correo')
                 + '?subject=' + encodeURIComponent(contacto.getAttribute('data-asunto') + ' ' + plan.nombre)
-                + '&body=' + encodeURIComponent(mensaje);
+                + '&body=' + encodeURIComponent(mensaje.replace(/\*/g, ''));
         }
     }
 

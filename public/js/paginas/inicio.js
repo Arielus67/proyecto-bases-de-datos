@@ -292,10 +292,10 @@ function iniciarContactoRapido() {
 
         var restaurante = formulario.elements.restaurante.value.trim();
         var consulta = formulario.elements.consulta.value.trim();
-        var lineas = ['Hola, soy ' + quien + (restaurante ? ', de ' + restaurante : '') + '.',
-            'Me interesa ' + formulario.dataset.marca + '.'];
+        var lineas = ['¡Hola, equipo de ' + formulario.dataset.marca + '! 👋',
+            'Soy *' + quien + '*' + (restaurante ? ', de *' + restaurante + '*' : '') + ', y me interesa el sistema para mi negocio.'];
         if (consulta) {
-            lineas.push(consulta);
+            lineas.push('', '*Mi consulta:* ' + consulta);
         }
 
         window.open('https://wa.me/' + formulario.dataset.numero + '?text=' + encodeURIComponent(lineas.join('\n')), '_blank', 'noopener');

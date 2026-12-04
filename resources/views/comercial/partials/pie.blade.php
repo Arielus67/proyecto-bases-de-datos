@@ -1,7 +1,7 @@
 {{-- Pie de las páginas comerciales: enlaces internos a todas las páginas públicas --}}
 @php
     $marcaPie = \App\Support\Comercial::marca();
-    $waPie = \App\Support\Comercial::enlaceWhatsapp("Hola, quiero información de {$marcaPie}.");
+    $waPie = \App\Support\Comercial::enlaceWhatsapp("¡Hola, equipo de {$marcaPie}! 👋\nQuiero información del sistema para mi restaurante.");
     $correoPie = \App\Support\Comercial::correo();
 @endphp
 <footer class="pie">

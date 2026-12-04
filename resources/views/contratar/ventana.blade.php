@@ -23,17 +23,24 @@
     // Sin pago con tarjeta: el plan elegido se envía al equipo de ventas por WhatsApp o correo.
     // Mismo texto que mensajeContacto() en public/js/paginas/pago.js, que lo actualiza al cambiar la selección.
     $restauranteContacto = ! empty($renovacion) ? trim((string) ($prellenado['nombre_restaurante'] ?? '')) : '';
+    // Formato de WhatsApp: *negrita*. Las dos últimas líneas quedan para que el cliente las complete.
     $mensajeContacto = implode("\n", array_filter([
+        "¡Hola, equipo de {$marca}! 👋",
         ! empty($renovacion)
-            ? "Hola, quiero renovar o cambiar mi plan de {$marca}" . ($restauranteContacto !== '' ? " ({$restauranteContacto})" : '') . '.'
-            : "Hola, quiero contratar {$marca}.",
-        "Plan: {$plan['nombre']}, pago " . ($periodo === 'anual' ? 'anual (12 meses)' : 'mensual'),
-        $extra > 0 ? 'Usuarios extra: ' . $extra : null,
-        'Total: ' . $simbolo . $dinero($cotizacion->total) . ' ' . $moneda . ' (IVA incluido)',
-    ]));
+            ? 'Quiero renovar o cambiar mi plan' . ($restauranteContacto !== '' ? " de *{$restauranteContacto}*" : '') . '.'
+            : 'Quiero contratar el sistema para mi restaurante.',
+        '',
+        "*Plan:* {$plan['nombre']}",
+        '*Pago:* ' . ($periodo === 'anual' ? 'anual (12 meses)' : 'mensual'),
+        $extra > 0 ? '*Usuarios extra:* ' . $extra : null,
+        '*Total:* ' . $simbolo . $dinero($cotizacion->total) . ' ' . $moneda . ' (IVA incluido)',
+        '',
+        $restauranteContacto !== '' ? null : '*Mi restaurante:* ',
+        '*Mi nombre:* ',
+    ], fn ($linea) => $linea !== null));
     $wa = $whatsapp ? 'https://wa.me/' . $whatsapp . '?text=' . rawurlencode($mensajeContacto) : null;
     $asuntoCorreo = $marca . ': quiero contratar el plan ' . $plan['nombre'];
-    $mailto = $correoVentas ? 'mailto:' . $correoVentas . '?subject=' . rawurlencode($asuntoCorreo) . '&body=' . rawurlencode($mensajeContacto) : null;
+    $mailto = $correoVentas ? 'mailto:' . $correoVentas . '?subject=' . rawurlencode($asuntoCorreo) . '&body=' . rawurlencode(str_replace('*', '', $mensajeContacto)) : null;
 @endphp
 <form class="pago" method="POST" action="{{ route('contratar.crear') }}" data-pago
     data-planes="{{ $datosPlanes->toJson() }}" data-simbolo="{{ $simbolo }}" data-iva="{{ $iva }}" data-moneda="{{ $moneda }}"

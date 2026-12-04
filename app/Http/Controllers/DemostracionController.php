@@ -98,7 +98,14 @@ class DemostracionController extends Controller
         } catch (Throwable $e) {
             Log::warning('No se pudo enviar la solicitud de demostración', ['error' => $e->getMessage()]);
 
-            $whatsapp = Comercial::enlaceWhatsapp("Hola, soy {$datos['nombre']} de {$datos['restaurante']} ({$datos['provincia']}). Quiero una demostración de " . Comercial::marca() . ". Mi teléfono: {$datos['telefono']}.");
+            $whatsapp = Comercial::enlaceWhatsapp(implode("\n", [
+                '¡Hola, equipo de ' . Comercial::marca() . '! 👋',
+                'Quiero agendar una demostración del sistema.',
+                '',
+                "*Nombre:* {$datos['nombre']}",
+                "*Negocio:* {$datos['restaurante']} ({$datos['provincia']})",
+                "*Teléfono:* {$datos['telefono']}",
+            ]));
 
             return back()->withInput()->with('demostracion_error', $whatsapp ?? true);
         }

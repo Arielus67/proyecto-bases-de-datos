@@ -1,7 +1,7 @@
 {{-- Llamado final: demostración, WhatsApp y planes. $mensajeWhatsapp opcional. --}}
 @php
     $marcaCierre = \App\Support\Comercial::marca();
-    $waCierre = \App\Support\Comercial::enlaceWhatsapp($mensajeWhatsapp ?? "Hola, quiero saber más de {$marcaCierre}.");
+    $waCierre = \App\Support\Comercial::enlaceWhatsapp($mensajeWhatsapp ?? "¡Hola, equipo de {$marcaCierre}! 👋\nQuiero saber más del sistema para mi restaurante.");
 @endphp
 <section class="cierre" aria-labelledby="cierre-titulo">
     <div class="contenedor cierre__rejilla">

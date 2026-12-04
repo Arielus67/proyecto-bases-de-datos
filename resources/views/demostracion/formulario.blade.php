@@ -17,7 +17,7 @@
             \App\Support\Seo::migas([['Pedir una demostración', $canonica]]),
         ],
     ];
-    $waDemo = \App\Support\Comercial::enlaceWhatsapp("Hola, quiero una demostración de {$marca} para mi negocio.");
+    $waDemo = \App\Support\Comercial::enlaceWhatsapp("¡Hola, equipo de {$marca}! 👋\nQuiero agendar una demostración del sistema para mi negocio.");
     $enviada = session('demostracion_enviada');
     $fallo = session('demostracion_error');
     $invalido = fn ($campo) => $errors->has($campo) ? 'aria-invalid=true aria-describedby=error-' . $campo : '';

@@ -27,7 +27,7 @@
             \App\Support\Seo::migas([[$pagina['menu'], $canonica]]),
         ],
     ];
-    $waSolucion = \App\Support\Comercial::enlaceWhatsapp($mensajeWhatsapp ?? "Hola, vi la página de {$pagina['menu']} y quiero saber más de {$marca}.");
+    $waSolucion = \App\Support\Comercial::enlaceWhatsapp($mensajeWhatsapp ?? "¡Hola, equipo de {$marca}! 👋\nVi la página de *{$pagina['menu']}* y quiero saber más.");
     $relacionadas = collect($pagina['relacionadas'])->mapWithKeys(fn ($c) => [$c => config("soluciones.paginas.{$c}")])->filter();
     $articulosRelacionados = collect($pagina['articulos'] ?? [])->mapWithKeys(fn ($s) => [$s => config("blog.articulos.{$s}")])->filter();
 @endphp
