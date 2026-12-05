@@ -37,8 +37,18 @@ class DosPasos
         return self::motor()->generateSecretKey(32);
     }
 
+    /** ¿El sistema usa la verificación en dos pasos? (restaurante.dos_pasos.activa) */
+    public static function habilitada(): bool
+    {
+        return (bool) config('restaurante.dos_pasos.activa', false);
+    }
+
     public static function disponible(): bool
     {
+        if (! self::habilitada()) {
+            return false;
+        }
+
         try {
             DB::table(self::TABLA)->limit(1)->exists();
 
@@ -59,7 +69,7 @@ class DosPasos
 
     public static function activa(Empleado|int $empleado): bool
     {
-        return ! self::empresaExenta() && self::registro($empleado) !== null;
+        return self::habilitada() && ! self::empresaExenta() && self::registro($empleado) !== null;
     }
 
     /** La empresa actual está en restaurante.dos_pasos.empresas_exentas (no pide la 2FA a nadie). */
@@ -76,7 +86,7 @@ class DosPasos
      */
     public static function obligatoria(Empleado $empleado): bool
     {
-        if (self::empresaExenta()) {
+        if (! self::habilitada() || self::empresaExenta()) {
             return false;
         }
 

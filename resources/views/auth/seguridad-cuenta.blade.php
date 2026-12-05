@@ -5,7 +5,13 @@
 @section('contenido')
     <h1 class="acceso__titulo" id="titulo-acceso">Seguridad de la cuenta</h1>
 
-    @if (! $disponible)
+    @if (! \App\Support\DosPasos::habilitada())
+        <p class="acceso__subtitulo">La verificación en dos pasos está desactivada en este sistema: para entrar basta con el correo y la contraseña.</p>
+        <a class="boton boton--primario" href="{{ route('inicio') }}">
+            <span>Volver</span>
+            <i class="ti ti-arrow-right" aria-hidden="true"></i>
+        </a>
+    @elseif (! $disponible)
         <p class="acceso__subtitulo">
             La verificación en dos pasos todavía no está disponible: un administrador debe ejecutar
             <code>php artisan restaurante:actualizar</code>.

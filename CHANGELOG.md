@@ -1,5 +1,11 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-05 · Entrar sin código y sin volver a iniciar sesión
+
+### Cambiado
+- **Verificación en dos pasos apagada**: al entrar basta con el correo y la contraseña, no se exige a los administradores y desaparece el escudo de «Seguridad de la cuenta». Se vuelve a encender con `SEGURIDAD_2FA=true` en el `.env` (los registros guardados se conservan). La consola de la plataforma conserva la suya.
+- **La sesión dura 30 días** aunque se cierre el navegador o se apague el equipo (cookie persistente). Se acorta con `SESION_MINUTOS`. «Salir» la cierra como siempre.
+
 ## [Sin publicar] — 2026-12-05 · Modalidades de servicio: comandera y venta rápida
 
 ### Nuevo

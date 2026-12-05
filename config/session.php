@@ -32,7 +32,9 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // La sesión dura 30 días aunque se cierre el navegador (la cookie es persistente): el personal no
+    // tiene que volver a entrar en cada turno. SESION_MINUTOS la acorta si hace falta.
+    'lifetime' => (int) env('SESION_MINUTOS', 60 * 24 * 30),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 

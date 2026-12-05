@@ -18,6 +18,8 @@ class DosPasosTest extends TestCase
     {
         parent::setUp();
 
+        // La 2FA viene apagada por defecto; estas pruebas la encienden
+        config(['restaurante.dos_pasos.activa' => true]);
         $this->prepararBaseDeDatos();
         $this->sembrarDatosBase();
         RateLimiter::clear('dos-pasos|1');
@@ -216,5 +218,24 @@ class DosPasosTest extends TestCase
 
         $this->iniciar()->assertRedirect();
         $this->assertAuthenticated();
+    }
+
+    public function test_apagada_entra_solo_con_la_contrasena_y_no_se_exige_a_nadie(): void
+    {
+        $this->empleadoConDosPasos();
+        config(['restaurante.dos_pasos.activa' => false, 'restaurante.dos_pasos.obligatoria' => 'todos']);
+
+        $this->iniciar()->assertRedirect();
+        $this->assertAuthenticated();
+        $this->assertFalse(DosPasos::obligatoria(Empleado::where('correo', 'cajero@prueba.test')->firstOrFail()));
+
+        $this->get(route('cuenta.seguridad'))->assertOk()->assertSee('está desactivada');
+        $this->post(route('cuenta.seguridad.activar'), ['codigo' => '123456'])->assertNotFound();
+    }
+
+    public function test_la_sesion_dura_treinta_dias_aunque_se_cierre_el_navegador(): void
+    {
+        $this->assertSame(60 * 24 * 30, (int) config('session.lifetime'));
+        $this->assertFalse((bool) config('session.expire_on_close'));
     }
 }

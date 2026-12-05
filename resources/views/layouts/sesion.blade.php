@@ -5,9 +5,11 @@
             <span class="sesion__nombre">{{ auth()->user()->nombre }} {{ auth()->user()->apellido }}</span>
             <span class="sesion__rol">{{ auth()->user()->rol->nombre_rol ?? $etiqueta }}</span>
         </span>
-        <a href="{{ route('cuenta.seguridad') }}" class="sesion__salir sesion__seguridad" title="Seguridad de la cuenta" aria-label="Seguridad de la cuenta">
-            <i class="ti ti-shield-lock" aria-hidden="true"></i>
-        </a>
+        @if (\App\Support\DosPasos::habilitada())
+            <a href="{{ route('cuenta.seguridad') }}" class="sesion__salir sesion__seguridad" title="Seguridad de la cuenta" aria-label="Seguridad de la cuenta">
+                <i class="ti ti-shield-lock" aria-hidden="true"></i>
+            </a>
+        @endif
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="sesion__salir" aria-label="Cerrar sesión">

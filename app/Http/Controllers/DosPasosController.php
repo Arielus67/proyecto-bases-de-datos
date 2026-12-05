@@ -110,6 +110,8 @@ class DosPasosController extends Controller
 
     public function activar(Request $request)
     {
+        abort_unless(DosPasos::habilitada(), 404);
+
         $empleado = $request->user();
         $secreto = $request->session()->get(self::SECRETO_NUEVO);
         $datos = $request->validate(['codigo' => ['required', 'string', 'max:10']]);
@@ -142,6 +144,8 @@ class DosPasosController extends Controller
 
     public function regenerarCodigos(Request $request)
     {
+        abort_unless(DosPasos::habilitada(), 404);
+
         $empleado = $request->user();
         $this->confirmarContrasena($request, $empleado);
 
