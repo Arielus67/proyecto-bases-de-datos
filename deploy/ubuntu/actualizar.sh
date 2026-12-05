@@ -53,6 +53,11 @@ COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-
 
 echo "==> Base de datos"
 php artisan restaurante:actualizar --no-interaction
+# Base central de la plataforma: tablas y columnas nuevas (p. ej. PRECIO_PLAN). Solo con multiempresa,
+# porque en una instalación de un solo restaurante este comando la convertiría en plataforma.
+if grep -qE '^MULTIEMPRESA=(true|1)' .env; then
+    php artisan empresas:preparar --no-interaction
+fi
 # Cada restaurante contratado tiene su propia base: también hay que actualizarla
 # (sin multiempresa, este comando solo vuelve a revisar la base principal)
 php artisan empresas:ejecutar restaurante:actualizar --no-interaction

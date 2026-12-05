@@ -157,6 +157,18 @@ CREATE TABLE IF NOT EXISTS `{$central}`.CUENTA_ESTADO (
     CONSTRAINT FK_CUENTA_ESTADO_Empresa FOREIGN KEY (id_empresa) REFERENCES `{$central}`.EMPRESA_CLIENTE (id_empresa)
 ) ENGINE = InnoDB;
 
+-- Precios de los planes cambiados desde la consola. Sin fila para un plan, rige config/planes.php.
+CREATE TABLE IF NOT EXISTS `{$central}`.PRECIO_PLAN (
+    plan VARCHAR(20) NOT NULL PRIMARY KEY,
+    mensual DECIMAL(12, 2) NOT NULL,
+    anual DECIMAL(12, 2) NOT NULL,
+    usuario_extra DECIMAL(12, 2) NOT NULL,
+    id_operador INT NULL,
+    fecha_actualizacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT CK_PRECIO_PLAN_Montos CHECK (mensual > 0 AND anual > 0 AND usuario_extra >= 0)
+) ENGINE = InnoDB;
+
 GRANT SELECT, INSERT, UPDATE, DELETE ON `{$central}`.* TO '{$usuario}'@'localhost';
 SQL;
     }

@@ -39,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
+        // Precios de los planes cambiados desde la consola de la plataforma (base central)
+        \App\Support\PreciosPlanes::aplicar();
+
         Paginator::defaultView('vendor.pagination.sistema');
 
         // @colones($monto) → ₡4 200,00 · @numero($cantidad) → 4 200,00

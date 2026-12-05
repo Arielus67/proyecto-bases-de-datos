@@ -1,5 +1,12 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-04 · Precios de los planes desde la consola
+
+### Nuevo
+- **Consola → Planes: cambiar los precios** (mensual, anual y usuario extra) de cada plan, con confirmación, validación (el anual no puede pasar de 12 meses) y registro en la auditoría con antes y después. «Volver a los de lista» restaura los de `config/planes.php`.
+- Los precios viven en la tabla `PRECIO_PLAN` de la base central y se sobreponen a `config/planes.php` al arrancar (copia en `storage/app/planes-precios.json` para no consultar la base en cada visita). Rigen de inmediato en la página comercial, al contratar y al renovar; lo ya cobrado no cambia.
+- `actualizar.sh` ejecuta `empresas:preparar` en las instalaciones multiempresa para crear las tablas nuevas de la base central.
+
 ## [Sin publicar] — 2026-12-03 · Auditoría UX/UI (docs/UX_UI_AUDIT.md)
 
 ### Interfaz

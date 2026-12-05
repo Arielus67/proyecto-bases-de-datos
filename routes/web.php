@@ -304,6 +304,8 @@ Route::prefix('plataforma')->name('plataforma.')->middleware(\App\Http\Middlewar
         Route::delete('/sesiones/{empresa}/{sesion}', [\App\Http\Controllers\Plataforma\SesionesController::class, 'destroy'])->whereNumber(['empresa', 'sesion'])->middleware('throttle:consola-cambios')->name('sesiones.destroy');
 
         Route::get('/planes', [\App\Http\Controllers\Plataforma\PlanesController::class, 'index'])->name('planes');
+        Route::put('/planes/{plan}/precios', [\App\Http\Controllers\Plataforma\PlanesController::class, 'precios'])->where('plan', '[a-z]+')->middleware('throttle:consola-cambios')->name('planes.precios');
+        Route::delete('/planes/{plan}/precios', [\App\Http\Controllers\Plataforma\PlanesController::class, 'restablecer'])->where('plan', '[a-z]+')->middleware('throttle:consola-cambios')->name('planes.restablecer');
         Route::get('/contrataciones', [$empresas, 'contrataciones'])->name('contrataciones');
 
         Route::get('/auditoria', [\App\Http\Controllers\Plataforma\AuditoriaController::class, 'index'])->name('auditoria');
