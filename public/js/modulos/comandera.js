@@ -166,49 +166,82 @@
 
     // ------------------------------------------------------------------ Pantalla
 
-    function tarjeta(comanda, reimprimir) {
-        const li = document.createElement('li');
-        li.className = 'cmd-comanda' + (comanda.antigua && !reimprimir ? ' cmd-comanda--antigua' : '');
+    function crear(etiqueta, clase, texto) {
+        const nodo = document.createElement(etiqueta);
+        if (clase) nodo.className = clase;
+        if (texto !== undefined) nodo.textContent = texto;
+        return nodo;
+    }
 
-        const cabeza = document.createElement('div');
-        cabeza.className = 'cmd-comanda__cabeza';
-        const lugar = document.createElement('strong');
-        lugar.textContent = comanda.lugar + (comanda.orden ? ' · #' + comanda.orden : '') + (comanda.cliente ? ' · ' + comanda.cliente : '');
-        const meta = document.createElement('span');
-        meta.className = 'cmd-comanda__meta';
-        meta.textContent = comanda.nombre_estacion + ' · pedido #' + comanda.pedido + (comanda.ronda > 1 ? ' · ronda ' + comanda.ronda : '')
-            + ' · ' + (reimprimir ? 'impresa ' + comanda.impresa + (comanda.impresiones > 1 ? ' (' + comanda.impresiones + ' veces)' : '') : comanda.hora);
-        cabeza.append(lugar, meta);
-
-        const lineas = document.createElement('p');
-        lineas.className = 'cmd-comanda__lineas';
-        lineas.textContent = comanda.lineas.map(l => l.cantidad + ' × ' + l.nombre + (l.nota ? ' (' + l.nota + ')' : '')).join(' · ');
-
-        const boton = document.createElement('button');
+    function botonImprimir(comanda, reimprimir, compacto) {
+        const boton = crear('button', 'cmd-boton' + (compacto ? ' cmd-boton--icono' : ''));
         boton.type = 'button';
-        boton.className = 'cmd-boton cmd-boton--compacto';
         boton.dataset[reimprimir ? 'reimprimir' : 'imprimir'] = String(comanda.id);
-        boton.innerHTML = '<i class="ti ti-printer" aria-hidden="true"></i>';
-        boton.append(document.createTextNode(reimprimir ? ' Reimprimir' : ' Imprimir'));
-
-        li.append(cabeza, lineas, boton);
-        if (comanda.antigua && !reimprimir) {
-            const aviso = document.createElement('p');
-            aviso.className = 'cmd-comanda__aviso';
-            aviso.textContent = 'Lleva más de una hora en cola: no se imprime sola.';
-            li.append(aviso);
+        const icono = crear('i', 'ti ' + (reimprimir ? 'ti-repeat' : 'ti-printer'));
+        icono.setAttribute('aria-hidden', 'true');
+        boton.append(icono);
+        const texto = reimprimir ? 'Reimprimir' : 'Imprimir';
+        if (compacto) {
+            boton.setAttribute('aria-label', texto + ' la comanda del pedido #' + comanda.pedido + ' (' + comanda.nombre_estacion + ')');
+            boton.title = texto;
+        } else {
+            boton.append(document.createTextNode(texto));
         }
+        return boton;
+    }
+
+    const lugarDe = c => c.lugar + (c.orden ? ' #' + c.orden : '');
+
+    /** Comanda en cola: como la tira de papel que va a salir. */
+    function tarjeta(comanda) {
+        const li = crear('li', 'cmd-comanda' + (comanda.antigua ? ' cmd-comanda--antigua' : ''));
+
+        const cabeza = crear('div', 'cmd-comanda__cabeza');
+        const lugar = crear('strong', 'cmd-comanda__lugar', lugarDe(comanda));
+        const hora = crear('span', 'cmd-comanda__hora num', comanda.hora);
+        cabeza.append(lugar, hora);
+
+        const meta = crear('p', 'cmd-comanda__meta', comanda.nombre_estacion + (comanda.ronda > 1 ? ' · ronda ' + comanda.ronda : '')
+            + (comanda.cliente ? ' · ' + comanda.cliente : '') + (comanda.atiende ? ' · ' + comanda.atiende : ''));
+
+        const lineas = crear('ul', 'cmd-comanda__lineas');
+        comanda.lineas.forEach(l => {
+            const item = crear('li');
+            item.append(crear('span', 'cmd-comanda__cantidad num', String(l.cantidad)), crear('span', '', l.nombre));
+            if (l.nota) item.append(crear('small', 'cmd-comanda__nota', l.nota));
+            lineas.append(item);
+        });
+
+        li.append(cabeza, meta, lineas);
+        if (comanda.observaciones) li.append(crear('p', 'cmd-comanda__nota cmd-comanda__nota--pedido', comanda.observaciones));
+        if (comanda.antigua) li.append(crear('p', 'cmd-comanda__aviso', 'Lleva más de una hora en cola: no se imprime sola.'));
+        li.append(botonImprimir(comanda, false, false));
         return li;
+    }
+
+    /** Comanda ya impresa: una fila de la tabla. */
+    function fila(comanda) {
+        const tr = crear('tr');
+        const pedido = crear('td');
+        pedido.append(crear('strong', '', lugarDe(comanda)), crear('span', 'cmd-tabla__secundario num', 'Pedido #' + comanda.pedido + (comanda.ronda > 1 ? ' · ronda ' + comanda.ronda : '')));
+        const estacion = crear('td', '', comanda.nombre_estacion);
+        const productos = crear('td', 'cmd-tabla__productos', comanda.lineas.map(l => l.cantidad + ' × ' + l.nombre).join(', '));
+        const impresa = crear('td', 'num', comanda.impresa + (comanda.impresiones > 1 ? ' · ' + comanda.impresiones + ' veces' : ''));
+        const acciones = crear('td', 'cmd-tabla__acciones');
+        acciones.append(botonImprimir(comanda, true, true));
+        tr.append(pedido, estacion, productos, impresa, acciones);
+        return tr;
     }
 
     function dibujar() {
         const cola = pendientes.filter(estacionMia);
-        el('cmd-cola').replaceChildren(...cola.map(c => tarjeta(c, false)));
+        el('cmd-cola').replaceChildren(...cola.map(tarjeta));
         el('cmd-cola-vacia').hidden = cola.length > 0;
         el('cmd-cola-total').textContent = String(cola.length);
 
         const impresas = recientes.filter(estacionMia);
-        el('cmd-impresas').replaceChildren(...impresas.map(c => tarjeta(c, true)));
+        el('cmd-impresas').replaceChildren(...impresas.map(fila));
+        el('cmd-impresas').closest('table').hidden = impresas.length === 0;
         el('cmd-impresas-vacia').hidden = impresas.length > 0;
 
         const estado = el('cmd-estado');
@@ -219,7 +252,7 @@
         else if (!automatica.checked) { fase = 'pausa'; titulo = 'En pausa: imprima cada comanda con su botón.'; }
         else if (imprimiendo) { fase = 'imprimiendo'; titulo = 'Imprimiendo…'; }
         else if (!(window.ImpresoraTermica && ImpresoraTermica.configurada())) {
-            titulo = 'Lista, con la impresora del sistema. Para que salgan sin diálogo, toque «Impresora» y conecte la de tickets.';
+            titulo = 'Lista, con la impresora del sistema (abre el diálogo de impresión).';
         }
         estado.dataset.estado = fase;
         el('cmd-estado-titulo').textContent = titulo;

@@ -683,3 +683,21 @@
     background: var(--primario-hover);
     color: var(--sobre-primario);
 }
+
+/* Pagos de una cuenta dividida */
+.pagos-acciones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--esp-2);
+}
+
+.pago-persona {
+    grid-column: 1 / -1;
+    font-size: var(--texto-xs);
+    font-weight: 700;
+    color: var(--primario-texto);
+}
+
+.pago-fila--persona .pago-quitar {
+    grid-row: 2;
+}

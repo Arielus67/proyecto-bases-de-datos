@@ -44,6 +44,7 @@ final class BitacoraPlataforma
         'personal_desbloqueado' => 'Cuenta desbloqueada',
         'personal_eliminado' => 'Cuenta eliminada',
         'enlace_contrasena' => 'Enlace de contraseña generado',
+        'contrasena_restablecida' => 'Contraseña restablecida',
         'precios_cambiados' => 'Precios de un plan cambiados',
         'precios_restablecidos' => 'Precios de un plan restablecidos',
         'operador_activado' => 'Operador activado',

@@ -313,6 +313,7 @@ Route::prefix('plataforma')->name('plataforma.')->middleware(\App\Http\Middlewar
         Route::patch('/restaurantes/{empresa}/usuarios/{empleado}/bloqueo', [$personal, 'bloquear'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.bloquear');
         Route::delete('/restaurantes/{empresa}/usuarios/{empleado}/bloqueo', [$personal, 'desbloquear'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.desbloquear');
         Route::post('/restaurantes/{empresa}/usuarios/{empleado}/sesion/cerrar', [$personal, 'cerrarSesion'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.sesion');
+        Route::put('/restaurantes/{empresa}/usuarios/{empleado}/contrasena', [$personal, 'contrasena'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.contrasena');
         Route::post('/restaurantes/{empresa}/usuarios/{empleado}/enlace', [$personal, 'enlace'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.enlace');
         Route::delete('/restaurantes/{empresa}/usuarios/{empleado}', [$personal, 'destroy'])->whereNumber(['empresa', 'empleado'])->middleware('throttle:consola-cambios')->name('personal.destroy');
 

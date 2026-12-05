@@ -1,5 +1,18 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-05 · Dividir la cuenta, pagos combinados y contraseñas desde la consola
+
+### Nuevo
+- **Dividir la cuenta** en la caja y en la venta rápida: en partes iguales (2 a 20 personas) o por productos (cada unidad se asigna a una persona; lo que queda en «Todos» se reparte). Cada persona paga su parte con su propio método (efectivo, SINPE, tarjeta…) y sale **una sola factura** con varios pagos (`js/sistema/dividir-cuenta.js`, con pruebas en `tests/js`).
+- **Venta rápida: combinar pagos** («Combinar con otro pago», hasta 20) con el faltante o el vuelto siempre a la vista.
+- **Consola → Usuario → Restablecer contraseña**: generar una contraseña temporal legible (`xxxx-xxxx-xxxx`, sin caracteres confusos) o escribir una; cierra la sesión del empleado y queda en la auditoría (`contrasena_restablecida`).
+
+### Cambiado
+- **Venta rápida**, nueva distribución: el catálogo ocupa la pantalla, la venta es una columna angosta con el total y «Cobrar», y el cobro se abre en un panel lateral. En tablet vertical y celular la venta es una barra fija abajo con «Ver productos» para desplegar las líneas.
+- **Comandera**, nueva distribución: control del equipo a la izquierda (estado, interruptor «Imprimir solas», impresora, estaciones), la cola como tiras de papel y lo impreso en una tabla. En el celular la cola va primero.
+- **Modalidad de servicio**, nueva distribución: cada pregunta en una fila con sus opciones en lista, la ayuda de la comandera solo cuando está elegida y un resumen en vivo de «Así trabajará su personal».
+- Las tres pantallas revisadas en escritorio, tablet (vertical y horizontal) y celular (360–390 px) sin desplazamiento horizontal.
+
 ## [Sin publicar] — 2026-12-05 · Entrar sin código y sin volver a iniciar sesión
 
 ### Cambiado

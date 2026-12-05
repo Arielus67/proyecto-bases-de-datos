@@ -82,7 +82,7 @@ class VentaRapidaController extends Controller
             'lineas.*.id_producto' => ['required', 'integer'],
             'lineas.*.cantidad' => ['required', 'integer', 'min:1', 'max:999'],
             'lineas.*.notas' => ['nullable', 'string', 'max:200'],
-            'pagos' => ['required', 'array', 'min:1', 'max:10'],
+            'pagos' => ['required', 'array', 'min:1', 'max:20'],
             'pagos.*.id_metodo_pago' => ['required', 'integer', 'exists:METODO_PAGO,id_metodo_pago'],
             'pagos.*.monto' => ['required', 'numeric', 'decimal:0,2', 'max:99999999.99', 'gt:0'],
             'pagos.*.referencia' => ['nullable', 'string', 'max:100'],

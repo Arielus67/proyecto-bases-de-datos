@@ -20,7 +20,7 @@
         'MOSTRADOR' => [
             'icono' => 'ti-building-store',
             'titulo' => 'Soda o cafetería',
-            'texto' => 'Sin meseros ni mesas: en la caja se marca lo que se vendió y se cobra al instante. No se cobra el 10 % de servicio.',
+            'texto' => 'Sin meseros ni mesas: en la caja se marca lo que se vendió y se cobra al instante, sin el 10 % de servicio.',
         ],
     ];
 
@@ -33,7 +33,7 @@
         'COMANDERA' => [
             'icono' => 'ti-printer',
             'titulo' => 'Comandera impresa',
-            'texto' => 'Para cocinas sin pantalla táctil: cada pedido sale impreso en la impresora de tickets de la cocina o del bar, solo y sin tocar nada.',
+            'texto' => 'Cada pedido sale impreso en la impresora de tickets de la cocina o del bar, sin tocar nada.',
         ],
         'SIN_COCINA' => [
             'icono' => 'ti-bottle',
@@ -44,87 +44,107 @@
 @endphp
 
 @section('contenido')
-    <p class="mb-4 text-sm text-gray-600">
-        Elija cómo trabaja su negocio. El sistema ajusta el menú del personal, la pantalla de inicio de cada rol y la forma de cobrar.
-        Puede cambiarlo cuando quiera; los pedidos y las facturas ya registrados no cambian.
-    </p>
-
     @unless ($disponible)
-        <div class="modalidad-aviso" role="alert">
-            La base de datos todavía no tiene esta opción. Ejecute <code>php artisan restaurante:actualizar</code> para habilitarla.
+        <div class="mod-aviso" role="alert">
+            <i class="ti ti-alert-triangle" aria-hidden="true"></i>
+            <span>La base de datos todavía no tiene esta opción. Ejecute <code>php artisan restaurante:actualizar</code> para habilitarla.</span>
         </div>
     @endunless
 
-    <form method="POST" action="{{ route('admin.modalidad.update') }}" class="modalidad">
-        @csrf
-        @method('PUT')
+    <div class="mod">
+        <form method="POST" action="{{ route('admin.modalidad.update') }}" class="mod-form" id="mod-form">
+            @csrf
+            @method('PUT')
 
-        <fieldset class="modalidad-grupo">
-            <legend class="modalidad-titulo">¿Cómo atiende a sus clientes?</legend>
-            <div class="modalidad-opciones modalidad-opciones--dos">
-                @foreach ($operaciones as $valor => $o)
-                    <label class="modalidad-opcion">
-                        <input type="radio" name="modo_operacion" value="{{ $valor }}" @checked($operacionElegida === $valor)>
-                        <span class="modalidad-opcion__cuerpo">
-                            <i class="ti {{ $o['icono'] }}" aria-hidden="true"></i>
-                            <strong>{{ $o['titulo'] }}</strong>
-                            <span>{{ $o['texto'] }}</span>
+            <fieldset class="mod-fila">
+                <legend class="sr-only">¿Cómo atiende a sus clientes?</legend>
+                <div class="mod-fila__texto" aria-hidden="true">
+                    <h2>¿Cómo atiende a sus clientes?</h2>
+                    <p>Decide quién toma los pedidos y si se cobra el impuesto de servicio.</p>
+                </div>
+                <div class="mod-lista">
+                    @foreach ($operaciones as $valor => $o)
+                        <label class="mod-opcion">
+                            <input type="radio" name="modo_operacion" value="{{ $valor }}" @checked($operacionElegida === $valor)>
+                            <i class="ti {{ $o['icono'] }} mod-opcion__icono" aria-hidden="true"></i>
+                            <span class="mod-opcion__texto">
+                                <strong>{{ $o['titulo'] }}</strong>
+                                <span>{{ $o['texto'] }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('modo_operacion') <p class="mod-error">{{ $message }}</p> @enderror
+            </fieldset>
+
+            <fieldset class="mod-fila">
+                <legend class="sr-only">¿Cómo le llegan los pedidos a la cocina?</legend>
+                <div class="mod-fila__texto" aria-hidden="true">
+                    <h2>¿Cómo le llegan los pedidos a la cocina?</h2>
+                    <p>Con pantalla o impresos, o nada si todo se entrega en el momento.</p>
+                </div>
+                <div class="mod-lista">
+                    @foreach ($cocinas as $valor => $o)
+                        <label class="mod-opcion">
+                            <input type="radio" name="modo_cocina" value="{{ $valor }}" @checked($cocinaElegida === $valor)>
+                            <i class="ti {{ $o['icono'] }} mod-opcion__icono" aria-hidden="true"></i>
+                            <span class="mod-opcion__texto">
+                                <strong>{{ $o['titulo'] }}</strong>
+                                <span>{{ $o['texto'] }}</span>
+                            </span>
+                        </label>
+                    @endforeach
+
+                    <div class="mod-comandera" id="mod-comandera">
+                        <p class="mod-comandera__titulo"><i class="ti ti-tool" aria-hidden="true"></i> Para dejar lista la comandera</p>
+                        <ol>
+                            <li>Conecte la impresora de tickets (USB, Bluetooth o de red) a la computadora o tablet de la cocina.</li>
+                            <li>Entre ahí con una cuenta de cocina o de caja y abra <strong>Comandera</strong>.</li>
+                            <li>Toque <strong>Impresora</strong> y elíjala: las comandas salen solas, sin diálogo de impresión.</li>
+                            <li>Deje la pantalla abierta.@if (count($estaciones) > 1) Cada estación ({{ implode(', ', $estaciones) }}) recibe su propia comanda y cada equipo elige cuáles imprime.@endif</li>
+                        </ol>
+                    </div>
+                </div>
+                @error('modo_cocina') <p class="mod-error">{{ $message }}</p> @enderror
+            </fieldset>
+
+            <fieldset class="mod-fila" id="mod-fila-mostrador">
+                <legend class="sr-only">Ventas para llevar</legend>
+                <div class="mod-fila__texto" aria-hidden="true">
+                    <h2>Ventas para llevar</h2>
+                    <p>La venta rápida cobra sin mesa. En una soda o cafetería siempre está activa.</p>
+                </div>
+                <div class="mod-lista">
+                    <label class="mod-opcion mod-opcion--casilla">
+                        <input type="checkbox" name="venta_rapida" value="1" id="mod-venta-rapida" @checked($ventaElegida || $operacionElegida === 'MOSTRADOR')>
+                        <i class="ti ti-bolt mod-opcion__icono" aria-hidden="true"></i>
+                        <span class="mod-opcion__texto">
+                            <strong>Permitir ventas rápidas en la caja</strong>
+                            <span>Para llevar o en barra, además de cobrar las mesas.</span>
                         </span>
                     </label>
-                @endforeach
+                </div>
+            </fieldset>
+
+            <div class="mod-acciones">
+                <a href="{{ route('admin.dashboard') }}" class="mod-boton">Cancelar</a>
+                <button type="submit" class="mod-boton mod-boton--principal" @disabled(! $disponible)>Guardar cambios</button>
             </div>
-            @error('modo_operacion') <p class="modalidad-error">{{ $message }}</p> @enderror
-        </fieldset>
+        </form>
 
-        <fieldset class="modalidad-grupo">
-            <legend class="modalidad-titulo">¿Cómo le llegan los pedidos a la cocina?</legend>
-            <div class="modalidad-opciones">
-                @foreach ($cocinas as $valor => $o)
-                    <label class="modalidad-opcion">
-                        <input type="radio" name="modo_cocina" value="{{ $valor }}" @checked($cocinaElegida === $valor)>
-                        <span class="modalidad-opcion__cuerpo">
-                            <i class="ti {{ $o['icono'] }}" aria-hidden="true"></i>
-                            <strong>{{ $o['titulo'] }}</strong>
-                            <span>{{ $o['texto'] }}</span>
-                        </span>
-                    </label>
-                @endforeach
-            </div>
-            @error('modo_cocina') <p class="modalidad-error">{{ $message }}</p> @enderror
-
-            @if (count($estaciones) > 1)
-                <p class="modalidad-nota">
-                    <i class="ti ti-info-circle" aria-hidden="true"></i>
-                    Con comandera, cada estación recibe su propia comanda: {{ implode(', ', $estaciones) }}.
-                    Cada impresora elige qué estaciones imprime.
-                </p>
-            @endif
-        </fieldset>
-
-        <fieldset class="modalidad-grupo">
-            <legend class="modalidad-titulo">Ventas de mostrador</legend>
-            <label class="modalidad-casilla">
-                <input type="checkbox" name="venta_rapida" value="1" @checked($ventaElegida || $operacionElegida === 'MOSTRADOR')>
-                <span>
-                    <strong>Permitir ventas rápidas para llevar</strong>
-                    <span>En un restaurante, la caja también puede vender sin mesa (para llevar o en barra). En una soda o cafetería siempre está activa.</span>
-                </span>
-            </label>
-        </fieldset>
-
-        <div class="modalidad-acciones">
-            <a href="{{ route('admin.dashboard') }}" class="rounded-md border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50">Cancelar</a>
-            <button type="submit" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90" @disabled(! $disponible)>Guardar</button>
-        </div>
-    </form>
-
-    <section class="modalidad-ayuda" aria-labelledby="modalidad-ayuda-titulo">
-        <h2 id="modalidad-ayuda-titulo">Cómo preparar la comandera</h2>
-        <ol>
-            <li>Conecte una impresora de tickets (USB, Bluetooth o de red) a la computadora o tablet de la cocina o del bar.</li>
-            <li>Entre con una cuenta de cocina o de caja y abra <strong>Comandera</strong> en el menú.</li>
-            <li>Toque <strong>Impresora</strong> y elíjala. Con USB, Bluetooth o puerto serie las comandas salen solas, sin diálogo de impresión.</li>
-            <li>Deje la pantalla abierta: cada pedido nuevo se imprime en cuanto el mesero o la caja lo envía.</li>
-        </ol>
-    </section>
+        <aside class="mod-resumen" aria-labelledby="mod-resumen-titulo">
+            <h2 id="mod-resumen-titulo">Así trabajará su personal</h2>
+            <p class="mod-resumen__nota">Los pedidos y facturas ya registrados no cambian.</p>
+            <dl class="mod-resumen__lista" id="mod-resumen" aria-live="polite">
+                <div data-rol="mesero"><dt><i class="ti ti-user" aria-hidden="true"></i> Meseros</dt><dd></dd></div>
+                <div data-rol="cocina"><dt><i class="ti ti-chef-hat" aria-hidden="true"></i> Cocina</dt><dd></dd></div>
+                <div data-rol="caja"><dt><i class="ti ti-cash" aria-hidden="true"></i> Caja</dt><dd></dd></div>
+                <div data-rol="servicio"><dt><i class="ti ti-receipt" aria-hidden="true"></i> Servicio 10 %</dt><dd></dd></div>
+            </dl>
+        </aside>
+    </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/modulos/modalidad.js') }}?v={{ @filemtime(public_path('js/modulos/modalidad.js')) }}"></script>
+@endpush

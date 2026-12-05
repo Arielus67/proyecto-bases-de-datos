@@ -126,8 +126,9 @@
 
         pagos.forEach((p, idx) => {
             const fila = document.createElement('div');
-            fila.className = 'pago-fila';
+            fila.className = 'pago-fila' + (p.etiqueta ? ' pago-fila--persona' : '');
             fila.innerHTML = `
+                ${p.etiqueta ? `<span class="pago-persona">${esc(p.etiqueta)}</span>` : ''}
                 <select class="cobro-input pago-metodo" aria-label="Método de pago">
                     ${metodos.map(m => `<option value="${m.id_metodo_pago}" ${m.id_metodo_pago == p.id_metodo_pago ? 'selected' : ''}>${esc(m.nombre_metodo)}</option>`).join('')}
                 </select>
@@ -158,6 +159,23 @@
     }
 
     el('agregar-pago').addEventListener('click', agregarPago);
+
+    // Dividir la cuenta: cada persona paga su parte con su método, todo en una sola factura
+    el('dividir-cuenta').addEventListener('click', evento => {
+        if (!actual || !window.DividirCuenta) return;
+        const metodoInicial = metodos.length ? metodos[0].id_metodo_pago : '';
+        DividirCuenta.abrir({
+            total,
+            subtotal: actual.subtotal,
+            items: actual.items.map(i => ({ nombre: i.nombre, cantidad: i.cantidad, precio: i.precio })),
+            devolverFoco: evento.currentTarget,
+            alAplicar: partes => {
+                pagos = partes.map(parte => ({ id_metodo_pago: metodoInicial, monto: parte.monto, referencia: '', etiqueta: parte.etiqueta }));
+                renderPagos();
+                Restaurante.notificar('Cuenta dividida en ' + partes.length + ' pagos. Elija el método de cada persona.', 'exito', 4000);
+            },
+        });
+    });
     el('cobro-descuento').addEventListener('input', calcular);
 
     botonCobrar.addEventListener('click', async () => {

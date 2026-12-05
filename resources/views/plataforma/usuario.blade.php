@@ -40,6 +40,23 @@
         </div>
     </header>
 
+    @if ($nueva = session('contrasena_nueva'))
+        <section class="enlace-generado" aria-labelledby="clave-titulo">
+            <h2 id="clave-titulo">Contraseña nueva de {{ $nueva['nombre'] }}</h2>
+            @if ($nueva['clave'])
+                <p>Désela a la persona: entra con <strong>{{ $nueva['correo'] }}</strong> y esta contraseña. No se volverá a mostrar.</p>
+                <div class="enlace-generado__fila">
+                    <label class="solo-lectores" for="clave-nueva">Contraseña</label>
+                    <input id="clave-nueva" type="text" readonly value="{{ $nueva['clave'] }}" class="cifra" data-copiable>
+                    <button type="button" class="boton boton--accion" data-copiar="clave-nueva"><i class="ti ti-copy" aria-hidden="true"></i><span>Copiar</span></button>
+                </div>
+            @else
+                <p>Ya puede entrar con <strong>{{ $nueva['correo'] }}</strong> y la contraseña que escribió.</p>
+            @endif
+            <p class="tenue">Se cerró la sesión que tuviera abierta.</p>
+        </section>
+    @endif
+
     @if ($bloqueo)
         <p class="aviso aviso--prueba" role="status"><i class="ti ti-lock" aria-hidden="true"></i><span>
             Bloqueado {{ \App\Support\Plataforma\EstadoCuenta::esIndefinido($bloqueo) ? 'sin fecha de fin' : 'hasta el ' . \Carbon\Carbon::parse($bloqueo->bloqueado_hasta)->format('d/m/Y H:i') }}. Motivo: {{ $bloqueo->motivo_bloqueo ?? '—' }}.
@@ -66,7 +83,7 @@
                     <header class="tarjeta__cabecera">
                         <div>
                             <h2 id="datos-titulo">Datos y rol</h2>
-                            <p>La contraseña no se ve ni se cambia aquí: use el enlace de contraseña.</p>
+                            <p>La contraseña se cambia en «Acceso» → «Restablecer contraseña».</p>
                         </div>
                     </header>
                     <form method="POST" action="{{ route('plataforma.personal.update', [$cliente, $u['id']]) }}" class="tarjeta__cuerpo formulario" data-confirmar-si-cambia="id_rol" data-confirmar="Cambiar el rol cambia lo que la persona puede hacer en el sistema y cierra su sesión." data-confirmar-titulo="¿Cambiar el rol de {{ $u['nombre_completo'] }}?" data-confirmar-boton="Cambiar rol">
@@ -162,6 +179,29 @@
                                 @endif
                             </form>
                         @endif
+
+                        <details class="desplegable desplegable--suelto" @if ($errors->has('contrasena')) open @endif>
+                            <summary>Restablecer contraseña</summary>
+                            <form method="POST" action="{{ route('plataforma.personal.contrasena', [$cliente, $u['id']]) }}" class="formulario formulario--una" data-confirmar="La contraseña anterior deja de servir y se cierra su sesión." data-confirmar-titulo="¿Cambiar la contraseña de {{ $u['nombre_completo'] }}?" data-confirmar-boton="Cambiar contraseña">
+                                @csrf @method('PUT')
+                                <fieldset class="grupo campo">
+                                    <legend>Contraseña nueva</legend>
+                                    <label class="casilla"><input type="radio" name="modo" value="generar" @checked(old('modo', 'generar') === 'generar')><span>Generar una (se muestra una vez para dársela)</span></label>
+                                    <label class="casilla"><input type="radio" name="modo" value="escribir" @checked(old('modo') === 'escribir')><span>Escribirla yo</span></label>
+                                </fieldset>
+                                <div class="campo">
+                                    <label for="clave">Contraseña <span class="tenue">(si la escribe)</span></label>
+                                    <input id="clave" name="contrasena" type="password" autocomplete="new-password" maxlength="100" @error('contrasena') aria-invalid="true" aria-describedby="clave-error" @enderror>
+                                    <small>Al menos 12 caracteres, con mayúsculas, minúsculas y números.</small>
+                                    @error('contrasena') <p class="campo__error" id="clave-error">{{ $message }}</p> @enderror
+                                </div>
+                                <div class="campo">
+                                    <label for="clave-confirmacion">Repítala</label>
+                                    <input id="clave-confirmacion" name="contrasena_confirmation" type="password" autocomplete="new-password" maxlength="100">
+                                </div>
+                                <div class="formulario__acciones"><button type="submit" class="boton boton--accion"><i class="ti ti-key" aria-hidden="true"></i><span>Cambiar contraseña</span></button></div>
+                            </form>
+                        </details>
 
                         @if ($bloqueo)
                             <form method="POST" action="{{ route('plataforma.personal.desbloquear', [$cliente, $u['id']]) }}">

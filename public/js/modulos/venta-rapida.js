@@ -2,7 +2,7 @@
  * Venta rápida de mostrador: se tocan (o se buscan con el teclado) los productos vendidos,
  * se elige la forma de pago y se cobra en un paso. Funciona con pantalla táctil, mouse o solo teclado:
  *   /            buscar            Enter (en la búsqueda)  agrega el primer producto visible
- *   Ctrl+Enter   cobrar            Esc                     limpia la búsqueda
+ *   Ctrl+Enter   abre el cobro y, abierto, cobra        Esc   limpia la búsqueda o cierra el cobro
  */
 (function () {
     'use strict';
@@ -15,7 +15,6 @@
     const listaLineas = el('vr-lineas');
     const botonCobrar = el('vr-cobrar');
     const textoCobrar = el('vr-cobrar-texto');
-    const recibido = el('vr-recibido');
     const abrirTicket = el('vr-abrir-ticket');
     const PREFERENCIA_TICKET = 'venta-rapida-abrir-ticket';
 
@@ -104,8 +103,8 @@
         return nodo;
     }
 
-    function botonIcono(icono, etiqueta, accion) {
-        const b = crear('button', 'vr-linea__boton');
+    function botonIcono(icono, etiqueta, accion, clase) {
+        const b = crear('button', clase || 'vr-linea__boton');
         b.type = 'button';
         b.setAttribute('aria-label', etiqueta);
         const i = crear('i', 'ti ' + icono);
@@ -153,6 +152,11 @@
             marca.textContent = linea ? '× ' + linea.cantidad : '';
         });
 
+        const unidades = Array.from(lineas.values()).reduce((s, l) => s + l.cantidad, 0);
+        el('vr-conteo').hidden = unidades === 0;
+        el('vr-ver-lineas').disabled = unidades === 0;
+        if (unidades === 0) desplegarLineas(false);
+        el('vr-conteo').textContent = String(unidades);
         el('vr-lineas-vacio').hidden = lineas.size > 0;
         el('vr-vaciar').disabled = lineas.size === 0;
         calcular();
@@ -160,28 +164,33 @@
 
     el('vr-vaciar').addEventListener('click', vaciar);
 
+    /** En pantallas angostas la venta es una barra fija: las líneas se despliegan a pedido. */
+    function desplegarLineas(abrir) {
+        const boton = el('vr-ver-lineas');
+        boton.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        boton.querySelector('span').textContent = abrir ? 'Ocultar productos' : 'Ver productos';
+        boton.closest('.vr-cuenta').classList.toggle('vr-cuenta--abierta', abrir);
+    }
+
+    el('vr-ver-lineas').addEventListener('click', () => {
+        desplegarLineas(el('vr-ver-lineas').getAttribute('aria-expanded') !== 'true');
+    });
+
     function vaciar() {
         lineas.clear();
         el('vr-nombre').value = '';
         el('vr-descuento').value = '0';
-        recibido.value = '';
-        el('vr-referencia').value = '';
+        pagos = [];
         dibujar();
+        reiniciarPagos();
     }
 
-    // ------------------------------------------------------------------ Totales y pago
+    // ------------------------------------------------------------------ Totales
 
-    function metodoActual() {
-        return document.querySelector('input[name="vr-metodo"]:checked');
-    }
-
-    function esEfectivo() {
-        const m = metodoActual();
-        return !!m && m.dataset.efectivo === '1';
-    }
+    let subtotal = 0;
 
     function calcular() {
-        const subtotal = r2(Array.from(lineas.values()).reduce((s, l) => s + l.cantidad * l.precio, 0));
+        subtotal = r2(Array.from(lineas.values()).reduce((s, l) => s + l.cantidad * l.precio, 0));
         let desc = parseFloat(el('vr-descuento').value);
         desc = Number.isFinite(desc) ? Math.min(100, Math.max(0, desc)) : 0;
         const montoDesc = r2(subtotal * desc / 100);
@@ -195,54 +204,232 @@
         document.querySelector('[data-fila-descuento]').hidden = montoDesc <= 0;
         el('vr-iva').textContent = crc(iva);
         el('vr-total').textContent = crc(total);
-        textoCobrar.textContent = lineas.size ? 'Cobrar ' + crc(total) : 'Cobrar';
-        actualizarPago();
-    }
+        el('vr-total-cuenta').textContent = crc(total);
+        el('vr-abrir-cobro').disabled = lineas.size === 0;
 
-    function montoRecibido() {
-        if (!esEfectivo()) return total;
-        const valor = parseFloat(recibido.value);
-        return Number.isFinite(valor) && valor > 0 ? r2(valor) : total; // vacío = pago exacto
-    }
-
-    function actualizarPago() {
-        const efectivo = esEfectivo();
-        el('vr-efectivo').hidden = !efectivo;
-        el('vr-referencia-caja').hidden = efectivo;
-        const vuelto = r2(montoRecibido() - total);
-        el('vr-vuelto').textContent = crc(Math.max(0, vuelto));
-        el('vr-vuelto').classList.toggle('vr-vuelto--falta', vuelto < 0);
-        botonCobrar.disabled = enviando || lineas.size === 0 || !config.turnoAbierto || vuelto < 0 || !metodoActual();
+        // Un solo pago que nadie tocó sigue al total
+        if (pagos.length === 1 && !pagos[0].tocado) pagos[0].monto = total;
+        dibujarPagos();
     }
 
     el('vr-descuento').addEventListener('input', calcular);
-    recibido.addEventListener('input', actualizarPago);
-    el('vr-metodos').addEventListener('change', actualizarPago);
-    el('vr-billetes').addEventListener('click', evento => {
-        const boton = evento.target.closest('[data-billete]');
-        if (!boton) return;
-        const actual = parseFloat(recibido.value) || 0;
-        // Tocar varios billetes los suma (dos de ₡5 000 = ₡10 000)
-        recibido.value = String(r2(actual + Number(boton.dataset.billete)));
-        actualizarPago();
+
+    // ------------------------------------------------------------------ Pagos (uno, combinados o la cuenta dividida)
+
+    const metodos = config.metodos || [];
+    const listaPagos = el('vr-pagos');
+    /** @type {{metodo: number, monto: number, referencia: string, etiqueta: string, tocado: boolean}[]} */
+    let pagos = [];
+
+    const metodo = id => metodos.find(m => m.id === Number(id)) || { id, nombre: '', efectivo: false };
+
+    function pagoNuevo(monto, etiqueta) {
+        return { metodo: metodos.length ? metodos[0].id : 0, monto: r2(monto), referencia: '', etiqueta: etiqueta || '', tocado: false };
+    }
+
+    function reiniciarPagos() {
+        pagos = [pagoNuevo(total)];
+        dibujarPagos();
+    }
+
+    function pagado() {
+        return r2(pagos.reduce((s, p) => s + (Number(p.monto) || 0), 0));
+    }
+
+    function dibujarPagos() {
+        const varios = pagos.length > 1;
+        el('vr-pagos-titulo').textContent = varios ? 'Pagos' : 'Pago';
+
+        listaPagos.replaceChildren(...pagos.map((pago, indice) => {
+            const li = crear('li', 'vr-pago');
+            const datos = metodo(pago.metodo);
+            const nombre = pago.etiqueta || (varios ? 'Pago ' + (indice + 1) : '');
+
+            if (nombre || varios) {
+                const cabeza = crear('div', 'vr-pago__cabeza');
+                cabeza.append(crear('span', 'vr-pago__nombre', nombre));
+                if (varios) {
+                    cabeza.append(botonIcono('ti-x', 'Quitar ' + (nombre || 'este pago'), () => {
+                        pagos.splice(indice, 1);
+                        if (pagos.length === 1) pagos[0].etiqueta = '';
+                        dibujarPagos();
+                    }, 'vr-pago__quitar'));
+                }
+                li.append(cabeza);
+            }
+
+            // Método: botones grandes, uno por forma de pago
+            const grupo = crear('div', 'vr-pago__metodos');
+            grupo.setAttribute('role', 'radiogroup');
+            grupo.setAttribute('aria-label', 'Forma de pago' + (nombre ? ' de ' + nombre : ''));
+            metodos.forEach(m => {
+                const b = crear('button', 'vr-pago__metodo' + (m.id === Number(pago.metodo) ? ' activo' : ''), m.nombre);
+                b.type = 'button';
+                b.setAttribute('role', 'radio');
+                b.setAttribute('aria-checked', m.id === Number(pago.metodo) ? 'true' : 'false');
+                b.addEventListener('click', () => { pago.metodo = m.id; dibujarPagos(); });
+                grupo.append(b);
+            });
+            li.append(grupo);
+
+            // Monto: en efectivo es lo que entrega la persona (con billetes rápidos que se suman)
+            const fila = crear('div', 'vr-pago__fila');
+            const etiquetaMonto = crear('label', 'vr-etiqueta', datos.efectivo ? 'Recibido (₡)' : 'Monto (₡)');
+            const idMonto = 'vr-monto-' + indice;
+            etiquetaMonto.htmlFor = idMonto;
+            const monto = crear('input', 'vr-campo vr-campo--grande num');
+            monto.type = 'number';
+            monto.id = idMonto;
+            monto.min = '0';
+            monto.step = '0.01';
+            monto.inputMode = 'decimal';
+            monto.value = pago.monto ? String(pago.monto) : '';
+            monto.addEventListener('input', () => {
+                pago.monto = r2(parseFloat(monto.value) || 0);
+                pago.tocado = true;
+                actualizarSaldo();
+            });
+            fila.append(etiquetaMonto, monto);
+            li.append(fila);
+
+            if (datos.efectivo) {
+                const billetes = crear('div', 'vr-billetes');
+                billetes.setAttribute('role', 'group');
+                billetes.setAttribute('aria-label', 'Billetes recibidos');
+                (config.billetes || []).forEach(valor => {
+                    const b = crear('button', 'vr-billete num', '₡' + (valor / 1000) + ' mil');
+                    b.type = 'button';
+                    b.setAttribute('aria-label', 'Suma ' + crc(valor));
+                    b.addEventListener('click', () => {
+                        // Tocar varios billetes los suma; el primero reemplaza el monto exacto propuesto
+                        pago.monto = r2((pago.tocado ? (Number(pago.monto) || 0) : 0) + valor);
+                        pago.tocado = true;
+                        dibujarPagos();
+                    });
+                    billetes.append(b);
+                });
+                const exacto = crear('button', 'vr-billete', 'Exacto');
+                exacto.type = 'button';
+                exacto.addEventListener('click', () => {
+                    pago.monto = r2(Math.max(0, total - (pagado() - (Number(pago.monto) || 0))));
+                    pago.tocado = true;
+                    dibujarPagos();
+                });
+                billetes.append(exacto);
+                li.append(billetes);
+            } else {
+                const ref = crear('input', 'vr-campo');
+                ref.type = 'text';
+                ref.maxLength = 100;
+                ref.autocomplete = 'off';
+                ref.placeholder = 'Referencia (comprobante, últimos dígitos)';
+                ref.value = pago.referencia;
+                ref.setAttribute('aria-label', 'Referencia' + (nombre ? ' de ' + nombre : ''));
+                ref.addEventListener('input', () => { pago.referencia = ref.value; });
+                li.append(ref);
+            }
+            return li;
+        }));
+
+        actualizarSaldo();
+    }
+
+    function actualizarSaldo() {
+        const diferencia = r2(pagado() - total);
+        const saldo = el('vr-saldo');
+        const hayEfectivo = pagos.some(p => metodo(p.metodo).efectivo);
+        let bloqueo = '';
+
+        saldo.className = 'vr-saldo';
+        if (diferencia < 0) {
+            saldo.classList.add('vr-saldo--falta');
+            saldo.replaceChildren('Falta ', crear('strong', 'num', crc(-diferencia)));
+            bloqueo = 'falta';
+        } else if (diferencia > 0) {
+            saldo.classList.add('vr-saldo--vuelto');
+            saldo.replaceChildren('Vuelto ', crear('strong', 'num', crc(diferencia)));
+            if (!hayEfectivo) {
+                saldo.classList.add('vr-saldo--falta');
+                saldo.replaceChildren('Sobran ', crear('strong', 'num', crc(diferencia)), ': el vuelto solo se da en efectivo.');
+                bloqueo = 'sobra';
+            }
+        } else {
+            saldo.replaceChildren('Pago exacto');
+        }
+
+        textoCobrar.textContent = lineas.size ? 'Cobrar ' + crc(total) : 'Cobrar';
+        botonCobrar.disabled = enviando || lineas.size === 0 || !config.turnoAbierto || !!bloqueo || pagos.some(p => !(p.monto > 0));
+    }
+
+    el('vr-otro-pago').addEventListener('click', () => {
+        if (pagos.length >= 20) return;
+        const falta = r2(Math.max(0, total - pagado()));
+        if (pagos.length === 1 && !pagos[0].etiqueta && falta === 0) {
+            // Combinar: el primero queda con la mitad y el nuevo con el resto
+            const mitad = r2(total / 2);
+            pagos[0].monto = mitad;
+            pagos[0].tocado = true;
+            pagos.push(pagoNuevo(r2(total - mitad)));
+        } else {
+            pagos.push(pagoNuevo(falta));
+        }
+        const siguiente = metodos.find(m => !pagos.slice(0, -1).some(p => p.metodo === m.id));
+        if (siguiente) pagos[pagos.length - 1].metodo = siguiente.id;
+        pagos[pagos.length - 1].tocado = true;
+        dibujarPagos();
+        const montos = listaPagos.querySelectorAll('input[type="number"]');
+        if (montos.length) montos[montos.length - 1].focus();
     });
+
+    el('vr-dividir').addEventListener('click', evento => {
+        if (!window.DividirCuenta || lineas.size === 0) return;
+        DividirCuenta.abrir({
+            total,
+            subtotal,
+            items: Array.from(lineas.values()).map(l => ({ nombre: l.nombre, cantidad: l.cantidad, precio: l.precio })),
+            devolverFoco: evento.currentTarget,
+            alAplicar: partes => {
+                pagos = partes.map(parte => Object.assign(pagoNuevo(parte.monto, parte.etiqueta), { tocado: true }));
+                dibujarPagos();
+            },
+        });
+    });
+
+    // ------------------------------------------------------------------ Panel de cobro
+
+    const panel = el('vr-cobro');
+
+    function abrirCobro() {
+        if (lineas.size === 0) return;
+        if (!pagos.length) reiniciarPagos();
+        calcular();
+        panel.showModal();
+        botonCobrar.focus();
+    }
+
+    el('vr-abrir-cobro').addEventListener('click', abrirCobro);
+    el('vr-cerrar-cobro').addEventListener('click', () => panel.close());
+    panel.addEventListener('click', evento => { if (evento.target === panel) panel.close(); });
 
     // ------------------------------------------------------------------ Cobro
 
     async function cobrar() {
         if (botonCobrar.disabled || enviando) return;
-        const metodo = metodoActual();
         enviando = true;
-        actualizarPago();
+        actualizarSaldo();
         Restaurante.cargando(botonCobrar, true);
 
-        const pagado = montoRecibido();
+        const totalPagado = pagado();
         const cuerpo = {
             token_idempotencia: token,
             nombre_cliente: el('vr-nombre').value.trim() || null,
             descuento: parseFloat(el('vr-descuento').value) || 0,
             lineas: Array.from(lineas.values()).map(l => ({ id_producto: Number(l.id), cantidad: l.cantidad, notas: l.notas.trim() || null })),
-            pagos: [{ id_metodo_pago: Number(metodo.value), monto: pagado, referencia: esEfectivo() ? null : (el('vr-referencia').value.trim() || null) }],
+            pagos: pagos.map(p => ({
+                id_metodo_pago: Number(p.metodo),
+                monto: r2(p.monto),
+                referencia: metodo(p.metodo).efectivo ? null : (p.referencia.trim() || null),
+            })),
         };
 
         try {
@@ -260,8 +447,9 @@
             const resultado = await respuesta.json().catch(() => ({}));
 
             if (respuesta.ok && resultado.success) {
-                const vuelto = r2(pagado - total);
+                const vuelto = r2(totalPagado - total);
                 token = nuevoToken();
+                panel.close();
                 vaciar();
                 mostrarHecho(resultado, vuelto);
                 return;
@@ -274,7 +462,7 @@
         } finally {
             enviando = false;
             Restaurante.cargando(botonCobrar, false);
-            actualizarPago();
+            actualizarSaldo();
         }
     }
 
@@ -321,7 +509,8 @@
             buscar.select();
         } else if (evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
             evento.preventDefault();
-            cobrar();
+            // Primero abre el cobro; con el panel abierto, cobra
+            if (panel.open) cobrar(); else abrirCobro();
         } else if (evento.key === 'Escape' && !el('vr-hecho').hidden) {
             el('vr-hecho-nueva').click();
         }
@@ -360,6 +549,7 @@
     }
 
     dibujar();
+    reiniciarPagos();
     filtrar();
     buscar.focus({ preventScroll: true });
 })();

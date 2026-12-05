@@ -6,6 +6,7 @@
 @push('css')
     <link rel="stylesheet" href="{{ asset('css/modulos/caja.css') }}?v={{ @filemtime(public_path('css/modulos/caja.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/sistema/impresora-termica.css') }}?v={{ @filemtime(public_path('css/sistema/impresora-termica.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/sistema/dividir-cuenta.css') }}?v={{ @filemtime(public_path('css/sistema/dividir-cuenta.css')) }}">
 @endpush
 
 @section('contenido')
@@ -162,9 +163,14 @@
 
                     <h3 class="cobro-sub cobro-sub--separado">Pagos</h3>
                     <div id="cobro-pagos"></div>
-                    <button type="button" id="agregar-pago" class="btn-agregar-pago">
-                        <i class="ti ti-plus"></i> Agregar pago
-                    </button>
+                    <div class="pagos-acciones">
+                        <button type="button" id="agregar-pago" class="btn-agregar-pago">
+                            <i class="ti ti-plus" aria-hidden="true"></i> Agregar pago
+                        </button>
+                        <button type="button" id="dividir-cuenta" class="btn-agregar-pago">
+                            <i class="ti ti-users" aria-hidden="true"></i> Dividir cuenta
+                        </button>
+                    </div>
 
                     <div class="cobro-fila"><span class="gris">Pagado</span><span id="r-pagado" class="num">₡0,00</span></div>
                     <div class="cobro-fila"><span class="gris" id="r-dif-label">Falta</span><span
@@ -246,6 +252,7 @@
     @endphp
     <script type="application/json" id="datos-caja">@json($datosCaja)</script>
     <script src="{{ asset('js/sistema/impresora-termica.js') }}?v={{ @filemtime(public_path('js/sistema/impresora-termica.js')) }}"></script>
+    <script src="{{ asset('js/sistema/dividir-cuenta.js') }}?v={{ @filemtime(public_path('js/sistema/dividir-cuenta.js')) }}"></script>
     <script src="{{ asset('js/modulos/caja.js') }}?v={{ @filemtime(public_path('js/modulos/caja.js')) }}"></script>
     <script src="{{ asset('js/modulos/clientes-caja.js') }}?v={{ @filemtime(public_path('js/modulos/clientes-caja.js')) }}"></script>
 @endpush

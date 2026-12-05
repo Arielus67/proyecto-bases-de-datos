@@ -31,7 +31,7 @@ use Throwable;
 /**
  * Cuentas del personal de cualquier restaurante desde la consola: crear, ver, editar (con su
  * rol), activar o desactivar, bloquear por un tiempo, cerrar su sesión, generar el enlace de
- * contraseña y eliminar. Usa los mismos procedimientos que el panel del restaurante
+ * contraseña, restablecer la contraseña y eliminar. Usa los mismos procedimientos que el panel del restaurante
  * (sp_empleado_insertar / actualizar / eliminar), que protegen las relaciones y al último
  * administrador. Las cuentas de la consola (operadores) no se tocan desde aquí.
  */
@@ -285,6 +285,60 @@ class PersonalController extends Controller
             $empresa->id_empresa, 'usuario', $this->idUsuario($empresa, $empleado));
 
         return back()->with('enlace', ['titulo' => "Enlace para que {$nombre} cree o cambie su contraseña", 'url' => $url, 'correo' => $correo]);
+    }
+
+    /**
+     * Pone una contraseña nueva (la escrita o una generada) y cierra la sesión abierta. La
+     * generada se muestra una sola vez para dársela a la persona; la consola no la guarda.
+     */
+    public function contrasena(Request $request, EmpresaCliente $empresa, int $empleado)
+    {
+        $this->exigirDisponible($empresa);
+        $datos = $request->validate([
+            'modo' => ['required', Rule::in(['generar', 'escribir'])],
+            'contrasena' => ['exclude_unless:modo,escribir', 'required', 'string', 'confirmed', Password::defaults()],
+        ], [], ['contrasena' => 'contraseña nueva']);
+
+        $clave = $datos['modo'] === 'generar' ? self::contrasenaGenerada() : $datos['contrasena'];
+
+        try {
+            [$nombre, $correo] = Inquilino::conEmpresa($empresa, function () use ($empleado, $clave) {
+                $cuenta = Empleado::findOrFail($empleado);
+                $cuenta->forceFill(['contrasena_hash' => Hash::make($clave)])->save();
+                SesionUnica::cerrar((int) $cuenta->id_empleado);
+
+                return [$cuenta->nombre . ' ' . $cuenta->apellido, $cuenta->correo];
+            });
+        } catch (Throwable $e) {
+            Log::error('Consola: no se pudo restablecer la contraseña', ['empresa' => $empresa->id_empresa, 'empleado' => $empleado, 'error' => $e->getMessage()]);
+
+            return back()->with('error', 'No se pudo cambiar la contraseña. Intente de nuevo.');
+        }
+
+        BitacoraPlataforma::registrar('contrasena_restablecida', "Contraseña restablecida para {$nombre} ({$correo}) de «{$empresa->nombre}». Se cerró su sesión.",
+            $empresa->id_empresa, 'usuario', $this->idUsuario($empresa, $empleado));
+
+        return back()->with('contrasena_nueva', [
+            'nombre' => $nombre,
+            'correo' => $correo,
+            'clave' => $datos['modo'] === 'generar' ? $clave : null,
+        ]);
+    }
+
+    /** Fácil de dictar: sin caracteres que se confunden (0/O, 1/l/I) y cumple Password::defaults(). */
+    public static function contrasenaGenerada(): string
+    {
+        $grupos = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789'];
+        $todos = implode('', $grupos);
+        $letras = array_map(fn ($g) => $g[random_int(0, strlen($g) - 1)], $grupos);
+
+        while (count($letras) < 12) {
+            $letras[] = $todos[random_int(0, strlen($todos) - 1)];
+        }
+
+        shuffle($letras);
+
+        return implode('-', str_split(implode('', $letras), 4));
     }
 
     /**

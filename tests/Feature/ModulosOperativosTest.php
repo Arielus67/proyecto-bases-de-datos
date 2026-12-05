@@ -320,6 +320,18 @@ class ModulosOperativosTest extends TestCase
         $this->assertStringContainsString('impresora-termica: ok', $resultado->output());
     }
 
+    public function test_el_reparto_de_la_cuenta_dividida_pasa_sus_pruebas(): void
+    {
+        if (\Illuminate\Support\Facades\Process::run('node --version')->failed()) {
+            $this->markTestSkipped('Node.js no está disponible.');
+        }
+
+        $resultado = \Illuminate\Support\Facades\Process::path(base_path())->run(['node', 'tests/js/dividir-cuenta.test.js']);
+
+        $this->assertTrue($resultado->successful(), $resultado->errorOutput() . $resultado->output());
+        $this->assertStringContainsString('dividir-cuenta: ok', $resultado->output());
+    }
+
     private function datosTermicos(string $html): array
     {
         $this->assertMatchesRegularExpression('#<script type="application/json" id="ticket-termico">(.*?)</script>#s', $html);

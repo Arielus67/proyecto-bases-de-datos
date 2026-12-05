@@ -1,0 +1,281 @@
+/* Dividir la cuenta (js/sistema/dividir-cuenta.js): caja y venta rápida */
+
+.dividir {
+    /* El reinicio del sistema quita el margen de los dialog: se centra a mano */
+    inset: 0;
+    margin: auto;
+    width: min(560px, calc(100vw - 2 * var(--esp-4)));
+    max-height: min(760px, calc(100dvh - 2 * var(--esp-4)));
+    padding: 0;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-lg);
+    background: var(--superficie);
+    color: var(--texto);
+    box-shadow: var(--sombra-lg);
+}
+
+.dividir[open] {
+    display: flex;
+    flex-direction: column;
+    animation: dividir-entrar var(--duracion) var(--curva-salida) both;
+}
+
+.dividir::backdrop {
+    background: rgb(15 31 30 / .45);
+}
+
+@keyframes dividir-entrar {
+    from { opacity: 0; transform: translateY(8px) scale(.985); }
+}
+
+.dividir__cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding: var(--esp-4) var(--esp-5);
+    border-bottom: 1px solid var(--borde-suave);
+}
+
+.dividir__titulo {
+    font-size: var(--texto-lg);
+    font-weight: 700;
+}
+
+.dividir__cerrar {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radio-sm);
+    color: var(--texto-suave);
+}
+
+.dividir__cerrar:hover {
+    background: var(--superficie-suave);
+    color: var(--texto);
+}
+
+.dividir__cuerpo {
+    display: grid;
+    gap: var(--esp-4);
+    padding: var(--esp-4) var(--esp-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.dividir__resumen {
+    color: var(--texto-medio);
+}
+
+.dividir__resumen strong {
+    color: var(--texto);
+    font-size: var(--texto-md);
+}
+
+.dividir__modos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--esp-1);
+    padding: var(--esp-1);
+    border-radius: var(--radio);
+    background: var(--superficie-hundida);
+}
+
+.dividir__modo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--esp-2);
+    min-height: 44px;
+    border-radius: var(--radio-sm);
+    color: var(--texto-medio);
+    font-weight: 600;
+    transition: background-color var(--duracion-rapida) var(--curva), color var(--duracion-rapida) var(--curva);
+}
+
+.dividir__modo.activo {
+    background: var(--superficie);
+    color: var(--primario-texto);
+    box-shadow: var(--sombra-xs);
+}
+
+.dividir__modo:disabled {
+    color: var(--texto-tenue);
+    cursor: not-allowed;
+}
+
+.dividir__personas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+}
+
+.dividir__etiqueta {
+    font-weight: 600;
+}
+
+.dividir__contador {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--esp-1);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+}
+
+.dividir__paso {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--primario-texto);
+}
+
+.dividir__paso:disabled {
+    color: var(--texto-tenue);
+    cursor: not-allowed;
+}
+
+.dividir__numero {
+    min-width: 2.5ch;
+    font-size: var(--texto-md);
+    font-weight: 700;
+    text-align: center;
+}
+
+.dividir__productos {
+    display: grid;
+    gap: var(--esp-2);
+}
+
+.dividir__ayuda {
+    font-size: var(--texto-sm);
+    color: var(--texto-suave);
+}
+
+.dividir__lista {
+    display: grid;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio);
+}
+
+.dividir__producto {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--esp-1) var(--esp-3);
+    padding: var(--esp-3);
+}
+
+.dividir__producto + .dividir__producto {
+    border-top: 1px solid var(--borde-suave);
+}
+
+.dividir__producto-nombre {
+    font-weight: 600;
+}
+
+.dividir__producto-precio {
+    color: var(--texto-medio);
+}
+
+.dividir__quienes {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-1);
+}
+
+.dividir__quien {
+    min-width: 40px;
+    min-height: 36px;
+    padding: 0 var(--esp-3);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio-sm);
+    background: var(--superficie);
+    font-weight: 600;
+    color: var(--texto-medio);
+}
+
+.dividir__quien:hover {
+    border-color: var(--primario);
+}
+
+.dividir__quien.activo {
+    border-color: var(--primario);
+    background: var(--primario);
+    color: var(--sobre-primario);
+}
+
+.dividir__partes {
+    display: grid;
+    gap: var(--esp-1);
+    padding: var(--esp-3) var(--esp-4);
+    border-radius: var(--radio);
+    background: var(--superficie-suave);
+    list-style: none;
+}
+
+.dividir__parte {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    min-height: 28px;
+    align-items: center;
+}
+
+.dividir__parte .num {
+    font-weight: 700;
+}
+
+.dividir__pie {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--esp-2);
+    padding: var(--esp-3) var(--esp-5) var(--esp-4);
+    border-top: 1px solid var(--borde-suave);
+}
+
+.dividir__boton {
+    min-height: 44px;
+    padding: 0 var(--esp-5);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    background: var(--superficie);
+    font-weight: 600;
+}
+
+.dividir__boton--principal {
+    border-color: var(--primario);
+    background: var(--primario);
+    color: var(--sobre-primario);
+}
+
+.dividir__boton--principal:hover {
+    background: var(--primario-hover);
+}
+
+.dividir :focus-visible {
+    outline: none;
+    box-shadow: var(--foco);
+}
+
+@media (max-width: 480px) {
+    .dividir__cabeza,
+    .dividir__cuerpo {
+        padding-inline: var(--esp-4);
+    }
+
+    .dividir__pie {
+        padding-inline: var(--esp-4);
+    }
+
+    .dividir__pie .dividir__boton {
+        flex: 1 1 auto;
+        padding: 0 var(--esp-3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dividir[open] { animation: none; }
+}
