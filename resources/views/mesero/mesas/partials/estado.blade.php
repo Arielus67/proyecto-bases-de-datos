@@ -1,6 +1,6 @@
 @if ($listos->isNotEmpty())
     <div class="entregas">
-        <h3 class="entregas-titulo"><i class="ti ti-bell-ringing"></i> Listos para entregar</h3>
+        <h3 class="entregas-titulo"><i class="ti ti-bell-ringing"></i> {{ ($conPantalla ?? true) ? 'Listos para entregar' : 'Por entregar' }}</h3>
 
         <div class="entregas-grid">
             @foreach ($listos as $l)

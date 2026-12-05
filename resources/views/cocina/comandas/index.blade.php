@@ -8,6 +8,13 @@
 @endpush
 
 @section('contenido')
+    @if (\App\Support\Modalidad::conComandera())
+        <p class="kds-aviso-modalidad" role="note">
+            <i class="ti ti-printer" aria-hidden="true"></i>
+            Este negocio trabaja con comandera: los pedidos salen impresos.
+            @accesible(route('comandera.index'))<a href="{{ route('comandera.index') }}">Abrir la comandera</a>@endaccesible
+        </p>
+    @endif
     <div class="kds-top">
         <div class="kds-top-info">
             <div class="kds-top-icono">

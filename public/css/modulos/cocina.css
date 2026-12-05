@@ -390,3 +390,21 @@
 /* Cambios hechos sin internet que todavía no llegaron al servidor */
 .kds-card--por-enviar .pendiente-envio { margin: 0 16px 8px; align-self: flex-start; }
 .kds-card--lista-sin-enviar { opacity: 0.6; }
+
+.kds-aviso-modalidad {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--esp-2);
+    align-items: center;
+    margin-bottom: var(--esp-4);
+    padding: var(--esp-3) var(--esp-4);
+    border: 1px solid var(--info-200);
+    border-radius: var(--radio);
+    background: var(--info-50);
+    color: var(--info-700);
+}
+
+.kds-aviso-modalidad a {
+    font-weight: 600;
+    text-decoration: underline;
+}

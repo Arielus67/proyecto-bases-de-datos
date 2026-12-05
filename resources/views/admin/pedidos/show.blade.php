@@ -15,7 +15,7 @@
     {{-- ========== DATOS GENERALES DEL PEDIDO (tabla PEDIDO) ========== --}}
     <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6 mb-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
-            <div><p class="text-gray-500">Mesa</p><p class="font-medium">Mesa {{ $item->mesa->numero_mesa ?? '—' }}</p></div>
+            <div><p class="text-gray-500">Lugar</p><p class="font-medium">{{ \App\Support\Modalidad::lugar($item->mesa?->numero_mesa !== null ? (int) $item->mesa->numero_mesa : null, $item->tipo_servicio ?? null, $item->nombre_cliente ?? null) }}</p></div>
             <div><p class="text-gray-500">Mesero</p><p class="font-medium">{{ $item->empleado->nombre ?? '—' }} {{ $item->empleado->apellido ?? '' }}</p></div>
             <div><p class="text-gray-500">Fecha</p><p class="font-medium">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</p></div>
             <div><p class="text-gray-500">Estado</p><p class="font-medium"><x-admin.badge :color="$item->estado === 'ANULADO' ? 'red' : 'blue'">{{ $item->estado }}</x-admin.badge></p></div>

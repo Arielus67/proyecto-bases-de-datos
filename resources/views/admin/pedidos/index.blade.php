@@ -28,11 +28,11 @@
     </form>
 
     {{-- ========== LISTADO DE PEDIDOS (tabla PEDIDO) ========== --}}
-    <x-admin.table :headers="['#', 'Mesa', 'Mesero', 'Fecha', 'Subtotal', 'Estado', 'Acciones']" buscar="Buscar por número, mesa, mesero o estado" :resultados="$items">
+    <x-admin.table :headers="['#', 'Lugar', 'Atendió', 'Fecha', 'Subtotal', 'Estado', 'Acciones']" buscar="Buscar por número, mesa, mesero o estado" :resultados="$items">
         @forelse ($items as $item)
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">#{{ $item->id_pedido }}</td>
-                <td class="px-4 py-3">Mesa {{ $item->mesa->numero_mesa ?? '—' }}</td>
+                <td class="px-4 py-3">{{ \App\Support\Modalidad::lugar($item->mesa?->numero_mesa !== null ? (int) $item->mesa->numero_mesa : null, $item->tipo_servicio ?? null, $item->nombre_cliente ?? null) }}</td>
                 <td class="px-4 py-3">{{ $item->empleado->nombre ?? '—' }} {{ $item->empleado->apellido ?? '' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
                 <td class="px-4 py-3">@colones($item->subtotal)</td>

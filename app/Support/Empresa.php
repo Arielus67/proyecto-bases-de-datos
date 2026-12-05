@@ -145,6 +145,9 @@ final class Empresa
             'responsable_datos' => null,
             'correo_privacidad' => null,
             'dias_retencion_bitacora' => 365,
+            'modo_operacion' => 'RESTAURANTE',
+            'modo_cocina' => 'PANTALLA',
+            'venta_rapida' => 0,
         ];
     }
 }

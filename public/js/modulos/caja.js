@@ -6,6 +6,8 @@
 
     const el = id => document.getElementById(id);
     const leerPedidos = () => Restaurante.datos('caja-datos') || {};
+    // «Mesa 4» o «Mostrador · Ana» (pedidos sin mesa)
+    const lugar = pedido => pedido.lugar || ('Mesa ' + pedido.mesa);
     const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
     const crc = v => '₡' + Number(v).toLocaleString('es-CR', {
         minimumFractionDigits: 2,
@@ -43,7 +45,7 @@
         actual = pedidos[card.dataset.id];
         document.querySelectorAll('.pedido-card').forEach(c => c.classList.toggle('seleccionado', c === card));
 
-        el('cobro-titulo').textContent = 'Pedido #' + actual.id + ' · Mesa ' + actual.mesa;
+        el('cobro-titulo').textContent = 'Pedido #' + actual.id + ' · ' + lugar(actual);
         el('cobro-vacio').hidden = true;
         el('cobro-form').hidden = false;
         el('cobro-form').classList.remove('entrada');
@@ -80,7 +82,8 @@
         // Las tasas vienen de Administración → Empresa (mismas que usa sp_cobrar_cuenta)
         const tasas = (document.getElementById('tasas-cobro') || {}).dataset || {};
         const iva = r2(base * (parseFloat(tasas.iva ?? '13') / 100));
-        const serv = r2(base * (parseFloat(tasas.servicio ?? '10') / 100));
+        // Una venta de mostrador no lleva impuesto de servicio (sp_cobrar_cuenta)
+        const serv = actual && actual.servicio === false ? 0 : r2(base * (parseFloat(tasas.servicio ?? '10') / 100));
         total = r2(base + iva + serv);
 
         el('r-subtotal').textContent = crc(sub);
@@ -184,7 +187,7 @@
                 metodo: 'POST',
                 cuerpo: payload,
                 tipo: 'cobro',
-                descripcion: 'Cobro del pedido #' + actual.id + ' (mesa ' + actual.mesa + ', ' + crc(total) + ')',
+                descripcion: 'Cobro del pedido #' + actual.id + ' (' + lugar(actual).toLowerCase() + ', ' + crc(total) + ')',
                 datos: { pedido: String(actual.id), total: total },
                 // Sin internet solo se guarda un cobro en efectivo
                 encolable: soloEfectivo
@@ -374,7 +377,7 @@
         const campo = nombre => ticket.querySelector('[data-tp="' + nombre + '"]');
         const pagado = r2(pagos.reduce((s, p) => s + (Number(p.monto) || 0), 0));
 
-        campo('pedido').textContent = 'Pedido #' + actual.id + ' · Mesa ' + actual.mesa;
+        campo('pedido').textContent = 'Pedido #' + actual.id + ' · ' + lugar(actual);
         campo('fecha').textContent = new Date(entrada.creado).toLocaleString('es-CR', { hour12: false });
         campo('items').replaceChildren(...actual.items.map(i => {
             const li = document.createElement('li');
@@ -413,7 +416,7 @@
                 items: actual.items.map(i => ({ cantidad: Number(i.cantidad) || 0, nombre: String(i.nombre).toUpperCase(), unitario: Number(i.precio) || 0 })),
                 totales: filas.slice(0, 4),
                 total: ['TOTAL', total],
-                datos: [['Pedido', '#' + actual.id], ['Mesa', String(actual.mesa)], ['Efectivo', crc(pagado)], ['Vuelto', crc(Math.max(0, r2(pagado - total)))],
+                datos: [['Pedido', '#' + actual.id], ['Lugar', lugar(actual)], ['Efectivo', crc(pagado)], ['Vuelto', crc(Math.max(0, r2(pagado - total)))],
                     ['Fecha', campo('fecha').textContent]],
                 pie: ['Referencia: ' + entrada.id.slice(0, 8).toUpperCase()],
             };

@@ -28,6 +28,8 @@ class Empleado extends Authenticatable
         'mesero.usar' => 'mesero.index',
         'cocina.usar' => 'cocina.index',
         'caja.usar' => 'caja.index',
+        'venta_rapida.usar' => 'venta-rapida.index',
+        'comandera.usar' => 'comandera.index',
         'pedidos.ver' => 'admin.pedidos.index',
         'facturas.ver' => 'admin.facturas.index',
         'productos.ver' => 'admin.productos.index',
@@ -85,12 +87,22 @@ class Empleado extends Authenticatable
 
     public function rutaInicio(): ?string
     {
-        foreach (self::PANTALLAS_DE_INICIO as $permiso => $ruta) {
-            if ($this->tienePermiso($permiso)) {
+        $pantallas = self::PANTALLAS_DE_INICIO;
+
+        // Soda o cafetería: la caja abre en la venta rápida
+        if (\App\Support\Modalidad::esMostrador()) {
+            $pantallas = ['dashboard.ver' => 'admin.dashboard', 'venta_rapida.usar' => 'venta-rapida.index'] + $pantallas;
+        }
+
+        $permitidas = array_filter($pantallas, fn ($ruta, $permiso) => $this->tienePermiso($permiso), ARRAY_FILTER_USE_BOTH);
+
+        // Primero las pantallas que la modalidad de servicio usa (sin pantalla de cocina, el cocinero va a la comandera)
+        foreach ($permitidas as $ruta) {
+            if (\App\Support\Modalidad::pantallaVisible($ruta)) {
                 return route($ruta);
             }
         }
 
-        return null;
+        return $permitidas === [] ? null : route(reset($permitidas));
     }
 }

@@ -671,3 +671,15 @@
 
 /* Pedido cobrado sin internet que todavía no llegó al servidor */
 .pedido-card--cobrado-sin-enviar { display: none; }
+
+.btn-turno--principal {
+    margin-right: auto;
+    border-color: var(--primario);
+    background: var(--primario);
+    color: var(--sobre-primario);
+}
+
+.btn-turno--principal:hover {
+    background: var(--primario-hover);
+    color: var(--sobre-primario);
+}

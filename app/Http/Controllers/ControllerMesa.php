@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Mesa;
 use App\Models\Producto;
 use App\Models\BitacoraEvento;
+use App\Support\Modalidad;
 use App\Support\Sp;
 use Illuminate\Support\Facades\Log;
 
@@ -27,10 +28,17 @@ class ControllerMesa extends Controller
             ->whereIn('estado', self::ESTADOS_ABIERTOS)
             ->pluck('id_pedido', 'id_mesa');
 
-        // Pedidos que cocina ya dejó listos y esperan que el mesero los lleve
+        // Pedidos que esperan que el mesero los lleve. Con pantalla de cocina, los que cocina dejó
+        // listos; con comandera o sin cocina nadie los marca listos: todos los que no se han entregado.
+        $conPantalla = Modalidad::conPantalla();
+        $lineasPorEntregar = $conPantalla ? ['LISTO'] : ['PENDIENTE', 'PREPARANDO', 'LISTO'];
+
         $listos = $sql->table('PEDIDO as p')
             ->join('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
-            ->where('p.estado', 'LISTO')
+            ->whereIn('p.estado', Modalidad::estadosEntregables())
+            ->when(! $conPantalla, fn ($q) => $q->whereExists(fn ($e) => $e->from('DETALLE_PEDIDO as dx')
+                ->whereColumn('dx.id_pedido', 'p.id_pedido')
+                ->whereIn('dx.estado_cocina', $lineasPorEntregar)))
             ->orderBy('p.fecha_hora')
             ->select('p.id_pedido', 'm.numero_mesa', 'm.zona')
             ->get();
@@ -38,7 +46,7 @@ class ControllerMesa extends Controller
         $detallesListos = $listos->isEmpty() ? collect() : $sql->table('DETALLE_PEDIDO as d')
             ->join('PRODUCTO as pr', 'pr.id_producto', '=', 'd.id_producto')
             ->whereIn('d.id_pedido', $listos->pluck('id_pedido'))
-            ->where('d.estado_cocina', 'LISTO')
+            ->whereIn('d.estado_cocina', $lineasPorEntregar)
             ->orderBy('d.id_pedido')->orderBy('d.num_linea')
             ->select('d.id_pedido', 'pr.nombre_producto', 'd.cantidad')
             ->get()
@@ -46,7 +54,7 @@ class ControllerMesa extends Controller
 
         $vista = $request->ajax() ? 'mesero.mesas.partials.estado' : 'mesero.mesas.index';
 
-        return view($vista, compact('mesas', 'pedidosActivos', 'listos', 'detallesListos'));
+        return view($vista, compact('mesas', 'pedidosActivos', 'listos', 'detallesListos', 'conPantalla'));
     }
 
     public function productosMesa($id)
@@ -206,8 +214,8 @@ class ControllerMesa extends Controller
                     ->lockForUpdate()
                     ->value('estado');
 
-                if ($actual !== 'LISTO') {
-                    throw new \DomainException('El pedido no está listo para entregar.');
+                if (! in_array($actual, Modalidad::estadosEntregables(), true)) {
+                    throw new \DomainException($actual === 'ENTREGADO' ? 'El pedido ya se entregó.' : 'El pedido no está listo para entregar.');
                 }
 
                 $sql->table('PEDIDO')
@@ -216,7 +224,7 @@ class ControllerMesa extends Controller
 
                 $sql->table('DETALLE_PEDIDO')
                     ->where('id_pedido', $idPedido)
-                    ->where('estado_cocina', 'LISTO')
+                    ->whereIn('estado_cocina', Modalidad::conPantalla() ? ['LISTO'] : ['PENDIENTE', 'PREPARANDO', 'LISTO'])
                     ->update([
                         'estado_cocina'       => 'ENTREGADO',
                         'fecha_actualizacion' => now()->toDateTimeString(),

@@ -88,6 +88,22 @@ assert.ok(negros > 64 * 64 * 0.4 && negros < 64 * 64 * 0.6, 'difuminado: ' + neg
 const sinCajon = Array.from(I.construirTicket(datos, { ancho: 80, cajon: false })).join(',');
 assert.strictEqual(sinCajon.indexOf([0x1B, 0x70, 0x00, 0x19, 0xFA].join(',')), -1);
 
+// Comanda de cocina: sin precios, con la mesa, las notas y el corte de papel
+const comanda = Array.from(I.construirComanda({
+    estacion: 'Parrilla', lugar: 'MESA 4', pedido: 15, ronda: 2, hora: '12:30', atiende: 'Sofía',
+    lineas: [{ cantidad: 2, nombre: 'Casado', nota: 'sin cebolla' }], observaciones: 'Alergia al maní',
+}, { ancho: 80 }));
+const textoComanda = Buffer.from(comanda.filter(b => b >= 0x20 && b < 0x7F)).toString('latin1');
+['PARRILLA', 'MESA 4', 'Pedido #15', 'Ronda 2', '2 x CASADO', '>> sin cebolla', 'NOTA: Alergia al man'].forEach(t =>
+    assert.ok(textoComanda.includes(t), 'la comanda lleva ' + t));
+assert.ok(!textoComanda.includes('¢') && !/\d+,\d\d/.test(textoComanda), 'la comanda no lleva precios');
+assert.deepStrictEqual(comanda.slice(-4), [0x1D, 0x56, 0x42, 0x00], 'la comanda termina con el corte');
+
+// La comandera guarda su impresora aparte de la de la caja
+I.perfil('comandera');
+assert.strictEqual(I.configuracion().tipo, 'sistema');
+I.perfil(null);
+
 // Una impresora guardada en un navegador que no la soporta vuelve al diálogo del sistema
 memoria['impresora-termica'] = JSON.stringify({ tipo: 'bluetooth', ancho: 58, nombre: 'MPT-II' });
 assert.strictEqual(I.configurada(), false);

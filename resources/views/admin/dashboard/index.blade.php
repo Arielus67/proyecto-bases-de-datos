@@ -283,7 +283,7 @@
                                 @endphp
                                 <tr data-estado="{{ $estado }}" data-busqueda="{{ strtolower('#' . $pedido->id_pedido . ' ' . ($pedido->mesa->numero_mesa ?? '') . ' ' . ($pedido->empleado->nombre ?? '') . ' ' . $pedido->estado) }}">
                                     <td><span class="pedidos__numero num">#{{ $pedido->id_pedido }}</span></td>
-                                    <td><span class="pedidos__mesa"><i class="ti ti-armchair"></i> {{ $pedido->mesa->numero_mesa ?? '—' }}</span></td>
+                                    <td><span class="pedidos__mesa"><i class="ti {{ $pedido->mesa ? 'ti-armchair' : 'ti-shopping-bag' }}"></i> {{ $pedido->mesa->numero_mesa ?? 'Llevar' }}</span></td>
                                     <td>
                                         <span class="pedidos__mesero">
                                             <span class="pedidos__avatar">{{ mb_strtoupper(mb_substr($pedido->empleado->nombre ?? '?', 0, 1)) }}</span>

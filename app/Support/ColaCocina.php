@@ -26,11 +26,15 @@ final class ColaCocina
     {
         $bd = DB::connection();
 
+        // Las ventas de mostrador ya están cobradas (FACTURADO) cuando llegan a la cocina
         $pedidos = $bd->table('PEDIDO')
-            ->whereIn('estado', self::ESTADOS_COCINA)
+            ->where(fn ($q) => $q->whereIn('estado', self::ESTADOS_COCINA)
+                ->orWhere(fn ($m) => $m->where('tipo_servicio', 'MOSTRADOR')
+                    ->where('estado', 'FACTURADO')
+                    ->where('fecha_hora', '>=', now()->subHours(12)->toDateTimeString())))
             ->orderBy('fecha_hora')
             ->orderBy('id_pedido')
-            ->get(['id_pedido', 'id_mesa', 'estado', 'fecha_hora']);
+            ->get(['id_pedido', 'id_mesa', 'estado', 'fecha_hora', 'tipo_servicio', 'nombre_cliente']);
 
         if ($pedidos->isEmpty()) {
             return collect();
@@ -41,7 +45,7 @@ final class ColaCocina
             ->whereIn('estado_cocina', self::LINEAS_PENDIENTES)
             ->orderBy('ronda')
             ->orderBy('num_linea')
-            ->get(['id_pedido', 'num_linea', 'id_producto', 'cantidad', 'notas', 'ronda', 'fecha_envio'])
+            ->get(['id_pedido', 'num_linea', 'id_producto', 'cantidad', 'notas', 'ronda', 'fecha_envio', 'estado_cocina'])
             ->groupBy('id_pedido');
 
         return $pedidos
@@ -49,11 +53,16 @@ final class ColaCocina
             ->map(function ($p) use ($lineas) {
                 $suyas = $lineas[$p->id_pedido];
 
+                $mostrador = ($p->tipo_servicio ?? 'MESA') === 'MOSTRADOR';
+
                 return (object) [
                     'id'         => (int) $p->id_pedido,
                     'id_pedido'  => (int) $p->id_pedido,
-                    'id_mesa'    => (int) $p->id_mesa,
-                    'estado'     => $p->estado,
+                    'id_mesa'    => $p->id_mesa !== null ? (int) $p->id_mesa : null,
+                    'mostrador'  => $mostrador,
+                    'cliente'    => $p->nombre_cliente ?? null,
+                    // Un pedido de mostrador no cambia de estado en cocina: el estado sale de sus líneas
+                    'estado'     => $mostrador ? self::estadoMostrador($suyas) : $p->estado,
                     'created_at' => Carbon::parse($p->fecha_hora),
                     // Hora en que se envió la ronda pendiente más antigua (el tiempo de espera es real)
                     'ronda_at'   => Carbon::parse($suyas->min('fecha_envio') ?? $p->fecha_hora),
@@ -67,5 +76,11 @@ final class ColaCocina
                 ];
             })
             ->values();
+    }
+
+    /** ABIERTO si la cocina no ha empezado ninguna línea; EN_PREPARACION si ya empezó. */
+    public static function estadoMostrador(Collection $lineas): string
+    {
+        return $lineas->contains(fn ($l) => ($l->estado_cocina ?? 'PENDIENTE') === 'PREPARANDO') ? 'EN_PREPARACION' : 'ABIERTO';
     }
 }

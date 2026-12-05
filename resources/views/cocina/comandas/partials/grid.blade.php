@@ -21,11 +21,19 @@
         <div class="kds-card-header">
             <div class="kds-header-fila">
                 <div class="kds-mesa-info">
-                    <i class="ti ti-armchair"></i>
-                    <div>
-                        <span class="kds-etiqueta">Mesa</span>
-                        <h3 class="kds-mesa-nombre">Mesa {{ $numerosMesa[$comanda->id_mesa] ?? $comanda->id_mesa }}</h3>
-                    </div>
+                    @if ($comanda->mostrador ?? false)
+                        <i class="ti ti-shopping-bag"></i>
+                        <div>
+                            <span class="kds-etiqueta">Para llevar</span>
+                            <h3 class="kds-mesa-nombre">Orden {{ \App\Http\Controllers\VentaRapidaController::numeroOrden($comanda->id_pedido) }}@if ($comanda->cliente) · {{ $comanda->cliente }}@endif</h3>
+                        </div>
+                    @else
+                        <i class="ti ti-armchair"></i>
+                        <div>
+                            <span class="kds-etiqueta">Mesa</span>
+                            <h3 class="kds-mesa-nombre">Mesa {{ $numerosMesa[$comanda->id_mesa] ?? $comanda->id_mesa }}</h3>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="kds-pedido">

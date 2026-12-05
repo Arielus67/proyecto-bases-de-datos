@@ -14,6 +14,13 @@
     <x-admin.flash />
 
     <div class="caja-barra">
+        @if (\App\Support\Modalidad::ventaRapida())
+            @accesible(route('venta-rapida.index'))
+                <a href="{{ route('venta-rapida.index') }}" class="btn-turno btn-turno--principal">
+                    <i class="ti ti-bolt"></i> Venta rápida
+                </a>
+            @endaccesible
+        @endif
         <a href="{{ route('caja.facturas') }}" class="btn-turno">
             <i class="ti ti-file-invoice"></i> Facturas emitidas
         </a>

@@ -26,7 +26,7 @@ class ControllerCocina extends Controller
             ->pluck('nombre_producto', 'id_producto')
             ->toArray();
 
-        $numerosMesa = Mesa::whereIn('id_mesa', $comandas->pluck('id_mesa')->unique()->values()->all())
+        $numerosMesa = Mesa::whereIn('id_mesa', $comandas->pluck('id_mesa')->filter()->unique()->values()->all())
             ->pluck('numero_mesa', 'id_mesa')
             ->toArray();
 
@@ -62,10 +62,24 @@ class ControllerCocina extends Controller
 
         try {
             $sql->transaction(function () use ($sql, $idPedido, $nuevoEstado, $origenesPermitidos, $estadoLinea, $lineasOrigen) {
-                $actual = $sql->table('PEDIDO')
+                $pedido = $sql->table('PEDIDO')
                     ->where('id_pedido', $idPedido)
                     ->lockForUpdate()
-                    ->value('estado');
+                    ->first(['estado', 'tipo_servicio']);
+
+                $actual = $pedido?->estado;
+
+                // Venta de mostrador: ya está cobrada; la cocina solo avanza sus líneas
+                $mostrador = $pedido && ($pedido->tipo_servicio ?? 'MESA') === 'MOSTRADOR' && $actual === 'FACTURADO';
+
+                if ($mostrador) {
+                    $pendientes = $sql->table('DETALLE_PEDIDO')
+                        ->where('id_pedido', $idPedido)
+                        ->whereIn('estado_cocina', ColaCocina::LINEAS_PENDIENTES)
+                        ->get(['estado_cocina']);
+
+                    $actual = $pendientes->isEmpty() ? 'LISTO' : ColaCocina::estadoMostrador($pendientes);
+                }
 
                 if (! in_array($actual, $origenesPermitidos[$nuevoEstado], true)) {
                     throw new \DomainException($actual
@@ -81,9 +95,11 @@ class ControllerCocina extends Controller
                 $ronda = (int) ((clone $lineas)->max('ronda') ?? 1);
                 $ahora = now();
 
-                $sql->table('PEDIDO')
-                    ->where('id_pedido', $idPedido)
-                    ->update(['estado' => $nuevoEstado]);
+                if (! $mostrador) {
+                    $sql->table('PEDIDO')
+                        ->where('id_pedido', $idPedido)
+                        ->update(['estado' => $nuevoEstado]);
+                }
 
                 $lineas->update([
                     'estado_cocina'       => $estadoLinea,

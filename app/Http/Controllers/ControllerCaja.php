@@ -14,19 +14,16 @@ use Illuminate\Support\Facades\Log;
 
 class ControllerCaja extends Controller
 {
-    /** Estados de pedido que se pueden cobrar desde Caja. */
-    private const ESTADOS_COBRABLES = ['LISTO', 'ENTREGADO'];
-
     public function index(Request $request)
     {
         $sql = DB::connection();
         $empleado = $request->user();
 
         $pedidos = $sql->table('PEDIDO as p')
-            ->join('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
-            ->whereIn('p.estado', self::ESTADOS_COBRABLES)
+            ->leftJoin('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
+            ->whereIn('p.estado', \App\Support\Modalidad::estadosCobrables())
             ->orderBy('p.fecha_hora')
-            ->select('p.id_pedido', 'p.estado', 'p.subtotal', 'p.fecha_hora', 'm.numero_mesa', 'm.zona')
+            ->select('p.id_pedido', 'p.estado', 'p.subtotal', 'p.fecha_hora', 'm.numero_mesa', 'm.zona', 'p.tipo_servicio', 'p.nombre_cliente')
             ->get();
 
         $detalles = $pedidos->isEmpty() ? collect() : $sql->table('DETALLE_PEDIDO as d')
@@ -41,7 +38,10 @@ class ControllerCaja extends Controller
         foreach ($pedidos as $p) {
             $pedidosJs[$p->id_pedido] = [
                 'id'       => (int) $p->id_pedido,
-                'mesa'     => (int) $p->numero_mesa,
+                'mesa'     => $p->numero_mesa !== null ? (int) $p->numero_mesa : null,
+                'lugar'    => \App\Support\Modalidad::lugar($p->numero_mesa !== null ? (int) $p->numero_mesa : null, $p->tipo_servicio ?? null, $p->nombre_cliente ?? null),
+                // Mostrador no lleva impuesto de servicio (sp_cobrar_cuenta)
+                'servicio' => ($p->tipo_servicio ?? 'MESA') !== 'MOSTRADOR',
                 'estado'   => $p->estado,
                 'subtotal' => (float) $p->subtotal,
                 'items'    => ($detalles[$p->id_pedido] ?? collect())->map(fn ($d) => [
@@ -97,14 +97,14 @@ class ControllerCaja extends Controller
 
         $facturas = DB::connection()->table('FACTURA as f')
             ->join('PEDIDO as p', 'p.id_pedido', '=', 'f.id_pedido')
-            ->join('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
+            ->leftJoin('MESA as m', 'm.id_mesa', '=', 'p.id_mesa')
             ->when(! $empleado->can('caja.supervisar'), fn ($q) => $q->where('f.id_empleado', $empleado->id_empleado))
             // Al buscar se revisan los últimos 90 días, para reimprimir un ticket más viejo
             ->whereDate('f.fecha_hora', '>=', now()->subDays($termino === null ? 7 : 90)->toDateString())
             ->tap(fn ($q) => \App\Support\Busqueda::aplicar($q, $termino, ['f.numero_factura', 'm.numero_mesa', 'f.estado']))
             ->orderByDesc('f.fecha_hora')
             ->limit(100)
-            ->select('f.numero_factura', 'f.fecha_hora', 'f.total', 'f.estado', 'f.id_turno', 'm.numero_mesa')
+            ->select('f.numero_factura', 'f.fecha_hora', 'f.total', 'f.estado', 'f.id_turno', 'm.numero_mesa', 'p.tipo_servicio', 'p.nombre_cliente')
             ->get();
 
         return view('cajero.facturas.emitidas', compact('facturas', 'termino'));
@@ -149,7 +149,7 @@ class ControllerCaja extends Controller
 
         $estado = DB::connection()->table('PEDIDO')->where('id_pedido', $idPedido)->value('estado');
 
-        if (! in_array($estado, self::ESTADOS_COBRABLES, true)) {
+        if (! in_array($estado, \App\Support\Modalidad::estadosCobrables(), true)) {
             return response()->json([
                 'success' => false,
                 'error'   => $estado ? 'El pedido está en estado ' . str_replace('_', ' ', $estado) . ' y no se puede cobrar.' : 'El pedido no existe.',

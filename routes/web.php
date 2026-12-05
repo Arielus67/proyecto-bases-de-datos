@@ -27,6 +27,9 @@ use App\Http\Controllers\FacturacionElectronicaController;
 use App\Http\Controllers\InsumoController;
 use App\Http\Controllers\MesaController;
 use App\Http\Controllers\MetodoPagoController;
+use App\Http\Controllers\ComanderaController;
+use App\Http\Controllers\ModalidadController;
+use App\Http\Controllers\VentaRapidaController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PedidoController;
 use App\Http\Controllers\PlanEmpresaController;
@@ -164,6 +167,9 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::delete('empleados/{empleado}/dos-pasos', [DosPasosController::class, 'restablecer'])->middleware('can:empleados.editar')->name('empleados.dos-pasos.restablecer');
     Route::get('empresa', [EmpresaController::class, 'edit'])->middleware('can:empresa.configurar')->name('empresa.edit');
     Route::put('empresa', [EmpresaController::class, 'update'])->middleware('can:empresa.configurar')->name('empresa.update');
+    // Modalidad de servicio: restaurante o mostrador, pantalla de cocina o comandera, ventas para llevar
+    Route::get('modalidad', [ModalidadController::class, 'edit'])->middleware('can:empresa.configurar')->name('modalidad.edit');
+    Route::put('modalidad', [ModalidadController::class, 'update'])->middleware('can:empresa.configurar')->name('modalidad.update');
 
     Route::get('clientes/{cliente}/exportar', [ClienteController::class, 'exportar'])->middleware('can:clientes.privacidad')->name('clientes.exportar');
     Route::patch('clientes/{cliente}/anonimizar', [ClienteController::class, 'anonimizar'])->middleware('can:clientes.privacidad')->name('clientes.anonimizar');
@@ -243,6 +249,19 @@ Route::middleware(['auth', 'can:caja.usar', 'rol.sql:cajero'])->group(function (
     Route::post('/caja/turnos/abrir', [ControllerCaja::class, 'abrirTurno'])->name('caja.turno.abrir');
     Route::get('/caja/turnos/{id}/resumen', [ControllerCaja::class, 'resumenTurno'])->name('caja.turno.resumen');
     Route::post('/caja/turnos/{id}/cerrar', [ControllerCaja::class, 'cerrarTurno'])->name('caja.turno.cerrar');
+});
+
+// Comandera: el equipo con la impresora de la cocina o del bar imprime cada pedido nuevo
+Route::middleware(['auth', 'can:comandera.usar', 'rol.sql:cocinero'])->group(function () {
+    Route::get('/comandera', [ComanderaController::class, 'index'])->name('comandera.index');
+    Route::post('/comandera/{id}/impresa', [ComanderaController::class, 'impresa'])->whereNumber('id')->middleware('throttle:120,1')->name('comandera.impresa');
+});
+
+// Venta rápida de mostrador (sodas, cafeterías y para llevar): vender y cobrar en un paso
+Route::middleware(['auth', 'can:venta_rapida.usar', 'rol.sql:cajero'])->group(function () {
+    Route::get('/venta-rapida', [VentaRapidaController::class, 'index'])->name('venta-rapida.index');
+    Route::post('/venta-rapida', [VentaRapidaController::class, 'store'])->middleware('idempotente')->name('venta-rapida.store');
+    Route::patch('/venta-rapida/{id}/entregar', [VentaRapidaController::class, 'entregar'])->whereNumber('id')->middleware('idempotente')->name('venta-rapida.entregar');
 });
 
 /*

@@ -7,6 +7,12 @@
     $codigo = \App\Support\CodigoBarras::code39($factura->numero_factura);
     $textoCodigo = \App\Support\CodigoBarras::texto($factura->numero_factura);
     $empresa = \App\Support\Empresa::datos();
+    // Venta de mostrador: sin mesa; lleva el número de orden con que se llama al cliente
+    $mostrador = ($factura->tipo_servicio ?? 'MESA') === 'MOSTRADOR';
+    $orden = $mostrador ? \App\Http\Controllers\VentaRapidaController::numeroOrden((int) $factura->id_pedido) : null;
+    $nombreCliente = $mostrador ? ($factura->nombre_cliente ?? null) : null;
+    $lugar = $mostrador ? 'Para llevar' : 'Mesa ' . $factura->numero_mesa;
+    $conServicio = ! $mostrador || (float) $factura->servicio > 0;
     // Logo que el restaurante subió en Configuración; sin logo queda el emblema de cubiertos
     $logo = \App\Support\Empresa::logoUrl();
     // Las tasas se deducen de los montos guardados: una factura vieja muestra las tasas con que se cobró
@@ -34,14 +40,15 @@
             ['Subtotal', (float) $factura->subtotal],
             ['Descuento', -(float) $factura->descuento],
             ['IVA (' . $tasa($factura->impuesto_ventas) . '%)', (float) $factura->impuesto_ventas],
-            ['Servicio (' . $tasa($factura->servicio) . '%)', (float) $factura->servicio],
+            ...($conServicio ? [['Servicio (' . $tasa($factura->servicio) . '%)', (float) $factura->servicio]] : []),
         ],
         'total' => ['TOTAL PAGADO', (float) $factura->total],
         'datos' => array_values(array_filter(array_merge(
             [['Comprobante', $factura->numero_factura]],
             $comprobante ? [['Consecutivo', $comprobante->consecutivo]] : [],
             $comprobante && $comprobante->receptor_nombre ? [['Cliente', $comprobante->receptor_nombre]] : [],
-            [['Mesa', (string) $factura->numero_mesa], ['Cajero', $factura->cajero]],
+            $mostrador ? [['Orden', '#' . $orden . ($nombreCliente ? ' · ' . $nombreCliente : '')], ['Servicio', 'Para llevar']] : [['Mesa', (string) $factura->numero_mesa]],
+            [['Cajero', $factura->cajero]],
             $pagos->values()->map(fn ($p, $n) => [$n === 0 ? 'Pagado con' : '', $p->nombre_metodo . ($p->referencia ? ' · ' . $p->referencia : '') . ' · ' . $fmt($p->monto)])->all(),
             [['Vuelto', $fmt($factura->vuelto)], ['Fecha', mb_strtoupper($fecha->locale('es')->translatedFormat('d M Y')) . ' · ' . $fecha->format('H:i')]],
         ))),
@@ -86,9 +93,15 @@
                         <button type="button" class="pildora" data-abrir-impresora title="Elegir la impresora de tickets de este dispositivo">
                             <i class="ti ti-settings"></i> <span data-impresora-nombre>Impresora</span>
                         </button>
-                        <a href="{{ route('caja.index') }}" class="pildora">
-                            <i class="ti ti-home"></i> Caja
-                        </a>
+                        @if ($mostrador && \App\Support\Modalidad::ventaRapida() && auth()->user()?->can('venta_rapida.usar'))
+                            <a href="{{ route('venta-rapida.index') }}" class="pildora" data-volver-venta>
+                                <i class="ti ti-bolt"></i> Nueva venta
+                            </a>
+                        @else
+                            <a href="{{ route('caja.index') }}" class="pildora">
+                                <i class="ti ti-home"></i> Caja
+                            </a>
+                        @endif
                     </nav>
                 </header>
 
@@ -96,7 +109,7 @@
                     <div class="impresora__resumen">
                         <div>
                             <p class="impresora__titulo">Comprobante {{ $factura->numero_factura }}</p>
-                            <p class="impresora__detalle">Mesa {{ $factura->numero_mesa }} · {{ $factura->cajero }}</p>
+                            <p class="impresora__detalle">{{ $mostrador ? 'Orden #' . $orden . ($nombreCliente ? ' · ' . $nombreCliente : '') : $lugar }} · {{ $factura->cajero }}</p>
                         </div>
                         <div class="impresora__total">
                             <span>Total</span>
@@ -163,7 +176,9 @@
                     <div class="ticket__fila ticket__fila--suave"><span>Subtotal</span><span>{{ $fmt($factura->subtotal) }}</span></div>
                     <div class="ticket__fila ticket__fila--suave"><span>Descuento</span><span>-{{ $fmt($factura->descuento) }}</span></div>
                     <div class="ticket__fila ticket__fila--suave"><span>IVA ({{ $tasa($factura->impuesto_ventas) }}%)</span><span>{{ $fmt($factura->impuesto_ventas) }}</span></div>
-                    <div class="ticket__fila ticket__fila--suave"><span>Servicio ({{ $tasa($factura->servicio) }}%)</span><span>{{ $fmt($factura->servicio) }}</span></div>
+                    @if ($conServicio)
+                        <div class="ticket__fila ticket__fila--suave"><span>Servicio ({{ $tasa($factura->servicio) }}%)</span><span>{{ $fmt($factura->servicio) }}</span></div>
+                    @endif
 
                     <div class="ticket__fila ticket__total"><span>TOTAL PAGADO</span><span>{{ $fmt($factura->total) }}</span></div>
 
@@ -175,7 +190,12 @@
                             <dt>Consecutivo</dt><dd>{{ $comprobante->consecutivo }}</dd>
                             @if ($comprobante->receptor_nombre)<dt>Cliente</dt><dd>{{ $comprobante->receptor_nombre }}</dd>@endif
                         @endif
-                        <dt>Mesa</dt><dd>{{ $factura->numero_mesa }}</dd>
+                        @if ($mostrador)
+                            <dt>Orden</dt><dd>#{{ $orden }}@if ($nombreCliente) · {{ $nombreCliente }}@endif</dd>
+                            <dt>Servicio</dt><dd>Para llevar</dd>
+                        @else
+                            <dt>Mesa</dt><dd>{{ $factura->numero_mesa }}</dd>
+                        @endif
                         <dt>Cajero</dt><dd>{{ $factura->cajero }}</dd>
                         @foreach ($pagos as $p)
                             <dt>{{ $loop->first ? 'Pagado con' : '' }}</dt>

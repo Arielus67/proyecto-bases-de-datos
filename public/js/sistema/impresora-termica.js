@@ -18,7 +18,9 @@
 (function (global) {
     'use strict';
 
-    const CLAVE = 'impresora-termica';
+    // La comandera guarda su impresora aparte (perfil «comandera»): un mismo equipo puede tener
+    // la de tickets de la caja y la de la cocina
+    let CLAVE = 'impresora-termica';
     const COLUMNAS = { 58: 32, 80: 48 };
 
     // Servicios BLE de las impresoras térmicas más comunes (genéricas chinas, Xprinter, MUNBYN,
@@ -258,6 +260,36 @@
     }
 
     /**
+     * Comanda para la cocina o el bar: sin precios, letra grande y lo que hay que preparar.
+     * { estacion, lugar, orden?, cliente?, ronda, hora, atiende?, observaciones?, reimpresion?,
+     *   lineas: [{cantidad, nombre, nota?}] }
+     */
+    function construirComanda(datos, config) {
+        const t = new TicketEscPos(config.ancho);
+        if (datos.reimpresion) t.parrafo('** REIMPRESIÓN **', { alinear: 'centro', negrita: true });
+        t.parrafo(String(datos.estacion || 'COCINA').toUpperCase(), { alinear: 'centro', negrita: true });
+        t.parrafo(datos.lugar || '', { alinear: 'centro', negrita: true, grande: true });
+        if (datos.orden) t.parrafo('ORDEN #' + datos.orden, { alinear: 'centro', negrita: true, grande: true });
+        if (datos.cliente) t.parrafo(String(datos.cliente).toUpperCase(), { alinear: 'centro', negrita: true });
+        t.fila('Pedido #' + datos.pedido + (datos.ronda > 1 ? ' · Ronda ' + datos.ronda : ''), datos.hora || '');
+        if (datos.atiende) t.parrafo('Atiende: ' + datos.atiende);
+        t.separador();
+
+        (datos.lineas || []).forEach(linea => {
+            t.parrafo(linea.cantidad + ' x ' + String(linea.nombre).toUpperCase(), { negrita: true, grande: true });
+            if (linea.nota) t.parrafo('>> ' + linea.nota, { sangria: 2, negrita: true });
+        });
+
+        if (datos.observaciones) {
+            t.separador();
+            t.parrafo('NOTA: ' + datos.observaciones, { negrita: true });
+        }
+
+        t.separador();
+        return t.cortar().bytes();
+    }
+
+    /**
      * Convierte píxeles RGBA a puntos de impresora (1 = negro) con difuminado Floyd–Steinberg,
      * para que los grises y colores del logo se vean como en una impresora térmica.
      */
@@ -480,7 +512,18 @@
         if (config.tipo === 'sistema' || !soporte[config.tipo] || !soporte[config.tipo]()) return false;
 
         const logo = config.logo !== false ? await prepararLogo(datos.logo, config.ancho) : null;
-        const bytes = construirTicket(datos, config, logo);
+        return enviar(config, construirTicket(datos, config, logo));
+    }
+
+    /** Igual que imprimir(), con el formato de comanda de cocina. */
+    async function imprimirComanda(datos) {
+        const config = leerConfig();
+        if (config.tipo === 'sistema' || !soporte[config.tipo] || !soporte[config.tipo]()) return false;
+
+        return enviar(config, construirComanda(datos, config));
+    }
+
+    async function enviar(config, bytes) {
         try {
             await (await conexionActiva(config)).enviar(bytes);
         } catch (error) {
@@ -686,7 +729,14 @@
         return config.tipo !== 'sistema' && !!soporte[config.tipo] && soporte[config.tipo]();
     }
 
-    const api = { imprimir, abrirPanel, configurada, configuracion: leerConfig, construirTicket, monto, _bytesDeTexto: bytesDeTexto, _partir: partir, _rasterizar: rasterizar };
+    /** Usa una impresora guardada aparte en este dispositivo (p. ej. «comandera»). */
+    function perfil(nombre) {
+        CLAVE = 'impresora-termica' + (nombre ? '-' + nombre : '');
+        if (conexion) { conexion.cerrar(); conexion = null; }
+        if (typeof document !== 'undefined') mostrarNombre();
+    }
+
+    const api = { imprimir, imprimirComanda, construirComanda, perfil, abrirPanel, configurada, configuracion: leerConfig, construirTicket, monto, _bytesDeTexto: bytesDeTexto, _partir: partir, _rasterizar: rasterizar };
     global.ImpresoraTermica = api;
 
     if (typeof document !== 'undefined') {

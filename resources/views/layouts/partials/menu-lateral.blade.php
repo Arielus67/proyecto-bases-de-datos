@@ -4,8 +4,10 @@
             ['admin.dashboard', 'ti-layout-dashboard', 'Panel', 'admin.dashboard'],
         ],
         'Operación' => [
+            ['venta-rapida.index', 'ti-bolt', 'Venta rápida', 'venta-rapida.*'],
             ['mesero.index', 'ti-receipt-2', 'Gestión de comandas', 'mesero.*'],
             ['cocina.index', 'ti-flame', 'Cocina', 'cocina.*'],
+            ['comandera.index', 'ti-printer', 'Comandera', 'comandera.*'],
             ['caja.index', 'ti-cash', 'Caja', 'caja.index'],
             ['caja.facturas', 'ti-file-invoice', 'Facturas emitidas', 'caja.facturas'],
         ],
@@ -39,6 +41,7 @@
             ['admin.alertas.index', 'ti-alert-triangle', 'Alertas de stock', 'admin.alertas.*'],
             ['admin.respaldos.index', 'ti-database-export', 'Respaldos', 'admin.respaldos.*'],
             ['admin.empresa.edit', 'ti-building-store', 'Empresa', 'admin.empresa.*'],
+            ['admin.modalidad.edit', 'ti-adjustments-horizontal', 'Modalidad de servicio', 'admin.modalidad.*'],
             ['admin.fe.edit', 'ti-receipt-tax', 'Facturación electrónica', 'admin.fe.edit'],
         ],
     ];
@@ -68,7 +71,7 @@
 
     <nav class="lateral__nav">
         @foreach ($grupos as $titulo => $enlaces)
-            @php($visibles = array_filter($enlaces, fn ($enlace) => \App\Support\Acceso::permite(route($enlace[0]))))
+            @php($visibles = array_filter($enlaces, fn ($enlace) => \App\Support\Modalidad::pantallaVisible($enlace[0]) && \App\Support\Acceso::permite(route($enlace[0]))))
             @if ($visibles)
                 <div class="lateral__grupo">
                     <p class="lateral__titulo">{{ $titulo }}</p>

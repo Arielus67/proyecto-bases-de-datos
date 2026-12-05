@@ -40,7 +40,7 @@
                         <span class="pedido-estado">{{ $f->estado }}</span>
                     </div>
                     <h3 class="pedido-mesa">{{ $f->numero_factura }}</h3>
-                    <p class="pedido-info">Mesa {{ $f->numero_mesa }} · Turno #{{ $f->id_turno }} · {{ \Carbon\Carbon::parse($f->fecha_hora)->format('d/m/Y H:i') }}</p>
+                    <p class="pedido-info">{{ \App\Support\Modalidad::lugar($f->numero_mesa !== null ? (int) $f->numero_mesa : null, $f->tipo_servicio ?? null, $f->nombre_cliente ?? null) }} · Turno #{{ $f->id_turno }} · {{ \Carbon\Carbon::parse($f->fecha_hora)->format('d/m/Y H:i') }}</p>
                     <p class="pedido-total num">₡<span data-odometro>{{ number_format((float) $f->total, 2, ',', ' ') }}</span></p>
                 </a>
             @empty

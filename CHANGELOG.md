@@ -1,5 +1,15 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-05 · Modalidades de servicio: comandera y venta rápida
+
+### Nuevo
+- **Panel → Modalidad de servicio** (`empresa.configurar`): el negocio elige cómo atiende (restaurante con mesas o soda/cafetería de mostrador) y cómo se entera la cocina (pantalla, **comandera impresa** o sin cocina). El menú y la pantalla de inicio de cada rol se ajustan solos.
+- **Comandera** (`/comandera`, permiso `comandera.usar`): para cocinas sin pantalla táctil. Cada pedido o ronda nueva genera una comanda por estación (tabla `COMANDA_IMPRESION`, la llena un trigger) que se imprime sola en la impresora térmica del equipo (USB, Bluetooth o serie, guardada aparte de la de la caja) o con la impresora del sistema. Al imprimirse, las líneas pasan a «en preparación». Cada equipo elige qué estaciones imprime; reimpresión de las últimas 3 horas.
+- **Venta rápida de mostrador** (`/venta-rapida`, permiso `venta_rapida.usar`): tocar los productos vendidos, nombre opcional para llamar al cliente, efectivo con montos rápidos y vuelto, tarjeta o SINPE, y cobrar en un solo paso (`sp_venta_rapida`, idempotente). Número de orden del día, sin impuesto de servicio, comprobante electrónico si está activo. Con pantalla de cocina, tablero de pedidos para llevar listos para entregar.
+- Pedidos de mostrador sin mesa (`PEDIDO.tipo_servicio`, `nombre_cliente`, `id_mesa` opcional) visibles en caja, cocina, pedidos, ticket y reportes (nuevo agrupamiento «Por modalidad»).
+- Sin pantalla de cocina, la caja cobra y el mesero entrega pedidos aunque la cocina no los haya marcado listos.
+- Actualización de base de datos **010** (`restaurante:actualizar`).
+
 ## [Sin publicar] — 2026-12-04 · Precios de los planes desde la consola
 
 ### Nuevo

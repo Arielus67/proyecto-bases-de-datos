@@ -18,6 +18,7 @@ class ReporteVentasController extends Controller
         'PRODUCTO' => 'Por producto',
         'MESERO'   => 'Por mesero',
         'PAGO'     => 'Por método de pago',
+        'MODALIDAD' => 'Por modalidad (mesas o mostrador)',
     ];
 
     /** Columnas con montos en colones (se suman en la fila de totales). */
@@ -80,7 +81,8 @@ class ReporteVentasController extends Controller
     /** Evita la inyección de fórmulas al abrir el CSV en Excel (=, +, -, @ al inicio). */
     private static function celdaSegura(string $valor): string
     {
-        return preg_match('/^[=+\-@	]/', $valor) && ! is_numeric($valor) ? "'" . $valor : $valor;
+        return preg_match('/^[=+\-@	
+]/', $valor) && ! is_numeric($valor) ? "'" . $valor : $valor;
     }
 
     private function generar(Request $request): array
