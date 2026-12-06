@@ -17,41 +17,42 @@
 
 <body class="acceso">
     <main class="acceso__lienzo">
-        <div class="acceso__tarjeta">
-            <section class="acceso__panel" aria-labelledby="titulo-acceso">
-                <header class="marca" aria-label="{{ config('app.name') }}">
-                    <img class="marca__sello" src="{{ $logoEmpresa ?? asset('img/marca/emblema.svg') }}" alt="" width="54" height="54">
-                    <span class="marca__texto" aria-hidden="true">
-                        @if ($previo !== '')<span class="marca__previo">{{ $previo }}</span>@endif
-                        <strong>{{ $destacada }}</strong>
-                    </span>
-                </header>
+        <div class="impresora" aria-hidden="true"></div>
+        <section class="comanda" aria-labelledby="titulo-acceso">
+            <header class="comanda__cabeza" aria-label="{{ config('app.name') }}">
+                <img class="comanda__logo" src="{{ $logoEmpresa ?? asset('img/marca/emblema.svg') }}" alt="" width="48" height="48">
+                <p class="comanda__casa" aria-hidden="true">
+                    @if ($previo !== '')<span>{{ $previo }}</span> @endif<strong>{{ $destacada }}</strong>
+                </p>
+            </header>
 
-                <div class="acceso__contenido">
-                    @if ($errors->any())
-                        <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle"></i><span>{{ $errors->first() }}</span></div>
-                    @elseif (session('error'))
-                        <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle"></i><span>{{ session('error') }}</span></div>
-                    @endif
-                    @if (session('success'))
-                        <div class="mensaje mensaje--exito" role="status"><i class="ti ti-circle-check"></i><span>{{ session('success') }}</span></div>
-                    @endif
+            <div class="comanda__corte" aria-hidden="true"></div>
 
-                    @yield('contenido')
+            @if ($errors->any())
+                <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ $errors->first() }}</span></div>
+            @elseif (session('error'))
+                <div class="mensaje mensaje--error" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ session('error') }}</span></div>
+            @endif
+            @if (session('success'))
+                <div class="mensaje mensaje--exito" role="status"><i class="ti ti-circle-check" aria-hidden="true"></i><span>{{ session('success') }}</span></div>
+            @endif
 
-                    @hasSection('volver')
-                        @yield('volver')
-                    @else
-                        <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> {{ __('Volver a iniciar sesión') }}</a>
-                    @endif
-                    <x-marca-sistema class="acceso__firma" />
-                </div>
-            </section>
+            @yield('contenido')
 
-            <aside class="acceso__foto" aria-hidden="true">
-                <img src="{{ asset('img/acceso/platillo.jpg') }}" alt="" width="1400" height="934">
-            </aside>
-        </div>
+            <div class="comanda__corte" aria-hidden="true"></div>
+
+            <p class="comanda__pie">
+                @hasSection('volver')
+                    @yield('volver')
+                @else
+                    <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> {{ __('Volver a iniciar sesión') }}</a>
+                @endif
+            </p>
+        </section>
+
+        <footer class="acceso__pie">
+            <x-marca-sistema class="acceso__firma" />
+        </footer>
     </main>
 
     <script src="{{ asset('js/sistema/validacion.js') }}?v={{ @filemtime(public_path('js/sistema/validacion.js')) }}"></script>

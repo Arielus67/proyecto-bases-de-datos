@@ -1,141 +1,162 @@
 /* =========================================================
-   Inicio de sesión · diseño split-screen
-   Paleta: crema, verde oliva, verde oscuro y dorado suave
+   Acceso del personal: la comanda
+   Un tiquete de papel térmico sale de la ranura de la impresora sobre el verde de la casa.
+   Lo usan el login y las pantallas de auth/plantilla (recuperar contraseña, bienvenida…).
    ========================================================= */
 
 .acceso {
-    --crema: #F7F2E8;
-    --crema-profunda: #EFE6D4;
-    --oliva: #536B45;
-    --verde: #234C3B;
-    --verde-hover: #1B3D2F;
-    --dorado: #C5A56A;
-    --dorado-suave: #E9DCC0;
-    --blanco: #FFFFFF;
+    --casa: #234C3B;
+    --casa-honda: #183628;
+    --casa-clara: #2E5E49;
+    --papel: #FBFBF8;
+    --papel-sombra: #EEEEE8;
+    --tinta: #18221C;
+    --tinta-suave: #4A554D;
+    --tinta-tenue: #5F6A62;
+    --punteado: #B9BDB4;
+    --error: #A4302A;
+    --error-velo: #FBEDEB;
+    --exito: #1F6B45;
+    --exito-velo: #E8F3EC;
+    --sobre-casa: #DCE8E0;
+    --sobre-casa-tenue: #B4CABD;
+    --texto: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --impreso: "Martian Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+    --ancho-tiquete: 400px;
 
-    --tinta: #1F2A22;
-    --tinta-suave: #5D665E;
-    --tinta-tenue: #8A8F86;
-    --linea: #E4DCCB;
-
-    --serif: 'Cormorant Garamond', 'Times New Roman', serif;
-    --sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-    --radio-control: 14px;
-
-    margin: 0;
     min-height: 100vh;
     min-height: 100dvh;
+    margin: 0;
+    background: var(--casa);
     color: var(--tinta);
-    font-family: var(--sans);
-    background-color: var(--crema-profunda);
+    font-family: var(--texto);
     -webkit-font-smoothing: antialiased;
 }
 
 .acceso ::selection {
-    background: var(--dorado-suave);
-    color: var(--verde);
+    background: var(--casa);
+    color: var(--papel);
 }
 
-/* ---------- Lienzo y tarjeta ---------- */
+/* ---------- Lienzo ---------- */
 
 .acceso__lienzo {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-}
-
-/* La tarjeta ocupa todo el ancho y alto del dispositivo */
-.acceso__tarjeta {
-    flex: 1;
-    width: 100%;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-    gap: 12px;
-    padding: 12px;
-    background: var(--blanco);
-    animation: aparecer 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-/* ---------- Panel izquierdo ---------- */
-
-.acceso__panel {
     display: flex;
     flex-direction: column;
-    gap: 32px;
-    padding: clamp(24px, 4vw, 52px) clamp(20px, 4.5vw, 60px) clamp(20px, 3vw, 32px);
-}
-
-.marca {
-    display: flex;
     align-items: center;
-    gap: 14px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(24px, 7vh, 72px) 12px 32px;
+    box-sizing: border-box;
 }
 
-.marca__sello {
-    display: block;
-    width: 56px;
-    height: 56px;
-    flex-shrink: 0;
+/* Ranura de la impresora: el tiquete sale de aquí */
+.impresora {
+    position: relative;
+    z-index: 2;
+    width: min(calc(var(--ancho-tiquete) + 40px), calc(100% - 8px));
+    height: 14px;
+    border-radius: 7px;
+    background: var(--casa-honda);
+    box-shadow: inset 0 3px 4px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 255, 255, .08);
 }
 
-.marca__texto {
+/* ---------- El tiquete ---------- */
+
+.comanda {
+    --diente: 10px;
+    position: relative;
+    z-index: 1;
+    width: min(var(--ancho-tiquete), calc(100% - 24px));
+    margin-top: -7px;
+    padding: 26px 26px calc(22px + var(--diente));
+    box-sizing: border-box;
+    background: var(--papel);
+    filter: drop-shadow(0 18px 22px rgba(8, 22, 15, .35)) drop-shadow(0 2px 3px rgba(8, 22, 15, .25));
+    /* Borde inferior troquelado: dientes en zigzag recortados con máscara */
+    -webkit-mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente)) no-repeat,
+        conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2) var(--diente) repeat-x;
+    mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente)) no-repeat,
+        conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--diente) * 2) var(--diente) repeat-x;
+    animation: imprimir 900ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+/* Encabezado como el de la comanda impresa */
+.comanda__cabeza {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+.comanda__logo {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+.comanda__casa {
+    margin: 2px 0 0;
+    font-family: var(--impreso);
+    font-size: 1.125rem;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    text-wrap: balance;
+}
+
+.comanda__casa strong {
+    font-weight: 800;
+}
+
+.comanda__linea {
     display: flex;
-    flex-direction: column;
-    line-height: 1;
-}
-
-.marca__previo {
-    font-family: var(--serif);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #4B3328;
-}
-
-.marca__texto strong {
-    margin-top: 1px;
-    font-family: var(--serif);
-    font-size: 30px;
-    font-style: italic;
-    font-weight: 600;
-    color: var(--verde);
-    letter-spacing: 0.005em;
-}
-
-.marca__texto small {
-    margin-top: 4px;
-    font-size: 9.5px;
-    font-weight: 700;
-    letter-spacing: 0.32em;
-    text-transform: uppercase;
-    color: var(--dorado);
-}
-
-.acceso__contenido {
+    justify-content: space-between;
+    gap: 12px;
     width: 100%;
-    max-width: 420px;
-    margin: auto;
+    margin: 8px 0 0;
+    font-family: var(--impreso);
+    font-size: .6875rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--tinta-suave);
+    font-variant-numeric: tabular-nums;
 }
 
+/* Línea punteada de corte */
+.comanda__corte {
+    height: 0;
+    margin: 18px -6px;
+    border-top: 2px dashed var(--punteado);
+}
+
+.comanda__titulo,
 .acceso__titulo {
     margin: 0;
-    font-family: var(--serif);
-    font-size: clamp(36px, 4.2vw, 48px);
-    font-weight: 600;
-    line-height: 1.05;
-    color: var(--verde);
-    letter-spacing: -0.01em;
+    font-family: var(--impreso);
+    font-size: 1.375rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: .01em;
+    text-transform: uppercase;
+    text-wrap: balance;
 }
 
+.comanda__nota,
 .acceso__subtitulo {
-    margin: 12px 0 30px;
-    font-size: 15px;
-    line-height: 1.6;
+    margin: 6px 0 18px;
+    font-size: .9375rem;
+    line-height: 1.5;
     color: var(--tinta-suave);
+    text-wrap: pretty;
+}
+
+.comanda__pie {
+    margin: 0;
+    text-align: center;
 }
 
 /* ---------- Mensajes ---------- */
@@ -144,54 +165,52 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    margin-bottom: 20px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    font-size: 14px;
-    line-height: 1.5;
+    margin: 0 0 16px;
+    padding: 11px 12px;
+    border: 1.5px solid currentColor;
+    border-radius: 4px;
+    font-size: .875rem;
+    line-height: 1.45;
 }
 
 .mensaje .ti {
-    font-size: 18px;
+    flex: none;
     margin-top: 1px;
-    flex-shrink: 0;
+    font-size: 1.125rem;
+}
+
+.mensaje span {
+    color: var(--tinta);
 }
 
 .mensaje--error {
-    background: #FBEDEA;
-    border: 1px solid #F0CFC8;
-    color: #8A2E22;
+    background: var(--error-velo);
+    color: var(--error);
 }
 
 .mensaje--exito {
-    background: #EAF4EC;
-    border: 1px solid #C9E2CE;
-    color: #1F5130;
-}
-
-/* Páginas de recuperación de contraseña y documentos legales */
-.acceso__volver {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    gap: 6px;
-    margin-top: 18px;
-    font-size: 14px;
+    background: var(--exito-velo);
+    color: var(--exito);
 }
 
 /* ---------- Formulario ---------- */
 
 .ingreso {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+    display: grid;
+    gap: 16px;
+}
+
+.dato {
+    display: grid;
+    gap: 7px;
 }
 
 .dato label {
-    display: block;
-    margin-bottom: 8px;
-    font-size: 13px;
-    font-weight: 600;
+    font-family: var(--impreso);
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
     color: var(--tinta);
 }
 
@@ -201,113 +220,110 @@
     align-items: center;
 }
 
-.dato__control > .ti {
+/* Ícono al inicio (lo usan algunas pantallas secundarias) */
+.dato__control > .ti:first-child {
     position: absolute;
-    left: 16px;
-    font-size: 19px;
+    left: 13px;
+    font-size: 1.125rem;
     color: var(--tinta-tenue);
     pointer-events: none;
-    transition: color 0.2s;
 }
 
-.dato__control input {
+.dato__control > .ti:first-child ~ input {
+    padding-left: 40px;
+}
+
+.dato input,
+.dato select,
+.dato textarea {
     width: 100%;
-    height: 52px;
-    padding: 0 16px 0 46px;
-    border: 1px solid var(--linea);
-    border-radius: var(--radio-control);
-    background: var(--crema);
+    min-height: 48px;
+    padding: 11px 13px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--tinta);
+    border-radius: 4px;
+    background: #fff;
     color: var(--tinta);
-    font: inherit;
-    font-size: 15px;
-    transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+    font: 400 1rem/1.3 var(--texto);
+    caret-color: var(--casa);
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
 
-.dato__control input:-webkit-autofill,
-.dato__control input:-webkit-autofill:hover,
-.dato__control input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--tinta);
-    -webkit-box-shadow: 0 0 0 40px var(--crema) inset;
-    caret-color: var(--tinta);
+.dato input::placeholder {
+    color: var(--tinta-tenue);
+    opacity: 1;
 }
 
-.dato__control input::placeholder {
-    color: #A8A99F;
+.dato input:hover {
+    border-color: var(--casa-clara);
 }
 
-.dato__control input:hover {
-    border-color: #D3C8B1;
-}
-
-.dato__control input:focus {
+.dato input:focus {
     outline: none;
-    background: var(--blanco);
-    border-color: var(--oliva);
-    box-shadow: 0 0 0 4px rgba(83, 107, 69, 0.14);
-}
-
-.dato__control:focus-within > .ti {
-    color: var(--oliva);
-}
-
-#contrasena {
-    padding-right: 52px;
+    border-color: var(--casa);
+    box-shadow: 0 0 0 3px rgba(35, 76, 59, .22);
 }
 
 .dato__ver {
     position: absolute;
-    right: 6px;
+    right: 4px;
     display: grid;
     place-items: center;
     width: 40px;
     height: 40px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 3px;
     background: transparent;
-    color: var(--tinta-tenue);
-    font-size: 19px;
+    color: var(--tinta-suave);
+    font-size: 1.25rem;
     cursor: pointer;
-    transition: color 0.2s, background-color 0.2s;
 }
 
 .dato__ver:hover {
-    color: var(--verde);
-    background: rgba(83, 107, 69, 0.08);
+    background: var(--papel-sombra);
+    color: var(--tinta);
 }
 
-.dato--error .dato__control input {
-    border-color: #C4553F;
-    box-shadow: 0 0 0 4px rgba(196, 85, 63, 0.12);
-    animation: temblar 0.35s;
+.dato__ver:focus-visible {
+    outline: 2px solid var(--casa);
+    outline-offset: 1px;
 }
 
-.ingreso__fila {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: -2px;
+.dato__control:has(.dato__ver) input {
+    padding-right: 48px;
 }
 
-/* Casilla personalizada */
+.dato--error input,
+.dato input.validacion--invalido {
+    border-color: var(--error);
+    background: var(--error-velo);
+}
 
+.dato--error .dato__control {
+    animation: sacudir 320ms cubic-bezier(.36, .07, .19, .97);
+}
+
+.validacion-mensaje {
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--error);
+}
+
+/* Casilla: un cuadro marcado a mano en el tiquete */
 .recordar {
-    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-size: 14px;
-    color: var(--tinta-suave);
+    min-height: 44px;
+    font-size: .9375rem;
+    color: var(--tinta);
     cursor: pointer;
-    user-select: none;
 }
 
 .recordar input {
     position: absolute;
     opacity: 0;
-    width: 1px;
-    height: 1px;
+    pointer-events: none;
 }
 
 .recordar__marca {
@@ -315,113 +331,122 @@
     place-items: center;
     width: 20px;
     height: 20px;
-    border: 1.5px solid #CFC5AF;
-    border-radius: 6px;
-    background: var(--blanco);
+    border: 1.5px solid var(--tinta);
+    border-radius: 3px;
+    background: #fff;
     color: transparent;
-    font-size: 14px;
-    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    font-size: .875rem;
+    transition: background .15s ease, color .15s ease;
 }
 
 .recordar input:checked + .recordar__marca {
-    background: var(--verde);
-    border-color: var(--verde);
-    color: var(--blanco);
+    background: var(--casa);
+    border-color: var(--casa);
+    color: var(--papel);
 }
 
 .recordar input:focus-visible + .recordar__marca {
-    box-shadow: 0 0 0 4px rgba(83, 107, 69, 0.2);
-}
-
-.enlace {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--oliva);
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: color 0.2s, text-decoration-color 0.2s;
-}
-
-.enlace:hover {
-    color: var(--verde);
-    text-decoration-color: var(--dorado);
+    outline: 2px solid var(--casa);
+    outline-offset: 2px;
 }
 
 /* ---------- Botones ---------- */
 
 .boton {
-    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     width: 100%;
-    height: 54px;
-    padding: 0 22px;
-    border-radius: var(--radio-control);
-    font: inherit;
-    font-size: 15px;
+    min-height: 52px;
+    padding: 12px 18px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--casa);
+    border-radius: 4px;
+    font-family: var(--impreso);
+    font-size: .9375rem;
     font-weight: 700;
-    letter-spacing: 0.01em;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.15s;
+    transition: background .15s ease, transform .1s ease, box-shadow .15s ease;
 }
 
 .boton:active {
     transform: translateY(1px);
 }
 
+.boton:focus-visible {
+    outline: 3px solid var(--casa-clara);
+    outline-offset: 3px;
+}
+
+.boton:disabled {
+    opacity: .7;
+    cursor: progress;
+}
+
 .boton--primario {
-    margin-top: 6px;
-    border: 0;
-    background: var(--verde);
-    color: var(--blanco);
-    box-shadow: 0 12px 24px -12px rgba(35, 76, 59, 0.65);
+    background: var(--casa);
+    color: var(--papel);
+    box-shadow: 0 6px 14px -6px rgba(24, 54, 40, .55);
 }
 
 .boton--primario:hover {
-    background: var(--verde-hover);
-    box-shadow: 0 16px 28px -12px rgba(35, 76, 59, 0.7);
+    background: var(--casa-honda);
 }
 
 .boton--primario .ti {
-    font-size: 18px;
-    transition: transform 0.2s;
+    font-size: 1.125rem;
+    transition: transform .2s cubic-bezier(.16, 1, .3, 1);
 }
 
 .boton--primario:hover .ti {
     transform: translateX(3px);
 }
 
-.boton.cargando {
-    color: transparent;
-    pointer-events: none;
+.boton--secundario {
+    background: transparent;
+    color: var(--casa);
 }
 
-.boton.cargando::after {
-    content: '';
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    border-top-color: var(--blanco);
-    border-radius: 50%;
-    animation: girar 0.7s linear infinite;
+.boton--secundario:hover {
+    background: var(--papel-sombra);
 }
 
-.acceso :focus-visible {
-    outline: 2px solid var(--dorado);
-    outline-offset: 3px;
+.boton--peligro {
+    border-color: var(--error);
+    background: transparent;
+    color: var(--error);
 }
 
-.dato__control input:focus-visible {
-    outline: none;
+.boton--peligro:hover {
+    background: var(--error-velo);
+}
+
+.enlace {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    color: var(--casa);
+    font-size: .9375rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+}
+
+.enlace:hover {
+    color: var(--casa-honda);
+    text-decoration-style: dashed;
+}
+
+.enlace:focus-visible {
+    outline: 2px solid var(--casa);
+    outline-offset: 2px;
+    border-radius: 2px;
 }
 
 /* ---------- Aviso informativo ---------- */
@@ -430,15 +455,12 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
-    margin-top: 18px;
-    padding: 14px 14px 14px 16px;
-    border: 1px solid var(--dorado-suave);
-    border-radius: 12px;
-    background: #FBF7EE;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--tinta-suave);
-    animation: aparecer 0.3s ease both;
+    margin-top: 16px;
+    padding: 11px 12px;
+    border: 1.5px dashed var(--tinta-suave);
+    border-radius: 4px;
+    font-size: .875rem;
+    line-height: 1.45;
 }
 
 .aviso[hidden] {
@@ -446,10 +468,9 @@
 }
 
 .aviso > .ti {
-    font-size: 18px;
-    color: var(--dorado);
-    margin-top: 1px;
-    flex-shrink: 0;
+    flex: none;
+    font-size: 1.125rem;
+    color: var(--casa);
 }
 
 .aviso p {
@@ -458,321 +479,165 @@
 }
 
 .aviso__cerrar {
+    flex: none;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    margin: -4px -4px 0 0;
+    width: 32px;
+    height: 32px;
+    margin: -6px -6px -6px 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: 3px;
     background: transparent;
-    color: var(--tinta-tenue);
+    color: var(--tinta-suave);
     cursor: pointer;
 }
 
 .aviso__cerrar:hover {
-    background: rgba(197, 165, 106, 0.16);
-    color: var(--tinta);
+    background: var(--papel-sombra);
 }
 
-.acceso__legal {
-    margin: 0;
-    max-width: 440px;
-    align-self: center;
-    font-size: 12px;
-    line-height: 1.6;
-    text-align: center;
-    color: var(--tinta-tenue);
-}
-
-.acceso__legal strong {
-    font-weight: 600;
-    color: var(--tinta-suave);
-}
-
-/* ---------- Instalar la aplicación (solo aparece si el navegador lo permite) ---------- */
+/* ---------- Instalar la aplicación (solo si el navegador lo permite) ---------- */
 
 .instalar-app {
-    display: flex;
-    justify-content: center;
-    max-width: 440px;
-    align-self: center;
-    width: 100%;
-}
-
-.instalar-app__boton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 16px;
-    border: 1px solid var(--linea, #d9d3c4);
-    border-radius: var(--radio-control);
-    background: transparent;
-    color: var(--verde);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color .15s ease, border-color .15s ease;
-}
-
-.instalar-app__boton .ti {
-    font-size: 18px;
-}
-
-.instalar-app__boton:hover {
-    border-color: var(--verde);
-    background: rgba(35, 76, 59, .06);
-}
-
-.instalar-app__boton:focus-visible {
-    outline: 2px solid var(--verde);
-    outline-offset: 2px;
-}
-
-.instalar-app__ios {
-    display: flex;
-    gap: 8px;
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--tinta-suave);
-}
-
-.instalar-app__ios .ti {
-    flex: none;
-    margin-top: 2px;
-    font-size: 16px;
+    display: grid;
+    justify-items: center;
 }
 
 .instalar-app [hidden] {
     display: none;
 }
 
-/* ---------- Panel derecho: fotografía ---------- */
-
-.acceso__foto {
-    position: relative;
-    overflow: hidden;
-    margin: 0;
-    border-radius: 20px;
-    background: var(--verde);
-    isolation: isolate;
-}
-
-.acceso__foto img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 68% 50%;
-    filter: saturate(1.05) contrast(1.02);
-    transform: scale(1.04);
-    animation: acercar 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-/* Velo cálido y degradado para la leyenda */
-.acceso__foto::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(135deg, rgba(197, 165, 106, 0.22), rgba(197, 120, 60, 0.08) 55%, transparent);
-    mix-blend-mode: multiply;
-    pointer-events: none;
-}
-
-.acceso__foto::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background: linear-gradient(to top, rgba(20, 38, 30, 0.82) 0%, rgba(20, 38, 30, 0.35) 34%, transparent 58%);
-    pointer-events: none;
-}
-
-.foto__estado {
-    position: absolute;
-    top: 22px;
-    right: 22px;
-    z-index: 2;
+.instalar-app__boton {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.82);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--verde);
-    box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.3);
+    min-height: 44px;
+    margin-top: 4px;
+    padding: 8px 12px;
+    border: 1.5px dashed var(--tinta-suave);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--tinta);
+    font: 600 .875rem/1.2 var(--texto);
+    cursor: pointer;
 }
 
-.foto__punto {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--oliva);
-    box-shadow: 0 0 0 3px rgba(83, 107, 69, 0.22);
+.instalar-app__boton:hover {
+    border-style: solid;
+    background: var(--papel-sombra);
 }
 
-.foto__leyenda {
-    position: absolute;
-    left: clamp(24px, 3.5vw, 44px);
-    right: clamp(24px, 3.5vw, 44px);
-    bottom: clamp(24px, 3.5vw, 44px);
-    z-index: 2;
-    color: var(--blanco);
+.instalar-app__boton:focus-visible {
+    outline: 2px solid var(--casa);
+    outline-offset: 2px;
 }
 
-
-.foto__frase {
-    max-width: 440px;
-    margin: 12px 0 0;
-    font-family: var(--serif);
-    font-size: clamp(24px, 2.6vw, 34px);
-    font-weight: 500;
-    line-height: 1.2;
+.instalar-app__ios {
+    display: flex;
+    gap: 8px;
+    margin: 8px 0 0;
+    font-size: .8125rem;
+    line-height: 1.45;
+    color: var(--tinta-suave);
 }
 
-.foto__frase em {
-    color: var(--dorado-suave);
+/* ---------- Bajo el tiquete, sobre el verde ---------- */
+
+.acceso__pie {
+    width: min(var(--ancho-tiquete), calc(100% - 24px));
+    margin-top: 22px;
+    text-align: center;
 }
 
-/* ---------- Animaciones ---------- */
-
-@keyframes aparecer {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: none; }
+.acceso__legal {
+    margin: 0;
+    font-size: .75rem;
+    line-height: 1.55;
+    color: var(--sobre-casa);
+    text-wrap: pretty;
 }
 
-@keyframes acercar {
-    from { transform: scale(1.12); }
-    to { transform: scale(1.04); }
+.acceso__legal a {
+    color: #fff;
+    text-underline-offset: 3px;
 }
 
-@keyframes girar {
-    to { transform: rotate(360deg); }
+.acceso__legal a:focus-visible,
+.acceso__firma a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
 }
 
-@keyframes temblar {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-5px); }
-    75% { transform: translateX(5px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .acceso *,
-    .acceso__tarjeta {
-        animation: none !important;
-        transition: none !important;
-    }
-}
-
-/* ---------- Tablet ---------- */
-
-@media (max-width: 1024px) {
-    .acceso__tarjeta {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-    }
-
-    .foto__frase {
-        font-size: 24px;
-    }
-}
-
-@media (max-width: 860px) {
-    .acceso__tarjeta {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto 1fr;
-    }
-
-    .marca {
-        width: 100%;
-        max-width: 420px;
-        margin: 0 auto;
-    }
-
-    .acceso__foto {
-        order: -1;
-        height: clamp(220px, 30vh, 340px);
-    }
-
-    .acceso__foto img {
-        object-position: 60% 45%;
-    }
-
-    .acceso__foto::after {
-        background: linear-gradient(to top, rgba(20, 38, 30, 0.88) 0%, rgba(20, 38, 30, 0.5) 50%, rgba(20, 38, 30, 0.05) 85%);
-    }
-
-    .foto__frase {
-        font-size: 22px;
-        max-width: 380px;
-    }
-
-    .acceso__contenido {
-        margin: 0 auto;
-    }
-}
-
-/* ---------- Móvil ---------- */
-
-@media (max-width: 560px) {
-    .acceso__tarjeta {
-        padding: 10px;
-    }
-
-    .acceso__foto {
-        height: 190px;
-        border-radius: 20px;
-    }
-
-    .foto__leyenda {
-        left: 20px;
-        right: 20px;
-        bottom: 18px;
-    }
-
-    .foto__frase {
-        font-size: 19px;
-        margin-top: 8px;
-    }
-
-    .foto__estado {
-        top: 14px;
-        right: 14px;
-        padding: 6px 12px;
-    }
-
-    .acceso__panel {
-        gap: 24px;
-        padding: 18px 10px 14px;
-    }
-
-    .acceso__subtitulo {
-        margin-bottom: 24px;
-    }
-}
-
-/* Firma del software bajo el texto legal */
 .acceso__firma {
     display: block;
-    align-self: center;
-    margin-top: 10px;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    text-align: center;
-    color: var(--tinta-tenue);
+    margin-top: 12px;
+    font-family: var(--impreso);
+    font-size: .625rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--sobre-casa-tenue);
+}
+
+.acceso__firma * {
+    color: inherit;
 }
 
 .acceso__firma .marca-sistema__nombre {
-    font-weight: 600;
-    color: var(--tinta-suave);
+    font-weight: 700;
+    color: var(--sobre-casa);
+}
+
+/* ---------- Movimiento: el tiquete se imprime una vez ---------- */
+
+@keyframes imprimir {
+    from {
+        transform: translateY(-38px);
+        clip-path: inset(0 0 88% 0);
+    }
+
+    to {
+        transform: none;
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+@keyframes sacudir {
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .comanda,
+    .dato--error .dato__control {
+        animation: none;
+    }
+
+    .boton--primario .ti {
+        transition: none;
+    }
+}
+
+/* ---------- Celular ---------- */
+
+@media (max-width: 480px) {
+    .acceso__lienzo {
+        padding-top: 16px;
+    }
+
+    .comanda {
+        padding: 22px 18px calc(18px + var(--diente));
+    }
+
+    .comanda__corte {
+        margin: 14px -4px;
+    }
+
+    .comanda__nota,
+    .acceso__subtitulo {
+        margin-bottom: 14px;
+    }
+
+    .ingreso {
+        gap: 14px;
+    }
 }
