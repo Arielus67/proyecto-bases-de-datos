@@ -22,12 +22,12 @@
 
         {{-- Totales --}}
         <div class="mt-6 ml-auto max-w-xs text-sm space-y-1">
-            <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span>@colones($item->subtotal)</span></div>
-            <div class="flex justify-between"><span class="text-gray-500">Descuento</span><span>@colones($item->descuento)</span></div>
-            <div class="flex justify-between"><span class="text-gray-500">Impuesto de ventas</span><span>@colones($item->impuesto_ventas)</span></div>
-            <div class="flex justify-between"><span class="text-gray-500">Servicio</span><span>@colones($item->servicio)</span></div>
-            <div class="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>₡<span data-odometro>{{ number_format($item->total, 2) }}</span></span></div>
-            <div class="flex justify-between"><span class="text-gray-500">Vuelto</span><span>@colones($item->vuelto)</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span>@dinero($item->subtotal)</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Descuento</span><span>@dinero($item->descuento)</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Impuesto de ventas</span><span>@dinero($item->impuesto_ventas)</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Servicio</span><span>@dinero($item->servicio)</span></div>
+            <div class="flex justify-between border-t pt-2 font-semibold"><span>Total</span><span>{{ \App\Support\Pais::simbolo() }}<span data-odometro>{{ \App\Support\Pais::numero($item->total) }}</span></span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Vuelto</span><span>@dinero($item->vuelto)</span></div>
         </div>
     </div>
 
@@ -38,7 +38,7 @@
             <tr class="border-t border-gray-100">
                 <td class="px-4 py-3">{{ $pago->id_pago }}</td>
                 <td class="px-4 py-3">{{ $pago->metodo->nombre_metodo ?? '—' }}</td>
-                <td class="px-4 py-3">@colones($pago->monto)</td>
+                <td class="px-4 py-3">@dinero($pago->monto)</td>
                 <td class="px-4 py-3">{{ $pago->referencia ?? '—' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($pago->fecha_hora)->format('d/m/Y H:i') }}</td>
             </tr>

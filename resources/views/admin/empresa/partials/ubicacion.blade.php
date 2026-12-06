@@ -10,8 +10,9 @@
         <label for="pais" class="block text-sm font-medium mb-1">País <span class="text-red-500">*</span></label>
         <select id="pais" name="pais" required data-pais
                 class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-            @foreach ($U::paises() as $codigo => $nombre)
-                <option value="{{ $codigo }}" @selected($pais === $codigo)>{{ $nombre }}</option>
+            {{-- Países donde opera el sistema: cambiar el país cambia la moneda y las formas de pago --}}
+            @foreach (\App\Support\Pais::lista() as $codigo => $datosPais)
+                <option value="{{ $codigo }}" @selected($pais === $codigo)>{{ $datosPais['nombre'] }} ({{ $datosPais['simbolo'] }} {{ $datosPais['nombre_moneda'] }})</option>
             @endforeach
         </select>
         @error('pais')<p class="mt-1 text-xs text-red-500">{{ $message }}</p>@enderror

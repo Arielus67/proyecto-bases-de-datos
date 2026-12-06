@@ -155,11 +155,11 @@
                         <input type="hidden" id="cobro-descuento" value="0">
                     @endcan
 
-                    <div class="cobro-fila"><span class="gris">Subtotal</span><span id="r-subtotal" class="num">₡0,00</span></div>
-                    <div class="cobro-fila"><span class="gris">Descuento</span><span id="r-descuento" class="num">₡0,00</span></div>
-                    <div class="cobro-fila"><span class="gris">IVA ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaIva()) }}%)</span><span id="r-iva" class="num">₡0,00</span></div>
-                    <div class="cobro-fila"><span class="gris">Servicio ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaServicio()) }}%)</span><span id="r-servicio" class="num">₡0,00</span></div>
-                    <div class="cobro-total"><span>Total</span><span id="r-total" class="num">₡0,00</span></div>
+                    <div class="cobro-fila"><span class="gris">Subtotal</span><span id="r-subtotal" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
+                    <div class="cobro-fila"><span class="gris">Descuento</span><span id="r-descuento" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
+                    <div class="cobro-fila"><span class="gris">{{ \App\Support\Pais::impuesto() }} ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaIva()) }}%)</span><span id="r-iva" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
+                    <div class="cobro-fila"><span class="gris">Servicio ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaServicio()) }}%)</span><span id="r-servicio" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
+                    <div class="cobro-total"><span>Total</span><span id="r-total" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
 
                     <h3 class="cobro-sub cobro-sub--separado">Pagos</h3>
                     <div id="cobro-pagos"></div>
@@ -172,9 +172,9 @@
                         </button>
                     </div>
 
-                    <div class="cobro-fila"><span class="gris">Pagado</span><span id="r-pagado" class="num">₡0,00</span></div>
+                    <div class="cobro-fila"><span class="gris">Pagado</span><span id="r-pagado" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
                     <div class="cobro-fila"><span class="gris" id="r-dif-label">Falta</span><span
-                            id="r-dif" class="num">₡0,00</span></div>
+                            id="r-dif" class="num">{{ \App\Support\Formato::dinero(0) }}</span></div>
 
                     <button type="button" id="btn-cobrar" class="btn-cobrar" disabled><i class="ti ti-printer"></i> <span>Cobrar y emitir factura</span></button>
                 </div>
@@ -216,13 +216,13 @@
 
                     <div id="turno-detalle" class="turno-detalle">Cargando...</div>
 
-                    <label class="cobro-label" for="turno-contado">Efectivo contado en caja (₡)</label>
+                    <label class="cobro-label" for="turno-contado">Efectivo contado en caja ({{ \App\Support\Pais::simbolo() }})</label>
                     <input type="number" id="turno-contado" class="cobro-input" min="0" step="0.01"
                         value="0">
 
                     <div class="cobro-fila">
                         <span class="gris" id="turno-dif-label">Diferencia</span>
-                        <span id="turno-dif" class="num">₡0,00</span>
+                        <span id="turno-dif" class="num">{{ \App\Support\Formato::dinero(0) }}</span>
                     </div>
 
                     <div class="turno-acciones">
@@ -240,7 +240,7 @@
     @php
         $datosCaja = [
             'metodos' => $metodos,
-            // Sin internet solo se cobra en efectivo (tarjeta y SINPE necesitan conexión)
+            // Sin internet solo se cobra en efectivo (tarjeta y pagos electrónicos necesitan conexión)
             'metodosEfectivo' => $metodos->filter(fn ($m) => stripos($m->nombre_metodo, 'efectivo') !== false)->pluck('id_metodo_pago')->map(fn ($id) => (int) $id)->values(),
             'hayCajero' => $cajeros->isNotEmpty(),
             'urlCobrar' => url('/caja/cobrar'),

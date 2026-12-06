@@ -3,8 +3,8 @@
 @section('titulo', 'Panel')
 
 @php
-    $crc = fn ($valor) => '₡' . number_format((float) $valor, 2, ',', ' ');
-    $cifra = fn ($valor) => number_format((float) $valor, 2, ',', ' ');
+    $crc = fn ($valor) => \App\Support\Pais::dinero($valor);
+    $cifra = fn ($valor) => \App\Support\Pais::numero($valor);
 
     // Los enlaces solo aparecen si el rol tiene permiso: un rol que solo ve el dashboard no debe toparse con un 403
     $puedeVerPedidos = \App\Support\Acceso::permite(route('admin.pedidos.index'));
@@ -108,7 +108,7 @@
                     @endif
                 </div>
 
-                <p class="kpi__valor kpi__valor--grande num">₡<span data-odometro>{{ $cifra($ventasHoy) }}</span></p>
+                <p class="kpi__valor kpi__valor--grande num">{{ \App\Support\Pais::simbolo() }}<span data-odometro>{{ $cifra($ventasHoy) }}</span></p>
 
                 <div class="kpi__comparaciones">
                     <span>Ayer <strong class="num">{{ $ventasAyer !== null ? $crc($ventasAyer) : '—' }}</strong></span>

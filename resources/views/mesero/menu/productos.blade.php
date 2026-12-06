@@ -54,7 +54,7 @@
                                 <p class="menu-producto__descripcion">{{ $producto->descripcion ?: 'Sin descripción disponible' }}</p>
 
                                 <div class="menu-producto__pie">
-                                    <span class="menu-producto__precio num">@colones($producto->precio)</span>
+                                    <span class="menu-producto__precio num">@dinero($producto->precio)</span>
 
                                     <button type="button" class="comanda-agregar"
                                         data-id="{{ $producto->id_producto }}"

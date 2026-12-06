@@ -27,7 +27,7 @@
                 </td>
                 <td class="px-4 py-3">{{ $item->categoria->nombre_categoria ?? '—' }}</td>
                 <td class="px-4 py-3">{{ $item->estacion->nombre_estacion ?? '—' }}</td>
-                <td class="px-4 py-3">@colones($item->precio)</td>
+                <td class="px-4 py-3">@dinero($item->precio)</td>
                 <td class="px-4 py-3">
                     <x-admin.badge :color="$item->activo ? 'green' : 'gray'">{{ $item->activo ? 'Activo' : 'Inactivo' }}</x-admin.badge>
                 </td>

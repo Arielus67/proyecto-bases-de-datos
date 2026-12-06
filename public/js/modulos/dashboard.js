@@ -10,16 +10,14 @@ document.querySelectorAll('[data-css-valor]').forEach(function (nodo) {
     const promedio = Number(datos.promedio || 0);
     const lienzo = document.getElementById('grafico-ganancias');
 
-    const colones = valor => '₡' + Number(valor).toLocaleString('es-CR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
+    const colones = valor => Restaurante.dinero(valor);
 
     const colonesCorto = valor => {
         const numero = Number(valor);
-        if (numero >= 1000000) return '₡' + (numero / 1000000).toLocaleString('es-CR', { maximumFractionDigits: 1 }) + ' M';
-        if (numero >= 1000) return '₡' + (numero / 1000).toLocaleString('es-CR', { maximumFractionDigits: 0 }) + ' mil';
-        return '₡' + numero.toLocaleString('es-CR');
+        const simbolo = Restaurante.moneda().simbolo;
+        if (numero >= 1000000) return simbolo + Restaurante.numero(numero / 1000000, 1) + ' M';
+        if (numero >= 1000) return simbolo + Restaurante.numero(numero / 1000, 0) + ' mil';
+        return Restaurante.dinero(numero, 0);
     };
 
     document.querySelectorAll('.plano__mesa').forEach((mesa, indice) => {

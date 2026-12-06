@@ -56,7 +56,7 @@
                 <td class="px-4 py-3"><a href="{{ route('admin.facturas.show', $item->id_factura) }}" class="text-primary hover:underline">{{ $item->numero_factura }}</a></td>
                 <td class="px-4 py-3">{{ $item->receptor_nombre ?? 'Consumidor final' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_emision)->format('d/m/Y H:i') }}</td>
-                <td class="px-4 py-3">@colones($item->total)</td>
+                <td class="px-4 py-3">@dinero($item->total)</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$colores[$item->estado] ?? 'gray'">{{ $estados[$item->estado] ?? $item->estado }}</x-admin.badge></td>
                 <td class="px-4 py-3"><x-admin.actions :show="route('admin.fe.show', $item->id_comprobante)" /></td>
             </tr>

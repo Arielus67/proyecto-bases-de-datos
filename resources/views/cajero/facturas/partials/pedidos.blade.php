@@ -6,7 +6,7 @@
         </div>
         <h3 class="pedido-mesa">{{ \App\Support\Modalidad::lugar($p->numero_mesa !== null ? (int) $p->numero_mesa : null, $p->tipo_servicio ?? null, $p->nombre_cliente ?? null) }}</h3>
         <p class="pedido-info">{{ $p->zona ?? 'Para llevar' }} · Pedido #{{ $p->id_pedido }}</p>
-        <p class="pedido-total num">@colones((float) $p->subtotal)</p>
+        <p class="pedido-total num">@dinero((float) $p->subtotal)</p>
     </button>
 @empty
     <div class="caja-vacio">

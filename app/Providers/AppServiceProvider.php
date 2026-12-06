@@ -47,8 +47,9 @@ class AppServiceProvider extends ServiceProvider
 
         Paginator::defaultView('vendor.pagination.sistema');
 
-        // @colones($monto) → ₡4 200,00 · @numero($cantidad) → 4 200,00
+        // @dinero($monto) → monto en la moneda del restaurante (₡4 200,00 · Q4,200.00) · @colones($monto) → ₡4 200,00 · @numero($cantidad) → 4 200,00
         Blade::directive('colones', fn ($expresion) => "<?php echo e(\App\Support\Formato::colones({$expresion})); ?>");
+        Blade::directive('dinero', fn ($expresion) => "<?php echo e(\App\Support\Formato::dinero({$expresion})); ?>");
         Blade::directive('numero', fn ($expresion) => "<?php echo e(\App\Support\Formato::numero({$expresion})); ?>");
 
         View::composer(['layouts.app', 'layouts.operativo'], RecursosPlantilla::class);

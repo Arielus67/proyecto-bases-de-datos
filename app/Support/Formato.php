@@ -20,6 +20,12 @@ final class Formato
         return '₡' . self::numero($valor, $decimales);
     }
 
+    /** Monto en la moneda del restaurante, con el formato de su país: ₡4 200,00 · Q4,200.00 */
+    public static function dinero(float|int|string|null $valor, int $decimales = 2): string
+    {
+        return Pais::dinero($valor, $decimales);
+    }
+
     /**
      * Cifra de un precio: 12 900 o 14 577,50, sin decimales cuando es entera. Los miles van con un
      * espacio fino que no se parte (U+202F): en la letra monoespaciada de los precios, el espacio

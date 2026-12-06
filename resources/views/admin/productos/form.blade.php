@@ -14,6 +14,8 @@
         <x-admin.select name="id_categoria" label="Categoría" :options="$categorias" :value="$item->id_categoria ?? null" required />
         <x-admin.select name="id_estacion" label="Estación de cocina" :options="$estaciones" :value="$item->id_estacion ?? null" required />
         <x-admin.checkbox name="activo" label="Producto activo" :checked="$item->activo ?? true" />
+        {{-- CABYS: solo para la factura electrónica de Hacienda (Costa Rica) --}}
+        @if (\App\Support\Pais::facturacionElectronica())
         <div>
             <x-admin.input name="cabys" label="Código CABYS (factura electrónica)" :value="$item->cabys ?? null" maxlength="13" inputmode="numeric" pattern="[0-9]{13}" placeholder="13 dígitos" />
             <p class="mt-1 text-xs text-gray-500">Código del catálogo de bienes y servicios de Hacienda. Obligatorio para cobrar este producto con la factura electrónica activa.</p>
@@ -29,6 +31,7 @@
             <p class="mt-1 text-xs text-gray-500" data-cabys-estado role="status" aria-live="polite"></p>
             <ul class="cabys-buscador__lista" data-cabys-lista></ul>
         </div>
+        @endif
 
         @php
             $urlImagen = $item?->url_imagen;

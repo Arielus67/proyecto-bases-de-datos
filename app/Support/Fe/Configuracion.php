@@ -34,7 +34,8 @@ final class Configuracion
     /** ¿Se emiten comprobantes al cobrar? */
     public static function emisionActiva(): bool
     {
-        return (bool) (self::actual()?->activa());
+        // Hacienda es de Costa Rica: en otro país nunca se emiten comprobantes
+        return \App\Support\Pais::facturacionElectronica() && (bool) (self::actual()?->activa());
     }
 
     public function activa(): bool

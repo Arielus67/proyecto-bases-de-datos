@@ -75,8 +75,22 @@
         </div>
 
         <h2 class="empresa-seccion">Cobro y ticket</h2>
-        <x-admin.input name="tasa_iva" label="IVA (%)" type="number" step="0.01" min="0" max="100" :value="$datos->tasa_iva" required />
+        <x-admin.input name="tasa_iva" :label="\App\Support\Pais::impuesto() . ' (%)'" type="number" step="0.01" min="0" max="100" :value="$datos->tasa_iva" required />
         <x-admin.input name="tasa_servicio" label="Servicio (%)" type="number" step="0.01" min="0" max="100" :value="$datos->tasa_servicio" required />
+        @if (\App\Support\Pais::moneda() !== 'USD')
+            @php($automatico = \App\Support\TipoCambio::automatico(\App\Support\Pais::moneda()))
+            <div class="empresa-ancho">
+                <x-admin.input name="tipo_cambio" label="Tipo de cambio del dólar (para cobrar en dólares en caja)" type="number" step="0.01" min="0.01" max="100000"
+                    :value="\App\Support\TipoCambio::manual()" :placeholder="$automatico ? 'Automático: ' . \App\Support\Pais::numero($automatico) : 'Escriba el tipo de cambio'" />
+                <p class="mt-1 text-xs text-gray-500">
+                    @if ($automatico)
+                        Vacío: se usa el tipo de cambio automático, US$1 = {{ \App\Support\Pais::dinero($automatico) }}, actualizado el {{ \Illuminate\Support\Carbon::parse(\App\Support\TipoCambio::fechaAutomatico())->format('d/m/Y') }}. Escriba uno si prefiere usar el suyo.
+                    @else
+                        Todavía no hay tipo de cambio automático. Escriba el suyo para poder recibir dólares en caja.
+                    @endif
+                </p>
+            </div>
+        @endif
         <div class="empresa-ancho">
             <x-admin.input name="mensaje_ticket" label="Mensaje al pie del ticket" :value="$datos->mensaje_ticket" maxlength="255" />
         </div>

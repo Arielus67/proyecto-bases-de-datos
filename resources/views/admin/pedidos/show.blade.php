@@ -19,7 +19,7 @@
             <div><p class="text-gray-500">Mesero</p><p class="font-medium">{{ $item->empleado->nombre ?? '—' }} {{ $item->empleado->apellido ?? '' }}</p></div>
             <div><p class="text-gray-500">Fecha</p><p class="font-medium">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</p></div>
             <div><p class="text-gray-500">Estado</p><p class="font-medium"><x-admin.badge :color="$item->estado === 'ANULADO' ? 'red' : 'blue'">{{ $item->estado }}</x-admin.badge></p></div>
-            <div><p class="text-gray-500">Subtotal</p><p class="font-medium">₡<span data-odometro>{{ number_format($item->subtotal, 2) }}</span></p></div>
+            <div><p class="text-gray-500">Subtotal</p><p class="font-medium">{{ \App\Support\Pais::simbolo() }}<span data-odometro>{{ \App\Support\Pais::numero($item->subtotal) }}</span></p></div>
             <div><p class="text-gray-500">Observaciones</p><p class="font-medium">{{ $item->observaciones ?? '—' }}</p></div>
         </div>
 
@@ -39,8 +39,8 @@
                 <td class="px-4 py-3">{{ $detalle->num_linea }}</td>
                 <td class="px-4 py-3">{{ $detalle->producto->nombre_producto ?? '—' }}</td>
                 <td class="px-4 py-3">{{ $detalle->cantidad }}</td>
-                <td class="px-4 py-3">@colones($detalle->precio_unitario)</td>
-                <td class="px-4 py-3">@colones($detalle->cantidad * $detalle->precio_unitario)</td>
+                <td class="px-4 py-3">@dinero($detalle->precio_unitario)</td>
+                <td class="px-4 py-3">@dinero($detalle->cantidad * $detalle->precio_unitario)</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$colores[$detalle->estado_cocina] ?? 'gray'">{{ $detalle->estado_cocina }}</x-admin.badge></td>
                 <td class="px-4 py-3 text-gray-500">{{ $detalle->notas ?? '—' }}</td>
             </tr>

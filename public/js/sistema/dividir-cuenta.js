@@ -14,7 +14,7 @@
     const MAX_PERSONAS = 20;
     const MAX_UNIDADES = 30; // más unidades de un producto se asignan como una sola línea
     const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-    const crc = n => '₡' + r2(n).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const crc = n => (window.Restaurante && Restaurante.dinero ? Restaurante.dinero(r2(n)) : '₡' + r2(n).toFixed(2));
 
     function crear(etiqueta, clase, texto) {
         const nodo = document.createElement(etiqueta);

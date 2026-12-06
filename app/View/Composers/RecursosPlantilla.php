@@ -37,6 +37,8 @@ class RecursosPlantilla
 
         $scripts = $bienvenida ? view('layouts.partials.bienvenida')->render() : '';
         $scripts .= '<div class="notificaciones" id="notificaciones" aria-live="polite"></div>';
+        // Moneda y formato de cifras del país del restaurante (Restaurante.dinero en app.js)
+        $scripts .= '<script type="application/json" id="datos-moneda">' . json_encode(\App\Support\Pais::paraJs(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . '</script>';
         $scripts .= '<script src="' . e(asset('js/sistema/validacion.js')) . '?v=' . @filemtime(public_path('js/sistema/validacion.js')) . '"></script>';
         $scripts .= '<script src="' . e(asset('js/sistema/app.js')) . '?v=' . @filemtime(public_path('js/sistema/app.js')) . '"></script>';
         $scripts .= '<script src="' . e(asset('js/sistema/menu-movil.js')) . '?v=' . @filemtime(public_path('js/sistema/menu-movil.js')) . '"></script>';

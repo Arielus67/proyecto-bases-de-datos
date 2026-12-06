@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\EmpresaCliente;
 use App\Support\Empresa;
 use App\Support\Inquilino;
+use App\Support\Pais;
 use App\Support\PlanEmpresa;
 use App\Support\Sp;
 use Illuminate\Http\Request;
@@ -36,6 +37,8 @@ class PlanEmpresaController extends Controller
         return view('auth.bienvenida', [
             'empresaCliente' => $empresa,
             'nombre' => Empresa::nombre() ?: $empresa->nombre,
+            'paises' => Pais::lista(),
+            'pais' => Pais::codigo(),
         ]);
     }
 
@@ -45,7 +48,8 @@ class PlanEmpresaController extends Controller
 
         $datos = $request->validate([
             'nombre_comercial' => ['required', 'string', 'max:100'],
-        ], [], ['nombre_comercial' => 'nombre de la empresa']);
+            'pais' => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(Pais::lista()))],
+        ], [], ['nombre_comercial' => 'nombre de la empresa', 'pais' => 'país']);
 
         $nombre = Str::squish($datos['nombre_comercial']);
         $actuales = (array) Empresa::datos();
@@ -56,9 +60,12 @@ class PlanEmpresaController extends Controller
         }
 
         $parametros['nombre_comercial'] = $nombre;
+        $parametros['pais'] = $datos['pais'];
 
         try {
             Sp::ejecutar('sp_empresa_actualizar', $parametros);
+            // Moneda, impuestos y formas de pago de su país
+            Pais::configurar($datos['pais']);
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', $this->mensajeSql($e));
         }
@@ -67,7 +74,7 @@ class PlanEmpresaController extends Controller
         Empresa::olvidar();
 
         return redirect()->to($request->user()->rutaInicio() ?? route('inicio'))
-            ->with('success', "¡Listo! {$nombre} ya aparece en el menú, los tiquetes y el inicio de sesión. Complete los datos fiscales en Administración → Empresa.");
+            ->with('success', "¡Listo! {$nombre} quedó configurado para " . Pais::datos($datos['pais'])['nombre'] . ' (' . Pais::datos($datos['pais'])['nombre_moneda'] . '). Complete los datos fiscales en Administración → Empresa.');
     }
 
     public function plan()

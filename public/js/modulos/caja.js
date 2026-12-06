@@ -9,10 +9,10 @@
     // «Mesa 4» o «Mostrador · Ana» (pedidos sin mesa)
     const lugar = pedido => pedido.lugar || ('Mesa ' + pedido.mesa);
     const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
-    const crc = v => '₡' + Number(v).toLocaleString('es-CR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
+    const crc = v => Restaurante.dinero(v);
+    // Recibir dólares: solo con moneda propia y tipo de cambio (automático o el del administrador)
+    const tipoCambio = Restaurante.moneda().codigo !== 'USD' ? Restaurante.moneda().tipoCambio : null;
+    const usd = v => 'US$' + Number(v).toFixed(2);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -132,17 +132,44 @@
                 <select class="cobro-input pago-metodo" aria-label="Método de pago">
                     ${metodos.map(m => `<option value="${m.id_metodo_pago}" ${m.id_metodo_pago == p.id_metodo_pago ? 'selected' : ''}>${esc(m.nombre_metodo)}</option>`).join('')}
                 </select>
-                <input type="number" class="cobro-input pago-monto num" min="0" step="0.01" value="${p.monto}" aria-label="Monto">
+                <div class="pago-importe">
+                    ${tipoCambio ? `<button type="button" class="pago-divisa" aria-pressed="${p.dolares != null}" title="Recibir en dólares (US$1 = ${crc(tipoCambio)})">US$</button>` : ''}
+                    <input type="number" class="cobro-input pago-monto num" min="0" step="0.01" value="${p.dolares != null ? p.dolares : p.monto}" aria-label="${p.dolares != null ? 'Monto en dólares' : 'Monto'}">
+                </div>
                 <input type="text" class="cobro-input pago-ref" maxlength="100" placeholder="Referencia" value="${esc(p.referencia)}" aria-label="Referencia">
-                <button type="button" class="pago-quitar" title="Quitar" aria-label="Quitar pago"><i class="ti ti-x"></i></button>`;
+                <button type="button" class="pago-quitar" title="Quitar" aria-label="Quitar pago"><i class="ti ti-x"></i></button>
+                ${p.dolares != null ? `<p class="pago-equivale num" aria-live="polite">${usd(p.dolares)} × ${Restaurante.numero(tipoCambio)} = <strong>${crc(p.monto)}</strong></p>` : ''}`;
 
             fila.querySelector('.pago-metodo').addEventListener('change', e => {
                 p.id_metodo_pago = e.target.value;
             });
             fila.querySelector('.pago-monto').addEventListener('input', e => {
-                p.monto = parseFloat(e.target.value) || 0;
+                const valor = parseFloat(e.target.value) || 0;
+                if (p.dolares != null) {
+                    // En dólares: el monto en moneda local lo vuelve a calcular el servidor
+                    p.dolares = valor;
+                    p.monto = r2(valor * tipoCambio);
+                    fila.querySelector('.pago-equivale').innerHTML = `${usd(valor)} × ${Restaurante.numero(tipoCambio)} = <strong>${crc(p.monto)}</strong>`;
+                } else {
+                    p.monto = valor;
+                }
                 actualizarPagado();
             });
+            const divisa = fila.querySelector('.pago-divisa');
+            if (divisa) {
+                divisa.addEventListener('click', () => {
+                    if (p.dolares != null) {
+                        p.dolares = null;
+                    } else {
+                        // Los dólares que cubren el monto, redondeados al centavo hacia arriba
+                        p.dolares = Math.ceil((Number(p.monto) || 0) / tipoCambio * 100) / 100;
+                        p.monto = r2(p.dolares * tipoCambio);
+                    }
+                    renderPagos();
+                    const campo = el('cobro-pagos').children[idx]?.querySelector('.pago-monto');
+                    if (campo) campo.focus();
+                });
+            }
             fila.querySelector('.pago-ref').addEventListener('input', e => {
                 p.referencia = e.target.value;
             });
@@ -193,7 +220,8 @@
             pagos: pagos.map(p => ({
                 id_metodo_pago: p.id_metodo_pago,
                 monto: p.monto,
-                referencia: p.referencia || null
+                referencia: p.referencia || null,
+                dolares: p.dolares != null && p.dolares > 0 ? p.dolares : null
             }))
         };
 
@@ -245,7 +273,7 @@
         } catch (error) {
             if (!error.sinConexion) console.error(error);
             Restaurante.notificar(error.sinConexion
-                ? 'Sin conexión: solo se puede cobrar en efectivo. Tarjeta y SINPE necesitan internet.'
+                ? 'Sin conexión: solo se puede cobrar en efectivo. La tarjeta y los pagos electrónicos necesitan internet.'
                 : 'Ocurrió un error de red al comunicarse con el servidor.', 'error', 7000);
         }
 

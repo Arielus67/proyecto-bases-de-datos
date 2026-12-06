@@ -66,7 +66,12 @@ class MetodoPagoController extends Controller
     private function validar(Request $request, $id = null): array
     {
         return $request->validate([
-            'nombre_metodo' => ['required', 'string', 'max:50', Rule::unique(MetodoPago::class, 'nombre_metodo')->ignore($id, 'id_metodo_pago')],
+            'nombre_metodo' => ['required', 'string', 'max:50', Rule::unique(MetodoPago::class, 'nombre_metodo')->ignore($id, 'id_metodo_pago'),
+                function (string $atributo, mixed $valor, \Closure $fallar) {
+                    if (! \App\Support\Pais::esCostaRica() && \App\Support\Pais::esSinpe((string) $valor)) {
+                        $fallar('SINPE Móvil es un sistema de pagos de Costa Rica y no está disponible en ' . \App\Support\Pais::datos()['nombre'] . '.');
+                    }
+                }],
         ]);
     }
 }

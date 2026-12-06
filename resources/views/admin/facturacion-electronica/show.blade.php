@@ -20,7 +20,7 @@
             <div><p class="text-gray-500">Ambiente</p><p class="font-medium">{{ $item->ambiente === 'produccion' ? 'Producción' : 'Pruebas (sin validez fiscal)' }}</p></div>
             <div><p class="text-gray-500">Fecha de emisión</p><p class="font-medium">{{ \Carbon\Carbon::parse($item->fecha_emision)->format('d/m/Y H:i:s') }}</p></div>
             <div><p class="text-gray-500">Receptor</p><p class="font-medium">{{ $item->receptor_nombre ?? 'Consumidor final' }}</p></div>
-            <div><p class="text-gray-500">Total</p><p class="font-medium">@colones($item->total)</p></div>
+            <div><p class="text-gray-500">Total</p><p class="font-medium">@dinero($item->total)</p></div>
             <div><p class="text-gray-500">Intentos de envío</p><p class="font-medium">{{ $item->intentos }}@if ($item->proximo_intento && in_array($item->estado, ['PENDIENTE', 'ENVIADO'], true)) · próximo {{ \Carbon\Carbon::parse($item->proximo_intento)->format('H:i') }}@endif</p></div>
             @if ($item->receptor_correo)
                 <div><p class="text-gray-500">Correo al cliente</p><p class="font-medium">{{ $item->correo_enviado ? 'Enviado el ' . \Carbon\Carbon::parse($item->correo_enviado)->format('d/m/Y H:i') : 'No enviado' }} · {{ $item->receptor_correo }}</p></div>

@@ -37,6 +37,36 @@
         }
     };
 
+    // Moneda del país del restaurante: ₡4 200,00 en Costa Rica; Q4,200.00, C$, L o $ en el resto
+    let moneda = null;
+    Restaurante.moneda = function () {
+        if (!moneda) {
+            const datos = Restaurante.datos('datos-moneda');
+            moneda = {
+                pais: datos.pais || 'CR',
+                codigo: datos.moneda || 'CRC',
+                simbolo: datos.simbolo || '₡',
+                decimal: datos.decimal || ',',
+                miles: datos.miles || ' ',
+                impuesto: datos.impuesto || 'IVA',
+                tipoCambio: Number(datos.tipoCambio) || null
+            };
+        }
+        return moneda;
+    };
+
+    Restaurante.numero = function (valor, decimales = 2) {
+        const m = Restaurante.moneda();
+        const [entero, fraccion] = Math.abs(Number(valor) || 0).toFixed(decimales).split('.');
+        const miles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, m.miles === ' ' ? '\u00A0' : m.miles);
+        return ((Number(valor) || 0) < 0 ? '-' : '') + miles + (fraccion ? m.decimal + fraccion : '');
+    };
+
+    Restaurante.dinero = function (valor, decimales = 2) {
+        const n = Number(valor) || 0;
+        return (n < 0 ? '-' : '') + Restaurante.moneda().simbolo + Restaurante.numero(Math.abs(n), decimales);
+    };
+
     Restaurante.notificar = function (mensaje, tipo = 'info', duracion = 4200) {
         let contenedor = document.getElementById('notificaciones');
 

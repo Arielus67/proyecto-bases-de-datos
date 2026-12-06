@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Empresa;
 use App\Support\ImagenSegura;
+use App\Support\Pais;
 use App\Support\Sp;
 use App\Support\Ubicaciones;
 use Illuminate\Http\Request;
@@ -49,7 +50,8 @@ class EmpresaController extends Controller
             'telefono' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+() -]+$/'],
             'correo' => ['nullable', 'email', 'max:100'],
             'sitio_web' => ['nullable', 'url:http,https', 'max:150'],
-            'pais' => ['required', Rule::in(array_keys(Ubicaciones::paises()))],
+            'pais' => ['required', Rule::in(array_keys(Pais::lista()))],
+            'tipo_cambio' => ['nullable', 'numeric', 'decimal:0,4', 'gt:0', 'max:100000'],
             'provincia' => ['nullable', 'string', 'max:50'],
             'canton' => ['nullable', 'string', 'max:50'],
             'distrito' => ['nullable', 'string', 'max:50'],
@@ -87,7 +89,14 @@ class EmpresaController extends Controller
             $logo = ImagenSegura::guardar($request->file('logo'), self::CARPETA_LOGO, 600);
         }
 
-        unset($datos['quitar_logo']);
+        // El país cambia moneda y formas de pago; las tasas, solo si no se tocaron en el formulario
+        $anterior = Empresa::datos();
+        $cambioPais = $datos['pais'] !== Pais::codigo();
+        $tasasSinTocar = (float) $datos['tasa_iva'] === (float) $anterior->tasa_iva
+            && (float) $datos['tasa_servicio'] === (float) $anterior->tasa_servicio;
+        $tipoCambio = $request->filled('tipo_cambio') ? (float) $datos['tipo_cambio'] : null;
+
+        unset($datos['quitar_logo'], $datos['tipo_cambio']);
         $datos['logo'] = $logo;
 
         try {
@@ -103,11 +112,28 @@ class EmpresaController extends Controller
 
         Empresa::olvidar();
 
+        try {
+            if ($cambioPais) {
+                Pais::configurar($datos['pais'], $tasasSinTocar);
+            } elseif (Pais::moneda() !== 'USD') {
+                // El tipo de cambio escrito era de la moneda del país que se mostraba
+                Sp::disponibles()
+                    ? Sp::ejecutar('sp_empresa_tipo_cambio', ['tipo_cambio' => $tipoCambio])
+                    : \Illuminate\Support\Facades\DB::connection()->table('EMPRESA')->where('id_empresa', 1)->update(['tipo_cambio' => $tipoCambio]);
+            }
+        } catch (\Throwable $e) {
+            return back()->withInput()->with('error', $this->mensajeSql($e));
+        } finally {
+            Empresa::olvidar();
+        }
+
         if ($logoAnterior && $logoAnterior !== $logo && str_starts_with($logoAnterior, self::CARPETA_LOGO . '/')) {
             File::delete(public_path($logoAnterior));
         }
 
-        return redirect()->route('admin.empresa.edit')->with('success', 'Datos de la empresa guardados. El nombre y las tasas ya se aplican en todo el sistema.');
+        return redirect()->route('admin.empresa.edit')->with('success', $cambioPais
+            ? 'Datos guardados. El sistema quedó configurado para ' . Pais::datos()['nombre'] . ': montos en ' . Pais::datos()['nombre_moneda'] . ' y sus formas de pago.' . ($tasasSinTocar ? ' También se pusieron sus tasas de impuesto y servicio.' : '')
+            : 'Datos de la empresa guardados. El nombre y las tasas ya se aplican en todo el sistema.');
     }
 
     private function tablaExiste(): bool

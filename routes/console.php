@@ -38,3 +38,9 @@ $porEmpresa('fe:procesar')
 Schedule::command('onvo:conciliar')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+// Tipo de cambio del dólar para cobrar en dólares en caja (uno para todas las empresas)
+Schedule::command('tipo-cambio:actualizar')
+    ->dailyAt('06:10')
+    ->withoutOverlapping(10)
+    ->onOneServer();

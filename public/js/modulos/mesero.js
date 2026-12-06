@@ -94,11 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ? 'Agregar al pedido #' + mesaActual.pedido
         : 'Registrar comanda';
 
-    const formatoCRC = valor =>
-        '₡' + Number(valor).toLocaleString('es-CR', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
+    const formatoCRC = valor => Restaurante.dinero(valor);
 
     const normalizar = texto => String(texto || '')
         .normalize('NFD')

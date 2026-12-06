@@ -30,7 +30,7 @@
                 <td class="px-4 py-3">{{ $item->cliente ? $item->cliente->nombre . ' ' . $item->cliente->apellido : 'Consumidor final' }}</td>
                 <td class="px-4 py-3">{{ $item->cajero->nombre ?? '—' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
-                <td class="px-4 py-3">@colones($item->total)</td>
+                <td class="px-4 py-3">@dinero($item->total)</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$item->estado === 'COBRADA' ? 'green' : 'red'">{{ $item->estado }}</x-admin.badge></td>
                 <td class="px-4 py-3"><x-admin.actions :show="route('admin.facturas.show', $item->id_factura)" /></td>
             </tr>

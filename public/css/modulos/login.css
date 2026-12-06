@@ -641,3 +641,87 @@
         gap: 14px;
     }
 }
+
+/* ── Bienvenida: país del restaurante, como renglones de la comanda ── */
+.paises {
+    margin: 0 0 18px;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 0;
+}
+
+.paises__titulo {
+    margin-bottom: 8px;
+    padding: 0;
+    font-family: var(--impreso);
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--tinta);
+}
+
+.pais {
+    position: relative;
+    display: grid;
+    grid-template-columns: 18px 1fr auto;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px dashed var(--punteado);
+    cursor: pointer;
+    transition: background-color 160ms ease-out;
+}
+
+.pais:first-of-type {
+    border-top: 1px dashed var(--punteado);
+}
+
+.pais:hover {
+    background: var(--papel-sombra);
+}
+
+.pais input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--casa);
+}
+
+.pais__nombre {
+    font-weight: 600;
+    color: var(--tinta);
+}
+
+.pais__detalle {
+    font-family: var(--impreso);
+    font-size: .6875rem;
+    color: var(--tinta-tenue);
+    white-space: nowrap;
+}
+
+.pais:has(input:checked) {
+    background: var(--exito-velo);
+}
+
+.pais:has(input:focus-visible) {
+    outline: 2px solid var(--casa);
+    outline-offset: 2px;
+}
+
+.paises__error {
+    margin: 6px 0 0;
+    font-size: .8125rem;
+    color: var(--error);
+}
+
+@media (max-width: 380px) {
+    .pais {
+        grid-template-columns: 18px 1fr;
+    }
+
+    .pais__detalle {
+        grid-column: 2;
+    }
+}

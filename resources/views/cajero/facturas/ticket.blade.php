@@ -2,7 +2,7 @@
     $ancho = request('ancho') === '58' ? 58 : 80;
     $recienEmitido = request()->boolean('nuevo');
     // Espacio de miles que no se parte: en papel de 58 mm un monto nunca queda en dos líneas
-    $fmt = fn ($v) => '₡' . number_format((float) $v, 2, ',', "\u{00A0}");
+    $fmt = fn ($v) => \App\Support\Pais::dinero($v);
     $fecha = \Carbon\Carbon::parse($factura->fecha_hora);
     $codigo = \App\Support\CodigoBarras::code39($factura->numero_factura);
     $textoCodigo = \App\Support\CodigoBarras::texto($factura->numero_factura);
@@ -39,7 +39,7 @@
         'totales' => [
             ['Subtotal', (float) $factura->subtotal],
             ['Descuento', -(float) $factura->descuento],
-            ['IVA (' . $tasa($factura->impuesto_ventas) . '%)', (float) $factura->impuesto_ventas],
+            [\App\Support\Pais::impuesto() . ' (' . $tasa($factura->impuesto_ventas) . '%)', (float) $factura->impuesto_ventas],
             ...($conServicio ? [['Servicio (' . $tasa($factura->servicio) . '%)', (float) $factura->servicio]] : []),
         ],
         'total' => ['TOTAL PAGADO', (float) $factura->total],
@@ -175,7 +175,7 @@
 
                     <div class="ticket__fila ticket__fila--suave"><span>Subtotal</span><span>{{ $fmt($factura->subtotal) }}</span></div>
                     <div class="ticket__fila ticket__fila--suave"><span>Descuento</span><span>-{{ $fmt($factura->descuento) }}</span></div>
-                    <div class="ticket__fila ticket__fila--suave"><span>IVA ({{ $tasa($factura->impuesto_ventas) }}%)</span><span>{{ $fmt($factura->impuesto_ventas) }}</span></div>
+                    <div class="ticket__fila ticket__fila--suave"><span>{{ \App\Support\Pais::impuesto() }} ({{ $tasa($factura->impuesto_ventas) }}%)</span><span>{{ $fmt($factura->impuesto_ventas) }}</span></div>
                     @if ($conServicio)
                         <div class="ticket__fila ticket__fila--suave"><span>Servicio ({{ $tasa($factura->servicio) }}%)</span><span>{{ $fmt($factura->servicio) }}</span></div>
                     @endif

@@ -26,7 +26,7 @@
     let enviando = false;
 
     const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
-    const crc = n => '₡' + r2(n).toLocaleString('es-CR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const crc = n => Restaurante.dinero(r2(n));
     const normalizar = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
     function nuevoToken() {
@@ -274,7 +274,7 @@
 
             // Monto: en efectivo es lo que entrega la persona (con billetes rápidos que se suman)
             const fila = crear('div', 'vr-pago__fila');
-            const etiquetaMonto = crear('label', 'vr-etiqueta', datos.efectivo ? 'Recibido (₡)' : 'Monto (₡)');
+            const etiquetaMonto = crear('label', 'vr-etiqueta', datos.efectivo ? 'Recibido (' + Restaurante.moneda().simbolo + ')' : 'Monto (' + Restaurante.moneda().simbolo + ')');
             const idMonto = 'vr-monto-' + indice;
             etiquetaMonto.htmlFor = idMonto;
             const monto = crear('input', 'vr-campo vr-campo--grande num');
@@ -286,6 +286,7 @@
             monto.value = pago.monto ? String(pago.monto) : '';
             monto.addEventListener('input', () => {
                 pago.monto = r2(parseFloat(monto.value) || 0);
+                pago.dolares = null;
                 pago.tocado = true;
                 actualizarSaldo();
             });
@@ -297,12 +298,13 @@
                 billetes.setAttribute('role', 'group');
                 billetes.setAttribute('aria-label', 'Billetes recibidos');
                 (config.billetes || []).forEach(valor => {
-                    const b = crear('button', 'vr-billete num', '₡' + (valor / 1000) + ' mil');
+                    const b = crear('button', 'vr-billete num', (valor >= 1000 ? Restaurante.moneda().simbolo + (valor / 1000) + ' mil' : Restaurante.dinero(valor, 0)));
                     b.type = 'button';
                     b.setAttribute('aria-label', 'Suma ' + crc(valor));
                     b.addEventListener('click', () => {
                         // Tocar varios billetes los suma; el primero reemplaza el monto exacto propuesto
                         pago.monto = r2((pago.tocado ? (Number(pago.monto) || 0) : 0) + valor);
+                        pago.dolares = null;
                         pago.tocado = true;
                         dibujarPagos();
                     });
@@ -312,11 +314,39 @@
                 exacto.type = 'button';
                 exacto.addEventListener('click', () => {
                     pago.monto = r2(Math.max(0, total - (pagado() - (Number(pago.monto) || 0))));
+                    pago.dolares = null;
                     pago.tocado = true;
                     dibujarPagos();
                 });
                 billetes.append(exacto);
                 li.append(billetes);
+
+                // Recibir dólares en efectivo: se convierten con el tipo de cambio del día
+                const tipoCambio = Restaurante.moneda().codigo !== 'USD' ? Restaurante.moneda().tipoCambio : null;
+                if (tipoCambio) {
+                    const filaUsd = crear('div', 'vr-pago__fila vr-pago__fila--dolares');
+                    const idUsd = 'vr-dolares-' + indice;
+                    const etiquetaUsd = crear('label', 'vr-etiqueta', 'En dólares (US$1 = ' + crc(tipoCambio) + ')');
+                    etiquetaUsd.htmlFor = idUsd;
+                    const dolares = crear('input', 'vr-campo num');
+                    dolares.type = 'number';
+                    dolares.id = idUsd;
+                    dolares.min = '0';
+                    dolares.step = '0.01';
+                    dolares.inputMode = 'decimal';
+                    dolares.placeholder = 'US$';
+                    dolares.value = pago.dolares ? String(pago.dolares) : '';
+                    dolares.addEventListener('input', () => {
+                        const valor = r2(parseFloat(dolares.value) || 0);
+                        pago.dolares = valor > 0 ? valor : null;
+                        pago.monto = r2(valor * tipoCambio);
+                        pago.tocado = true;
+                        monto.value = pago.monto ? String(pago.monto) : '';
+                        actualizarSaldo();
+                    });
+                    filaUsd.append(etiquetaUsd, dolares);
+                    li.append(filaUsd);
+                }
             } else {
                 const ref = crear('input', 'vr-campo');
                 ref.type = 'text';
@@ -429,6 +459,7 @@
                 id_metodo_pago: Number(p.metodo),
                 monto: r2(p.monto),
                 referencia: metodo(p.metodo).efectivo ? null : (p.referencia.trim() || null),
+                dolares: metodo(p.metodo).efectivo && p.dolares ? p.dolares : null,
             })),
         };
 

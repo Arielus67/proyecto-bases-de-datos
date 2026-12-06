@@ -41,7 +41,7 @@
                     </div>
                     <h3 class="pedido-mesa">{{ $f->numero_factura }}</h3>
                     <p class="pedido-info">{{ \App\Support\Modalidad::lugar($f->numero_mesa !== null ? (int) $f->numero_mesa : null, $f->tipo_servicio ?? null, $f->nombre_cliente ?? null) }} · Turno #{{ $f->id_turno }} · {{ \Carbon\Carbon::parse($f->fecha_hora)->format('d/m/Y H:i') }}</p>
-                    <p class="pedido-total num">₡<span data-odometro>{{ number_format((float) $f->total, 2, ',', ' ') }}</span></p>
+                    <p class="pedido-total num">{{ \App\Support\Pais::simbolo() }}<span data-odometro>{{ \App\Support\Pais::numero($f->total) }}</span></p>
                 </a>
             @empty
                 <div class="caja-vacio">

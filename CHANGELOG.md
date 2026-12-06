@@ -1,5 +1,18 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-05 · Centroamérica: país, moneda y tipo de cambio
+
+### Nuevo
+- **El sistema trabaja en seis países**: Costa Rica, Panamá, Nicaragua, Honduras, El Salvador y Guatemala (`config/paises.php`). La **bienvenida pregunta primero en qué país está el restaurante** y deja lista su moneda (₡, $, C$, L o Q), el formato de cifras (₡4 200,00 en Costa Rica; Q4,200.00 en el resto), el impuesto (IVA, ITBMS o ISV) con su tasa, el servicio del 10 % y sus formas de pago más comunes (Yappy y Nequi en Panamá, Tigo Money en Nicaragua, Honduras y El Salvador, transferencia en todos).
+- **Cobrar en dólares en caja y en la venta rápida**: botón «US$» en cada pago de la caja y campo «En dólares» para el efectivo de mostrador. El monto en moneda local lo calcula el servidor con el tipo de cambio vigente, y la referencia del pago guarda el detalle («US$20.00 × 505,00»).
+- **Tipo de cambio automático**: `php artisan tipo-cambio:actualizar` baja cada día a las 06:10 el dólar en colones, córdobas, lempiras y quetzales (servicio público open.er-api.com, sin llave) y lo guarda en `storage/app/tipos-cambio.json`. Si el servicio falla se usa el último por hasta 7 días. El administrador puede fijar el suyo en Administración → Empresa.
+
+### Cambiado
+- La **factura electrónica de Hacienda y el catálogo CABYS solo existen en Costa Rica**: en otro país el menú no los muestra, sus rutas responden 404 y nunca se emiten comprobantes. **SINPE Móvil también es solo de Costa Rica**: al elegir otro país se quita (si nunca se usó), la caja no lo ofrece y no se puede crear.
+- Montos de todo el sistema (caja, venta rápida, mesero, panel, facturas, tiquetes, reportes) con la moneda del país: `Formato::dinero()` / `@dinero` en PHP y `Restaurante.dinero()` en JavaScript. Los billetes rápidos de la venta de mostrador son los de cada país.
+- Administración → Empresa: el país se elige entre los seis; cambiarlo cambia moneda y formas de pago (y las tasas, si no se tocaron en el formulario).
+- Base de cada restaurante: `EMPRESA.tipo_cambio` y los procedimientos `sp_empresa_pais` y `sp_empresa_tipo_cambio`; script `012_paises_tipo_cambio.sql`.
+
 ## [Sin publicar] — 2026-12-05 · PayPal, precios en dólares, inglés y editor de planes
 
 ### Nuevo

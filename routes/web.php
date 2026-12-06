@@ -132,7 +132,7 @@ Route::middleware('auth')->group(function () {
         ->header('Cache-Control', 'no-store'))->name('sesion.token');
 
     // Buscador del catálogo CABYS de Hacienda (formulario de productos)
-    Route::get('api/cabys', [FacturacionElectronicaController::class, 'buscarCabys'])->middleware(['can:productos.ver', 'throttle:60,1'])->name('api.cabys');
+    Route::get('api/cabys', [FacturacionElectronicaController::class, 'buscarCabys'])->middleware(['can:productos.ver', 'throttle:60,1', \App\Http\Middleware\SoloCostaRica::class])->name('api.cabys');
 
     // API interna de ubicaciones (listas en cascada país → provincia → cantón → distrito)
     Route::prefix('api/ubicaciones')->name('api.ubicaciones.')->middleware(['can:empresa.configurar', 'throttle:120,1'])->group(function () {
@@ -201,7 +201,7 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::patch('facturas/{factura}/anular', [FacturaController::class, 'anular'])->middleware('can:facturas.anular')->name('facturas.anular');
 
     // Factura electrónica de Hacienda: configuración (credenciales y llave) y panel de comprobantes
-    Route::prefix('facturacion-electronica')->name('fe.')->group(function () {
+    Route::prefix('facturacion-electronica')->name('fe.')->middleware(\App\Http\Middleware\SoloCostaRica::class)->group(function () {
         Route::middleware('can:empresa.configurar')->group(function () {
             Route::get('configuracion', [FacturacionElectronicaController::class, 'edit'])->name('edit');
             Route::put('configuracion', [FacturacionElectronicaController::class, 'update'])->name('update');

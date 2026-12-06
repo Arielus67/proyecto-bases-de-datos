@@ -43,15 +43,15 @@
 
                 <div class="ticket-fila">
                     <span class="gris">Subtotal</span>
-                    <span id="ticket-subtotal" class="num">₡0,00</span>
+                    <span id="ticket-subtotal" class="num">{{ \App\Support\Formato::dinero(0) }}</span>
                 </div>
                 <div class="ticket-fila">
-                    <span class="gris">IVA y servicio (estimado)</span>
-                    <span id="ticket-impuestos" class="num">₡0,00</span>
+                    <span class="gris">{{ \App\Support\Pais::impuesto() }} y servicio (estimado)</span>
+                    <span id="ticket-impuestos" class="num">{{ \App\Support\Formato::dinero(0) }}</span>
                 </div>
                 <div class="ticket-total">
                     <span>Total</span>
-                    <span id="ticket-total" class="num">₡0,00</span>
+                    <span id="ticket-total" class="num">{{ \App\Support\Formato::dinero(0) }}</span>
                 </div>
 
                 <button type="button" id="registrar-comanda" class="btn-registrar" disabled>

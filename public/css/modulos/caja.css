@@ -701,3 +701,48 @@
 .pago-fila--persona .pago-quitar {
     grid-row: 2;
 }
+
+/* ── Recibir dólares: botón US$ junto al monto y su equivalente en moneda local ── */
+.pago-importe {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+}
+
+.pago-importe .pago-monto {
+    flex: 1;
+    min-width: 0;
+}
+
+.pago-divisa {
+    flex: none;
+    min-width: 44px;
+    min-height: 36px;
+    padding: 0 8px;
+    border: 1px solid var(--borde-suave);
+    border-radius: var(--radio);
+    background: transparent;
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--texto-suave, inherit);
+    cursor: pointer;
+}
+
+.pago-divisa[aria-pressed="true"] {
+    border-color: var(--primario, currentColor);
+    background: var(--primario, #234C3B);
+    color: #fff;
+}
+
+.pago-divisa:focus-visible {
+    outline: 2px solid var(--primario, currentColor);
+    outline-offset: 2px;
+}
+
+.pago-equivale {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: .8125rem;
+    color: var(--texto-suave, inherit);
+}

@@ -87,6 +87,8 @@ final class Modalidad
             'cocina.index' => self::conPantalla(),
             'comandera.index' => self::conComandera(),
             'venta-rapida.index' => self::ventaRapida(),
+            // Factura electrónica de Hacienda: solo en Costa Rica
+            'admin.fe.index', 'admin.fe.edit' => Pais::facturacionElectronica(),
             default => true,
         };
     }

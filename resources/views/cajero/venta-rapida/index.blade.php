@@ -74,7 +74,7 @@
                                 @endif
                             </span>
                             <span class="vr-producto__nombre">{{ $producto->nombre_producto }}</span>
-                            <span class="vr-producto__precio num">@colones($producto->precio)</span>
+                            <span class="vr-producto__precio num">@dinero($producto->precio)</span>
                             <span class="vr-producto__cantidad num" data-cantidad hidden></span>
                         </button>
                     @endforeach
@@ -104,7 +104,7 @@
             <footer class="vr-cuenta__pie">
                 <div class="vr-cuenta__total">
                     <span>Total</span>
-                    <strong class="num" id="vr-total-cuenta">₡0,00</strong>
+                    <strong class="num" id="vr-total-cuenta">{{ \App\Support\Formato::dinero(0) }}</strong>
                 </div>
                 <button type="button" class="vr-cobrar" id="vr-abrir-cobro" disabled aria-haspopup="dialog" aria-controls="vr-cobro">
                     <i class="ti ti-cash" aria-hidden="true"></i> Cobrar
@@ -123,12 +123,12 @@
         <div class="vr-cobro__cuerpo">
             <div class="vr-cobro__total">
                 <span>Total a cobrar</span>
-                <strong class="num" id="vr-total">₡0,00</strong>
+                <strong class="num" id="vr-total">{{ \App\Support\Formato::dinero(0) }}</strong>
             </div>
             <dl class="vr-totales">
-                <div><dt>Subtotal</dt><dd class="num" id="vr-subtotal">₡0,00</dd></div>
-                <div data-fila-descuento hidden><dt>Descuento</dt><dd class="num" id="vr-monto-descuento">₡0,00</dd></div>
-                <div><dt>IVA ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaIva()) }}%)</dt><dd class="num" id="vr-iva">₡0,00</dd></div>
+                <div><dt>Subtotal</dt><dd class="num" id="vr-subtotal">{{ \App\Support\Formato::dinero(0) }}</dd></div>
+                <div data-fila-descuento hidden><dt>Descuento</dt><dd class="num" id="vr-monto-descuento">{{ \App\Support\Formato::dinero(0) }}</dd></div>
+                <div><dt>{{ \App\Support\Pais::impuesto() }} ({{ \App\Support\Formato::porcentaje(\App\Support\Empresa::tasaIva()) }}%)</dt><dd class="num" id="vr-iva">{{ \App\Support\Formato::dinero(0) }}</dd></div>
             </dl>
 
             <div class="vr-campos">
@@ -202,7 +202,7 @@
                 'nombre' => $m->nombre_metodo,
                 'efectivo' => stripos($m->nombre_metodo, 'efectivo') !== false,
             ])->sortByDesc('efectivo')->values(),
-            'billetes' => [1000, 2000, 5000, 10000, 20000],
+            'billetes' => \App\Support\Pais::datos()['billetes'],
         ];
     @endphp
     <script type="application/json" id="datos-venta-rapida">@json($datosVenta)</script>

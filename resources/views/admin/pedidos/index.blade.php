@@ -35,7 +35,7 @@
                 <td class="px-4 py-3">{{ \App\Support\Modalidad::lugar($item->mesa?->numero_mesa !== null ? (int) $item->mesa->numero_mesa : null, $item->tipo_servicio ?? null, $item->nombre_cliente ?? null) }}</td>
                 <td class="px-4 py-3">{{ $item->empleado->nombre ?? '—' }} {{ $item->empleado->apellido ?? '' }}</td>
                 <td class="px-4 py-3">{{ \Carbon\Carbon::parse($item->fecha_hora)->format('d/m/Y H:i') }}</td>
-                <td class="px-4 py-3">@colones($item->subtotal)</td>
+                <td class="px-4 py-3">@dinero($item->subtotal)</td>
                 <td class="px-4 py-3"><x-admin.badge :color="$colores[$item->estado] ?? 'gray'">{{ $item->estado }}</x-admin.badge></td>
                 <td class="px-4 py-3"><x-admin.actions :show="route('admin.pedidos.show', $item->id_pedido)" /></td>
             </tr>

@@ -55,7 +55,9 @@ class VentaRapidaController extends Controller
             ->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
 
-        $metodos = MetodoPago::orderBy('nombre_metodo')->get(['id_metodo_pago', 'nombre_metodo']);
+        $metodos = MetodoPago::orderBy('nombre_metodo')->get(['id_metodo_pago', 'nombre_metodo'])
+            // SINPE Móvil es de Costa Rica: en otro país no se ofrece (se conserva solo por el historial)
+            ->reject(fn ($m) => ! \App\Support\Pais::esCostaRica() && \App\Support\Pais::esSinpe($m->nombre_metodo))->values();
 
         return view('cajero.venta-rapida.index', [
             'categorias' => $categorias,
@@ -86,6 +88,7 @@ class VentaRapidaController extends Controller
             'pagos.*.id_metodo_pago' => ['required', 'integer', 'exists:METODO_PAGO,id_metodo_pago'],
             'pagos.*.monto' => ['required', 'numeric', 'decimal:0,2', 'max:99999999.99', 'gt:0'],
             'pagos.*.referencia' => ['nullable', 'string', 'max:100'],
+            'pagos.*.dolares' => ['nullable', 'numeric', 'decimal:0,2', 'gt:0', 'max:999999.99'],
         ]);
 
         if ((float) ($datos['descuento'] ?? 0) > 0 && ! $request->user()->can('caja.descuento')) {
@@ -110,11 +113,13 @@ class VentaRapidaController extends Controller
             'notas' => $l['notas'] ?? '',
         ])->values();
 
-        $pagos = collect($datos['pagos'])->map(fn ($p) => [
+        // Lo recibido en dólares se pasa a moneda local con el tipo de cambio del servidor
+        $pagos = collect(\App\Support\TipoCambio::convertirPagos(collect($datos['pagos'])->map(fn ($p) => [
             'id_metodo_pago' => (int) $p['id_metodo_pago'],
             'monto' => (float) $p['monto'],
             'referencia' => $p['referencia'] ?? null,
-        ])->values();
+            'dolares' => $p['dolares'] ?? null,
+        ])->all()))->values();
 
         $sql = DB::connection();
         $yaExistia = $sql->table('PEDIDO')->where('token_idempotencia', $datos['token_idempotencia'])->exists();

@@ -6,12 +6,24 @@
     <h1 class="acceso__titulo" id="titulo-acceso">¡Bienvenido!</h1>
     <p class="acceso__subtitulo">
         Su plan <strong>{{ $empresaCliente->nombrePlan() }}</strong> está activo.
-        Antes de empezar, escriba el nombre de su empresa tal como quiere que lo vean su personal y sus clientes:
-        aparece en el menú, los tiquetes y el inicio de sesión. Puede cambiarlo después en Administración → Empresa.
+        Antes de empezar, díganos en qué país está y cómo se llama su empresa. Con el país dejamos lista su
+        moneda, sus impuestos y sus formas de pago. Puede cambiar todo después en Administración → Empresa.
     </p>
 
     <form method="POST" action="{{ route('bienvenida.guardar') }}" class="ingreso">
         @csrf
+        <fieldset class="paises">
+            <legend class="paises__titulo">¿En qué país está su restaurante?</legend>
+            @foreach ($paises as $codigo => $datos)
+                <label class="pais">
+                    <input type="radio" name="pais" value="{{ $codigo }}" required @checked(old('pais', $pais) === $codigo)>
+                    <span class="pais__nombre">{{ $datos['nombre'] }}</span>
+                    <span class="pais__detalle">{{ $datos['simbolo'] }} {{ $datos['nombre_moneda'] }} · {{ $datos['impuesto'] }} {{ $datos['tasa_iva'] }} %</span>
+                </label>
+            @endforeach
+            @error('pais')<p class="paises__error" role="alert">{{ $message }}</p>@enderror
+        </fieldset>
+
         <div class="dato">
             <label for="nombre_comercial">Nombre de la empresa</label>
             <div class="dato__control">

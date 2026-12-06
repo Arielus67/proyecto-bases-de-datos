@@ -33,7 +33,7 @@
         @php
             $formatear = function ($valor, string $tipo) {
                 return match ($tipo) {
-                    'dinero'     => \App\Support\Formato::colones((float) $valor),
+                    'dinero'     => \App\Support\Formato::dinero((float) $valor),
                     'cantidad', 'entero' => number_format((float) $valor, 0),
                     'fecha_hora' => \Carbon\Carbon::parse($valor)->format('d/m/Y H:i'),
                     default      => $valor,
