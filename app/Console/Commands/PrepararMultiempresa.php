@@ -282,6 +282,7 @@ SQL);
             in_array('fecha_aplicacion', $columnas, true) ? null : 'ADD COLUMN fecha_aplicacion DATETIME NULL',
             in_array('pasarela', $columnas, true) ? null : "ADD COLUMN pasarela VARCHAR(10) NOT NULL DEFAULT 'ONVO'",
             in_array('idioma', $columnas, true) ? null : "ADD COLUMN idioma CHAR(2) NOT NULL DEFAULT 'es'",
+            in_array('pais', $columnas, true) ? null : "ADD COLUMN pais CHAR(2) NOT NULL DEFAULT 'CR'",
         ]);
 
         if ($agregar !== []) {

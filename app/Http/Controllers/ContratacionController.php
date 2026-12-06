@@ -43,16 +43,16 @@ class ContratacionController extends Controller
     /** Cookie que recuerda en este dispositivo la contratación pagada del cliente. */
     public const COOKIE_CLIENTE = 'arqenta_cliente';
 
-    /** Provincias de Costa Rica (ISO 3166-2) con el código postal de su distrito central. */
-    public const PROVINCIAS = [
-        'CR-SJ' => ['San José', '10101'],
-        'CR-A' => ['Alajuela', '20101'],
-        'CR-C' => ['Cartago', '30101'],
-        'CR-H' => ['Heredia', '40101'],
-        'CR-G' => ['Guanacaste', '50101'],
-        'CR-P' => ['Puntarenas', '60101'],
-        'CR-L' => ['Limón', '70101'],
-    ];
+    /**
+     * Países donde se vende el sistema, con su provincia o departamento (ISO 3166-2), de
+     * config/paises.php: [código => [nombre, división, [código región => nombre]]].
+     */
+    public static function paises(): array
+    {
+        return collect(\App\Support\Pais::lista())
+            ->map(fn (array $p) => [$p['nombre'], $p['division'], $p['regiones']])
+            ->all();
+    }
 
     /** Página de pago completa (sin JavaScript o al abrir el enlace directo). */
     public function formulario(Request $request)
@@ -134,7 +134,14 @@ class ContratacionController extends Controller
                 }
             }],
             'telefono' => ['required', 'string', 'max:30', 'regex:/^\+?[\d\s\-()]{8,}$/'],
-            'provincia' => ['required', Rule::in(array_keys(self::PROVINCIAS))],
+            // Sin país (un formulario de antes) se entiende Costa Rica
+            'pais' => ['nullable', Rule::in(array_keys(self::paises()))],
+            'provincia' => ['required', 'string', function (string $atributo, mixed $valor, \Closure $fallar) use ($request) {
+                $pais = $request->input('pais') ?: 'CR';
+                if (! array_key_exists((string) $valor, self::paises()[$pais][2] ?? [])) {
+                    $fallar(__('Elija una provincia o departamento de :pais.', ['pais' => __(self::paises()[$pais][0] ?? 'Costa Rica')]));
+                }
+            }],
             'direccion' => ['required', 'string', 'max:150'],
             'acepto' => ['accepted'],
         ], [
@@ -172,6 +179,7 @@ class ContratacionController extends Controller
             'apellido_contacto' => trim($datos['apellido_contacto']),
             'correo' => Str::lower(trim($datos['correo'])),
             'telefono' => trim($datos['telefono']),
+            'pais' => $datos['pais'] ?? 'CR',
             'provincia' => $datos['provincia'],
             'direccion' => trim($datos['direccion']),
             'estado' => Contratacion::PENDIENTE,
@@ -459,6 +467,7 @@ class ContratacionController extends Controller
             'apellido_contacto' => $ultima->apellido_contacto ?? $empleado->apellido,
             'correo' => $ultima->correo ?? $empleado->correo,
             'telefono' => $ultima->telefono ?? '',
+            'pais' => $ultima->pais ?? 'CR',
             'provincia' => $ultima->provincia ?? '',
             'direccion' => $ultima->direccion ?? '',
         ];
@@ -693,7 +702,7 @@ class ContratacionController extends Controller
             'simbolo' => config('planes.simbolo'),
             'moneda' => Preferencias::moneda(),
             'iva' => (float) config('planes.iva_porcentaje', 13),
-            'provincias' => self::PROVINCIAS,
+            'paises' => self::paises(),
             // La moneda elegida decide la pasarela: colones con tarjeta (ONVO), dólares con PayPal
             'pasarela' => Preferencias::moneda() === 'USD' ? Contratacion::PAYPAL : Contratacion::ONVO,
             'pagoDisponible' => self::pasarelaDisponible(Preferencias::moneda() === 'USD' ? Contratacion::PAYPAL : Contratacion::ONVO),

@@ -38,8 +38,21 @@ class PlanEmpresaController extends Controller
             'empresaCliente' => $empresa,
             'nombre' => Empresa::nombre() ?: $empresa->nombre,
             'paises' => Pais::lista(),
-            'pais' => Pais::codigo(),
+            'pais' => $this->paisContratado($empresa) ?? Pais::codigo(),
         ]);
+    }
+
+    /** País que el cliente eligió al contratar (la bienvenida lo propone). */
+    private function paisContratado(EmpresaCliente $empresa): ?string
+    {
+        try {
+            $pais = \App\Models\Contratacion::where('id_empresa', $empresa->id_empresa)
+                ->orderByDesc('id_contratacion')->value('pais');
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return Pais::existe($pais) ? $pais : null;
     }
 
     public function guardarBienvenida(Request $request)

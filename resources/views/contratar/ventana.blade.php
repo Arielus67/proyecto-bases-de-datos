@@ -3,7 +3,7 @@
     restaurante. La usan el diálogo de la página comercial y la página /contratar (sin JavaScript).
     Los montos que se ven aquí son informativos: el servidor los vuelve a calcular (App\Support\Cotizacion).
     La moneda decide la pasarela: colones con tarjeta (ONVO), dólares con PayPal ($pasarela).
-    Variables: $planes, $roles, $simbolo, $moneda, $pasarela, $iva, $provincias, $pagoDisponible, $pagoSimulado,
+    Variables: $planes, $roles, $simbolo, $moneda, $pasarela, $iva, $paises, $pagoDisponible, $pagoSimulado,
     $correoVentas, $whatsapp, $marca, $seleccion (plan, periodo, extra), $titulo (id del título).
 --}}
 @php
@@ -202,13 +202,30 @@
                 </div>
             @endforeach
 
+            @php($paisElegido = $previo('pais') ?: 'CR')
             <div class="campo">
-                <label for="{{ $titulo }}-provincia">{{ __('Provincia') }}</label>
-                <select id="{{ $titulo }}-provincia" name="provincia" autocomplete="address-level1" required
+                <label for="{{ $titulo }}-pais">{{ __('País') }}</label>
+                <select id="{{ $titulo }}-pais" name="pais" autocomplete="country" required data-pais
+                    @if ($error('pais')) aria-invalid="true" aria-describedby="{{ $titulo }}-pais-error" @endif>
+                    @foreach ($paises as $codigo => [$nombre])
+                        <option value="{{ $codigo }}" @selected($paisElegido === $codigo)>{{ __($nombre) }}</option>
+                    @endforeach
+                </select>
+                <p class="campo__error" id="{{ $titulo }}-pais-error" @if (! $error('pais')) hidden @endif>{{ $error('pais') }}</p>
+            </div>
+
+            <div class="campo">
+                <label for="{{ $titulo }}-provincia" data-division>{{ __($paises[$paisElegido][1] ?? 'Provincia') }}</label>
+                {{-- Sin JavaScript se ven todas agrupadas por país; con él, solo las del país elegido --}}
+                <select id="{{ $titulo }}-provincia" name="provincia" autocomplete="address-level1" required data-provincia
                     @if ($error('provincia')) aria-invalid="true" aria-describedby="{{ $titulo }}-provincia-error" @endif>
                     <option value="" disabled @selected(! $previo('provincia'))>{{ __('Elija una') }}</option>
-                    @foreach ($provincias as $codigo => [$nombre])
-                        <option value="{{ $codigo }}" @selected($previo('provincia') === $codigo)>{{ $nombre }}</option>
+                    @foreach ($paises as $codigo => [$nombre, $division, $regiones])
+                        <optgroup label="{{ __($nombre) }}" data-pais="{{ $codigo }}" data-division="{{ __($division) }}">
+                            @foreach ($regiones as $region => $nombreRegion)
+                                <option value="{{ $region }}" @selected($previo('provincia') === $region)>{{ $nombreRegion }}</option>
+                            @endforeach
+                        </optgroup>
                     @endforeach
                 </select>
                 <p class="campo__error" id="{{ $titulo }}-provincia-error" @if (! $error('provincia')) hidden @endif>{{ $error('provincia') }}</p>

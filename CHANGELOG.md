@@ -11,6 +11,7 @@
 - La **factura electrónica de Hacienda y el catálogo CABYS solo existen en Costa Rica**: en otro país el menú no los muestra, sus rutas responden 404 y nunca se emiten comprobantes. **SINPE Móvil también es solo de Costa Rica**: al elegir otro país se quita (si nunca se usó), la caja no lo ofrece y no se puede crear.
 - Montos de todo el sistema (caja, venta rápida, mesero, panel, facturas, tiquetes, reportes) con la moneda del país: `Formato::dinero()` / `@dinero` en PHP y `Restaurante.dinero()` en JavaScript. Los billetes rápidos de la venta de mostrador son los de cada país.
 - Administración → Empresa: el país se elige entre los seis; cambiarlo cambia moneda y formas de pago (y las tasas, si no se tocaron en el formulario).
+- **Contratar desde cualquiera de los seis países**: el formulario pide el país y muestra solo sus provincias (Costa Rica, Panamá) o departamentos (Nicaragua, Honduras, El Salvador, Guatemala), con códigos ISO 3166-2; sin JavaScript se ven todas agrupadas por país. El servidor valida que la provincia sea del país elegido. La bienvenida propone el país de la contratación. `CONTRATACION.pais` (script `013_contratacion_pais.sql`; en la base central lo agrega `empresas:preparar`).
 - Base de cada restaurante: `EMPRESA.tipo_cambio` y los procedimientos `sp_empresa_pais` y `sp_empresa_tipo_cambio`; script `012_paises_tipo_cambio.sql`.
 
 ## [Sin publicar] — 2026-12-05 · PayPal, precios en dólares, inglés y editor de planes

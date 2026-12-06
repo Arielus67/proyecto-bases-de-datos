@@ -191,6 +191,42 @@ class ContratacionTest extends TestCase
         $this->assertSame(0, Contratacion::count());
     }
 
+    public function test_se_contrata_desde_otro_pais_con_su_departamento(): void
+    {
+        $this->configurarOnvo();
+        $this->fingirOnvo();
+
+        $this->post('/contratar', $this->datos(['pais' => 'GT', 'provincia' => 'GT-01']))->assertRedirect();
+
+        $contratacion = Contratacion::sole();
+        $this->assertSame('GT', $contratacion->pais);
+        $this->assertSame('GT-01', $contratacion->provincia);
+    }
+
+    public function test_la_provincia_debe_ser_del_pais_elegido(): void
+    {
+        $this->configurarOnvo();
+
+        $this->from('/contratar')->post('/contratar', $this->datos(['pais' => 'PA', 'provincia' => 'CR-H']))
+            ->assertRedirect('/contratar')
+            ->assertSessionHasErrors(['provincia' => 'Elija una provincia o departamento de Panamá.']);
+        $this->from('/contratar')->post('/contratar', $this->datos(['pais' => 'MX', 'provincia' => 'CR-H']))
+            ->assertSessionHasErrors('pais');
+        $this->assertSame(0, Contratacion::count());
+    }
+
+    public function test_el_formulario_ofrece_los_seis_paises_con_sus_divisiones(): void
+    {
+        $this->configurarOnvo();
+
+        $this->get('/contratar')->assertOk()
+            ->assertSee('name="pais"', false)
+            ->assertSee('<option value="CR" selected>Costa Rica</option>', false)
+            ->assertSee('data-pais="GT" data-division="Departamento"', false)
+            ->assertSee('<option value="PA-10" >Panamá Oeste</option>', false)
+            ->assertSee('Francisco Morazán');
+    }
+
     public function test_el_monto_lo_calcula_el_servidor_y_se_muestra_el_formulario_de_onvo(): void
     {
         $this->configurarOnvo();

@@ -37,7 +37,7 @@ class Contratacion extends Model
 
     protected $fillable = [
         'numero_orden', 'plan', 'periodo', 'usuarios_extra', 'moneda', 'pasarela', 'idioma', 'subtotal', 'iva', 'total',
-        'nombre_restaurante', 'nombre_contacto', 'apellido_contacto', 'correo', 'telefono', 'provincia', 'direccion',
+        'nombre_restaurante', 'nombre_contacto', 'apellido_contacto', 'correo', 'telefono', 'pais', 'provincia', 'direccion',
         'estado', 'autorizacion', 'id_transaccion', 'ultimos_digitos', 'respuesta_pasarela', 'entorno_pasarela', 'sesion_pasarela',
         'fecha_creacion', 'fecha_pago', 'tipo', 'id_empresa',
     ];

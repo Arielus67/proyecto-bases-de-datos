@@ -12,7 +12,8 @@ var MENSAJES_PAGO = {
     apellido_contacto: 'Escriba sus apellidos.',
     correo: 'Escriba un correo válido, por ejemplo nombre@restaurante.cr.',
     telefono: 'Escriba un teléfono de al menos 8 dígitos.',
-    provincia: 'Elija la provincia.',
+    pais: 'Elija el país.',
+    provincia: 'Elija la provincia o el departamento.',
     direccion: 'Escriba la dirección del restaurante.',
     acepto: 'Para pagar debe aceptar los términos y condiciones.'
 };
@@ -52,6 +53,8 @@ function iniciarFormularioPago(formulario) {
         });
         return plantilla;
     };
+
+    paisYProvincia(formulario);
     var extra = formulario.querySelector('input[name="usuarios_extra"]');
     var texto = function (nombre) { return formulario.querySelector('[data-pago-texto="' + nombre + '"]'); };
     var enviar = formulario.querySelector('.pago__enviar');
@@ -307,4 +310,37 @@ function iniciarDialogoPago() {
         var invalido = dialogo.querySelector('[aria-invalid="true"]');
         (invalido || titulo).focus();
     }
+}
+
+// País y provincia: solo se ofrecen las provincias o departamentos del país elegido, y la
+// etiqueta dice «Provincia» o «Departamento» según el país. Sin JavaScript se ven todas agrupadas.
+function paisYProvincia(formulario) {
+    var pais = formulario.querySelector('[data-pais]');
+    var provincia = formulario.querySelector('[data-provincia]');
+    var etiqueta = formulario.querySelector('label[data-division]');
+    if (!pais || !provincia) return;
+
+    var grupos = Array.prototype.slice.call(provincia.querySelectorAll('optgroup'));
+    var opciones = {};
+    grupos.forEach(function (grupo) {
+        opciones[grupo.getAttribute('data-pais')] = {
+            division: grupo.getAttribute('data-division'),
+            lista: Array.prototype.slice.call(grupo.querySelectorAll('option'))
+        };
+    });
+    var vacia = provincia.querySelector('option[value=""]');
+
+    function mostrar() {
+        var elegido = opciones[pais.value];
+        if (!elegido) return;
+        var valor = provincia.value;
+        provincia.replaceChildren(vacia);
+        elegido.lista.forEach(function (opcion) { provincia.appendChild(opcion); });
+        var sigue = elegido.lista.some(function (opcion) { return opcion.value === valor; });
+        provincia.value = sigue ? valor : '';
+        if (etiqueta && elegido.division) etiqueta.textContent = elegido.division;
+    }
+
+    pais.addEventListener('change', mostrar);
+    mostrar();
 }
