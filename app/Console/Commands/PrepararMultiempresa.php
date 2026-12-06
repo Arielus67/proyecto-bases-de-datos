@@ -62,6 +62,7 @@ class PrepararMultiempresa extends Command
             }
 
             $this->copiarContrataciones($central, $principal);
+            $this->ampliarPlanes($central);
         } catch (\Throwable $e) {
             $this->error('No se pudo preparar la plataforma: ' . $e->getMessage());
 
@@ -157,12 +158,14 @@ CREATE TABLE IF NOT EXISTS `{$central}`.CUENTA_ESTADO (
     CONSTRAINT FK_CUENTA_ESTADO_Empresa FOREIGN KEY (id_empresa) REFERENCES `{$central}`.EMPRESA_CLIENTE (id_empresa)
 ) ENGINE = InnoDB;
 
--- Precios de los planes cambiados desde la consola. Sin fila para un plan, rige config/planes.php.
+-- Planes cambiados (o creados) desde la consola. Sin fila para un plan, rige config/planes.php.
+-- «datos» guarda el plan completo (JSON); sin él, la fila solo cambia los precios en colones.
 CREATE TABLE IF NOT EXISTS `{$central}`.PRECIO_PLAN (
     plan VARCHAR(20) NOT NULL PRIMARY KEY,
     mensual DECIMAL(12, 2) NOT NULL,
     anual DECIMAL(12, 2) NOT NULL,
     usuario_extra DECIMAL(12, 2) NOT NULL,
+    datos JSON NULL,
     id_operador INT NULL,
     fecha_actualizacion DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -238,6 +241,24 @@ CREATE TRIGGER `{$central}`.TR_BITACORA_PLATAFORMA_SinBorrar BEFORE DELETE ON `{
 SQL);
     }
 
+    /**
+     * PRECIO_PLAN de antes guardaba solo precios: se le agrega «datos» (el plan completo).
+     * Premium bajó a ₡29 000 al mes (₡290 000 al año): si la consola le había fijado otro precio
+     * con el editor anterior, se corrige; un plan ya editado con el editor nuevo no se toca.
+     */
+    private function ampliarPlanes(string $central): void
+    {
+        $tieneDatos = (int) trim(RespaldoMysql::ejecutarSql(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '{$central}' AND TABLE_NAME = 'PRECIO_PLAN' AND COLUMN_NAME = 'datos';"
+        ));
+
+        if ($tieneDatos === 0) {
+            RespaldoMysql::ejecutarSql("ALTER TABLE `{$central}`.PRECIO_PLAN ADD COLUMN datos JSON NULL AFTER usuario_extra;");
+        }
+
+        RespaldoMysql::ejecutarSql("UPDATE `{$central}`.PRECIO_PLAN SET mensual = 29000, anual = 290000 WHERE plan = 'premium' AND datos IS NULL AND mensual <> 29000;");
+    }
+
     /** La primera vez, CONTRATACION pasa de la base principal a la central (con sus números de orden). */
     private function copiarContrataciones(string $central, string $principal): void
     {
@@ -259,6 +280,8 @@ SQL);
             in_array('tipo', $columnas, true) ? null : "ADD COLUMN tipo VARCHAR(12) NOT NULL DEFAULT 'NUEVA'",
             in_array('id_empresa', $columnas, true) ? null : 'ADD COLUMN id_empresa INT NULL',
             in_array('fecha_aplicacion', $columnas, true) ? null : 'ADD COLUMN fecha_aplicacion DATETIME NULL',
+            in_array('pasarela', $columnas, true) ? null : "ADD COLUMN pasarela VARCHAR(10) NOT NULL DEFAULT 'ONVO'",
+            in_array('idioma', $columnas, true) ? null : "ADD COLUMN idioma CHAR(2) NOT NULL DEFAULT 'es'",
         ]);
 
         if ($agregar !== []) {

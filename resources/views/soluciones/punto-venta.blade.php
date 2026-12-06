@@ -1,5 +1,5 @@
 @php
-    $mensajeWhatsapp = 'Hola, quiero saber más del punto de venta de ' . \App\Support\Comercial::marca() . ' para mi restaurante.';
+    $mensajeWhatsapp = __('Hola, quiero saber más del punto de venta de :marca para mi restaurante.', ['marca' => \App\Support\Comercial::marca()]);
     $preguntas = [
         ['¿Necesito comprar una caja registradora o una computadora especial?', 'No. La caja funciona en el navegador de una computadora, una tablet o un celular. Para el tiquete se usa una impresora térmica conectada por Bluetooth o USB; en iPhone y iPad se imprime con AirPrint.'],
         ['¿Puedo cobrar una cuenta con varios métodos de pago?', 'Sí. En un mismo cobro puede combinar efectivo, tarjeta y SINPE Móvil. El sistema suma lo pagado y calcula el vuelto del efectivo.'],
@@ -12,21 +12,21 @@
 @extends('comercial.solucion')
 
 @section('introduccion')
-    <p>La caja de {{ \App\Support\Comercial::marca() }} cobra la cuenta que el mesero ya anotó, con el IVA y el 10&nbsp;% de servicio sumados, y acepta efectivo, tarjeta y SINPE Móvil en el mismo cobro. Sin volver a digitar el pedido y sin sacar cuentas en la calculadora.</p>
+    <p>{{ __('La caja de :marca cobra la cuenta que el mesero ya anotó, con el IVA y el 10 % de servicio sumados, y acepta efectivo, tarjeta y SINPE Móvil en el mismo cobro. Sin volver a digitar el pedido y sin sacar cuentas en la calculadora.', ['marca' => \App\Support\Comercial::marca()]) }}</p>
 @endsection
 
 @section('cuerpo')
     <section class="seccion seccion--niebla" aria-labelledby="problema-titulo">
         <div class="contenedor bloque">
             <header class="seccion__cabecera">
-                <h2 id="problema-titulo">El problema de cobrar a mano</h2>
-                <p>En la mayoría de restaurantes la cuenta se arma dos veces: el mesero la anota en la comanda y la caja la vuelve a sumar. Cada paso a mano es una oportunidad de error.</p>
+                <h2 id="problema-titulo">{{ __('El problema de cobrar a mano') }}</h2>
+                <p>{{ __('En la mayoría de restaurantes la cuenta se arma dos veces: el mesero la anota en la comanda y la caja la vuelve a sumar. Cada paso a mano es una oportunidad de error.') }}</p>
             </header>
             <ul class="lista-check">
-                <li>@include('inicio.icono', ['n' => 'check']) Platos que se sirvieron pero no se cobraron, o que se cobraron dos veces.</li>
-                <li>@include('inicio.icono', ['n' => 'check']) IVA y servicio calculados distinto según quién esté en la caja.</li>
-                <li>@include('inicio.icono', ['n' => 'check']) Pagos por SINPE Móvil que hay que buscar en el celular para saber si entraron.</li>
-                <li>@include('inicio.icono', ['n' => 'check']) Un cierre de caja que no cuadra y nadie sabe por qué.</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Platos que se sirvieron pero no se cobraron, o que se cobraron dos veces.') }}</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('IVA y servicio calculados distinto según quién esté en la caja.') }}</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Pagos por SINPE Móvil que hay que buscar en el celular para saber si entraron.') }}</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Un cierre de caja que no cuadra y nadie sabe por qué.') }}</li>
             </ul>
         </div>
     </section>
@@ -34,8 +34,8 @@
     <section class="seccion" aria-labelledby="beneficios-titulo">
         <div class="contenedor">
             <header class="seccion__cabecera">
-                <h2 id="beneficios-titulo">Qué gana con un punto de venta hecho para restaurantes</h2>
-                <p>Un punto de venta de tienda cobra productos sueltos. El de un restaurante tiene que cobrar mesas, con lo que se pidió en varias rondas.</p>
+                <h2 id="beneficios-titulo">{{ __('Qué gana con un punto de venta hecho para restaurantes') }}</h2>
+                <p>{{ __('Un punto de venta de tienda cobra productos sueltos. El de un restaurante tiene que cobrar mesas, con lo que se pidió en varias rondas.') }}</p>
             </header>
             @include('comercial.partials.tarjetas', ['tarjetas' => [
                 ['bandeja', 'La cuenta ya está hecha', 'Lo que el mesero envía a la cocina queda en la cuenta de la mesa. La caja solo la abre y cobra.'],
@@ -51,8 +51,8 @@
     <section class="seccion seccion--niebla" aria-labelledby="funciona-titulo">
         <div class="contenedor acompanamiento">
             <header class="seccion__cabecera">
-                <h2 id="funciona-titulo">Cómo funciona el cobro</h2>
-                <p>Desde que la mesa pide la cuenta hasta que sale el tiquete.</p>
+                <h2 id="funciona-titulo">{{ __('Cómo funciona el cobro') }}</h2>
+                <p>{{ __('Desde que la mesa pide la cuenta hasta que sale el tiquete.') }}</p>
             </header>
             @include('comercial.partials.pasos', ['pasos' => [
                 ['Elija el pedido', 'La caja muestra los pedidos que la cocina ya marcó como listos, con su mesa y su subtotal.'],
@@ -65,8 +65,8 @@
     <section class="seccion" aria-labelledby="pantalla-titulo">
         <div class="contenedor">
             <header class="seccion__cabecera">
-                <h2 id="pantalla-titulo">Lo que ve el dueño al final del día</h2>
-                <p>Cada cobro alimenta los reportes de ventas sin que nadie pase datos a una hoja.</p>
+                <h2 id="pantalla-titulo">{{ __('Lo que ve el dueño al final del día') }}</h2>
+                <p>{{ __('Cada cobro alimenta los reportes de ventas sin que nadie pase datos a una hoja.') }}</p>
             </header>
             @include('comercial.partials.captura', [
                 'imagen' => 'reportes',
@@ -79,7 +79,7 @@
     <section class="seccion seccion--niebla" aria-labelledby="manual-titulo">
         <div class="contenedor">
             <header class="seccion__cabecera">
-                <h2 id="manual-titulo">Cobrar a mano frente a cobrar con el sistema</h2>
+                <h2 id="manual-titulo">{{ __('Cobrar a mano frente a cobrar con el sistema') }}</h2>
             </header>
             @include('comercial.partials.comparativa', ['filas' => [
                 ['Armar la cuenta', 'Se suma la comanda en la calculadora', 'Ya está armada con lo que se envió a cocina'],

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="UTF-8">
@@ -16,17 +16,17 @@
 </head>
 
 <body class="comercial comercial--tramite">
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <a class="saltar" href="#contenido">{{ __('Saltar al contenido') }}</a>
 
     <header class="encabezado encabezado--tramite">
         <div class="contenedor encabezado__fila">
-            <a class="logo" href="{{ route('inicio') }}" aria-label="{{ $marca }}, inicio">
+            <a class="logo" href="{{ route('inicio') }}" aria-label="{{ __(':marca, inicio', ['marca' => $marca]) }}">
                 <img class="logo__imagen" src="{{ asset('img/marca/arqenta-system-logo.svg') }}" alt="" width="157" height="48">
             </a>
             @hasSection('volver')
                 @yield('volver')
             @else
-                <a class="enlace-volver" href="{{ route('inicio', ['planes' => 1]) }}#planes">Volver a los planes</a>
+                <a class="enlace-volver" href="{{ route('inicio', ['planes' => 1]) }}#planes">{{ __('Volver a los planes') }}</a>
             @endif
         </div>
     </header>
@@ -38,9 +38,9 @@
     <footer class="pie pie--tramite">
         <div class="contenedor pie__fila">
             <p>© {{ now()->year }} {{ $marca }}</p>
-            <nav aria-label="Legal">
-                <a href="{{ route('legal.contratacion') }}">Condiciones de contratación</a>
-                <a href="{{ route('legal.privacidad') }}">Privacidad</a>
+            <nav aria-label="{{ __('Legal') }}">
+                <a href="{{ route('legal.contratacion') }}">{{ __('Condiciones de contratación') }}</a>
+                <a href="{{ route('legal.privacidad') }}">{{ __('Privacidad') }}</a>
             </nav>
         </div>
     </footer>

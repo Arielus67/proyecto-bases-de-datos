@@ -6,25 +6,52 @@
     <header class="encabezado">
         <div>
             <h1>Planes</h1>
-            <p>Los precios se cambian aquí y rigen de inmediato en la página comercial, al contratar y al renovar; lo ya cobrado no cambia. Lo que incluye cada plan se define en <code>config/planes.php</code>. El plan, los usuarios extra y el vencimiento de cada restaurante se cambian en su ficha.</p>
+            <p>Edite todo lo de cada plan: precios en colones y en dólares, nombre, beneficios (también en inglés), usuarios incluidos, si se muestra y promociones por tiempo limitado. Rige de inmediato en la página comercial, al contratar y al renovar; lo ya cobrado no cambia. El plan de cada restaurante se cambia en su ficha.</p>
+        </div>
+        <div class="encabezado__acciones">
+            <a class="boton boton--accion" href="{{ route('plataforma.planes.crear') }}"><i class="ti ti-plus" aria-hidden="true"></i> Nuevo plan</a>
         </div>
     </header>
 
     <div class="planes">
         @foreach ($planes as $plan)
+            @php($promo = \App\Support\PreciosPlanes::promocionVigente($plan) ? $plan['promocion'] : null)
+            @php($lista = $plan['precio_lista'] ?? null)
             <section class="tarjeta" aria-labelledby="plan-{{ $plan['clave'] }}">
                 <header class="tarjeta__cabecera">
                     <div>
                         <h2 id="plan-{{ $plan['clave'] }}">{{ $plan['nombre'] }}</h2>
-                        <p><span class="cifra">{{ \App\Support\Formato::monto($plan['mensual']) }}</span> al mes · <span class="cifra">{{ \App\Support\Formato::monto($plan['anual']) }}</span> al año · usuario extra <span class="cifra">{{ \App\Support\Formato::monto($plan['usuario_extra']) }}</span></p>
+                        <p class="plan__marcas">
+                            @unless ($plan['visible'] ?? true) <span class="insignia">Oculto</span> @endunless
+                            @if (! empty($plan['destacado'])) <span class="insignia insignia--profesional">Recomendado</span> @endif
+                            @if ($promo) <span class="insignia insignia--premium">−{{ $promo['porcentaje'] }} % hasta {{ \Illuminate\Support\Carbon::parse($promo['hasta'])->format('d/m/Y') }}</span> @endif
+                            @unless ($plan['de_lista']) <span class="insignia">Creado en la consola</span> @endunless
+                        </p>
                     </div>
                     <a class="boton-texto boton-texto--accion" href="{{ route('plataforma.empresas.index', ['plan' => $plan['clave']]) }}"><span class="cifra">{{ $plan['restaurantes']->count() }}</span>&nbsp;{{ $plan['restaurantes']->count() === 1 ? 'restaurante' : 'restaurantes' }}</a>
                 </header>
                 <div class="tarjeta__cuerpo">
                     <dl class="datos">
-                        @foreach ($grupos as $clave => $grupo)
-                            <div><dt>{{ $grupo['plural'] }} incluidos</dt><dd class="cifra">{{ $plan['usuarios'][$clave] ?? 0 }}</dd></div>
-                        @endforeach
+                        <div>
+                            <dt>Al mes</dt>
+                            <dd>
+                                @if ($lista) <s class="tenue cifra">{{ \App\Support\Formato::monto($lista['CRC']['mensual'], 'CRC') }}</s> @endif
+                                <span class="cifra">{{ \App\Support\Formato::monto($plan['mensual'], 'CRC') }}</span> ·
+                                <span class="cifra">{{ \App\Support\Formato::monto($plan['usd']['mensual'] ?? 0, 'USD') }}</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Al año</dt>
+                            <dd><span class="cifra">{{ \App\Support\Formato::monto($plan['anual'], 'CRC') }}</span> · <span class="cifra">{{ \App\Support\Formato::monto($plan['usd']['anual'] ?? 0, 'USD') }}</span></dd>
+                        </div>
+                        <div>
+                            <dt>Usuario extra</dt>
+                            <dd><span class="cifra">{{ \App\Support\Formato::monto($plan['usuario_extra'], 'CRC') }}</span> · <span class="cifra">{{ \App\Support\Formato::monto($plan['usd']['usuario_extra'] ?? 0, 'USD') }}</span></dd>
+                        </div>
+                        <div>
+                            <dt>Usuarios incluidos</dt>
+                            <dd>{{ collect($grupos)->map(fn ($g, $clave) => ($plan['usuarios'][$clave] ?? 0) . ' ' . mb_strtolower($g['plural']))->implode(', ') }}</dd>
+                        </div>
                     </dl>
                     @if ($plan['restricciones'])
                         <p class="formulario__nota plan__restricciones">No incluye: {{ implode(', ', $plan['restricciones']) }}</p>
@@ -32,44 +59,24 @@
                         <p class="formulario__nota plan__restricciones">Incluye todos los módulos.</p>
                     @endif
                 </div>
-                @php($bolsa = $errors->getBag('precios_' . $plan['clave']))
-                @php($propio = old('_plan') === $plan['clave'])
-                @php($meses = $plan['mensual'] > 0 ? round($plan['anual'] / $plan['mensual'], 1) : 0)
-                <form method="POST" action="{{ route('plataforma.planes.precios', $plan['clave']) }}" class="tarjeta__cuerpo formulario formulario--una plan__precios"
-                      data-confirmar="Los precios nuevos se muestran de inmediato en la página comercial y se cobran en las contrataciones y renovaciones que se hagan desde ahora. Lo ya pagado no cambia."
-                      data-confirmar-titulo="¿Cambiar los precios de {{ $plan['nombre'] }}?" data-confirmar-boton="Guardar precios">
-                    @csrf @method('PUT')
-                    <input type="hidden" name="_plan" value="{{ $plan['clave'] }}">
-                    <h3 class="plan__subtitulo">Precios <span class="tenue">(colones, sin IVA)</span></h3>
-                    @foreach (\App\Support\PreciosPlanes::CAMPOS as $campo => $etiqueta)
-                        @php($id = 'p-' . $plan['clave'] . '-' . $campo)
-                        <div class="campo">
-                            <label for="{{ $id }}">{{ $campo === 'mensual' ? 'Al mes' : ($campo === 'anual' ? 'Al año' : 'Usuario extra, al mes') }}</label>
-                            <input id="{{ $id }}" name="{{ $campo }}" type="number" inputmode="numeric" step="1" min="{{ $campo === 'usuario_extra' ? 0 : 100 }}" required
-                                   value="{{ $propio ? old($campo) : $plan[$campo] }}" @if ($bolsa->has($campo)) aria-invalid="true" aria-describedby="{{ $id }}-error" @endif>
-                            @if ($campo === 'anual')
-                                <small>Equivale a <span class="cifra">{{ rtrim(rtrim(number_format($meses, 1, ',', ''), '0'), ',') }}</span> meses del precio mensual.</small>
-                            @endif
-                            @if ($plan['editado'] && $plan['original'] && (int) $plan['original'][$campo] !== (int) $plan[$campo])
-                                <small>De lista: <span class="cifra">{{ \App\Support\Formato::monto($plan['original'][$campo]) }}</span></small>
-                            @endif
-                            @if ($bolsa->has($campo)) <p class="campo__error" id="{{ $id }}-error">{{ $bolsa->first($campo) }}</p> @endif
-                        </div>
-                    @endforeach
-                    <div class="formulario__acciones">
-                        <button type="submit" class="boton boton--accion">Guardar precios</button>
-                        @if ($plan['editado'])
-                            <button type="submit" form="restablecer-{{ $plan['clave'] }}" class="boton-texto">Volver a los de lista</button>
-                        @endif
-                    </div>
-                </form>
-                @if ($plan['editado'])
-                    <form id="restablecer-{{ $plan['clave'] }}" method="POST" action="{{ route('plataforma.planes.restablecer', $plan['clave']) }}" hidden
-                          data-confirmar="Vuelven los precios de config/planes.php: {{ \App\Support\Formato::monto($plan['original']['mensual']) }} al mes, {{ \App\Support\Formato::monto($plan['original']['anual']) }} al año y {{ \App\Support\Formato::monto($plan['original']['usuario_extra']) }} por usuario extra."
-                          data-confirmar-titulo="¿Volver a los precios de lista de {{ $plan['nombre'] }}?" data-confirmar-boton="Volver a los de lista">
-                        @csrf @method('DELETE')
-                    </form>
-                @endif
+                <div class="tarjeta__pie plan__acciones">
+                    <a class="boton boton--borde boton--compacto" href="{{ route('plataforma.planes.editar', $plan['clave']) }}"><i class="ti ti-pencil" aria-hidden="true"></i> Editar plan</a>
+                    @if (! $plan['de_lista'])
+                        <form method="POST" action="{{ route('plataforma.planes.restablecer', $plan['clave']) }}"
+                              data-confirmar="{{ $plan['restaurantes']->isNotEmpty() ? 'Lo usan restaurantes: no se podrá eliminar mientras tanto.' : 'El plan deja de existir. Las contrataciones ya hechas con él se conservan.' }}"
+                              data-confirmar-titulo="¿Eliminar el plan {{ $plan['nombre'] }}?" data-confirmar-boton="Eliminar plan">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="boton-texto boton-texto--peligro">Eliminar</button>
+                        </form>
+                    @elseif ($plan['editado'])
+                        <form method="POST" action="{{ route('plataforma.planes.restablecer', $plan['clave']) }}"
+                              data-confirmar="Vuelve todo lo de config/planes.php: precios, textos, usuarios incluidos y visibilidad. La promoción, si hay, se quita."
+                              data-confirmar-titulo="¿Volver a los valores de lista de {{ $plan['nombre'] }}?" data-confirmar-boton="Volver a los de lista">
+                            @csrf @method('DELETE')
+                            <button type="submit" class="boton-texto">Volver a los de lista</button>
+                        </form>
+                    @endif
+                </div>
             </section>
         @endforeach
     </div>

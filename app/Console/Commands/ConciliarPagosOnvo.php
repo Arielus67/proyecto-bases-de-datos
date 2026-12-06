@@ -19,14 +19,14 @@ class ConciliarPagosOnvo extends Command
 {
     protected $signature = 'onvo:conciliar {--minutos=5 : Antigüedad mínima de la contratación pendiente}';
 
-    protected $description = 'Confirma en ONVO las contrataciones que quedaron pendientes';
+    protected $description = 'Confirma en ONVO o PayPal las contrataciones que quedaron pendientes';
 
     public function handle(ContratacionController $controlador): int
     {
         $this->reintentarEmpresas($controlador);
 
-        if (! Onvo::configurado()) {
-            $this->line('ONVO no está configurado; no hay nada que conciliar.');
+        if (! Onvo::configurado() && ! \App\Support\PayPal::configurado()) {
+            $this->line('Ni ONVO ni PayPal están configurados; no hay nada que conciliar.');
 
             return self::SUCCESS;
         }

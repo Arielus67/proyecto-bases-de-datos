@@ -78,7 +78,7 @@ class PlanEmpresaController extends Controller
         $enUso = PlanEmpresa::enUso();
 
         // Tabla comparativa: [texto, esencial, profesional, premium]
-        $columna = ['esencial' => 1, 'profesional' => 2, 'premium' => 3][$empresa->plan] ?? 3;
+        $columna = \App\Support\PreciosPlanes::columnaComparacion((string) $empresa->plan);
         $noIncluye = collect(config('planes.comparacion'))
             ->filter(fn ($fila) => ($fila[$columna] ?? true) === false)
             ->pluck(0)

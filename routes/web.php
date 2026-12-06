@@ -43,66 +43,72 @@ use App\Http\Controllers\TurnoCajaController;
 use App\Http\Controllers\UbicacionController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'create'])->name('login');
-    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
+// Páginas públicas: idioma (español o inglés) y moneda (colones o dólares) que eligió el visitante
+Route::middleware('preferencias')->group(function () {
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [AuthController::class, 'create'])->name('login');
+        Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
 
-    // Recuperación de contraseña: enlace firmado que vence en 30 minutos y sirve una sola vez
-    Route::get('/contrasena/olvido', [RestablecerContrasenaController::class, 'solicitar'])->name('contrasena.solicitar');
-    Route::post('/contrasena/olvido', [RestablecerContrasenaController::class, 'enviar'])->middleware('throttle:5,10')->name('contrasena.enviar');
-    Route::get('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'formulario'])->middleware('signed')->name('contrasena.restablecer');
-    Route::post('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'guardar'])->middleware(['signed', 'throttle:5,10'])->name('contrasena.guardar');
+        // Recuperación de contraseña: enlace firmado que vence en 30 minutos y sirve una sola vez
+        Route::get('/contrasena/olvido', [RestablecerContrasenaController::class, 'solicitar'])->name('contrasena.solicitar');
+        Route::post('/contrasena/olvido', [RestablecerContrasenaController::class, 'enviar'])->middleware('throttle:5,10')->name('contrasena.enviar');
+        Route::get('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'formulario'])->middleware('signed')->name('contrasena.restablecer');
+        Route::post('/contrasena/restablecer/{empleado}/{huella}', [RestablecerContrasenaController::class, 'guardar'])->middleware(['signed', 'throttle:5,10'])->name('contrasena.guardar');
 
-    // Segundo paso del inicio de sesión (después de una contraseña correcta)
-    Route::get('/login/verificacion', [DosPasosController::class, 'desafio'])->name('dos-pasos.desafio');
-    Route::post('/login/verificacion', [DosPasosController::class, 'verificarDesafio'])->middleware('throttle:10,1')->name('dos-pasos.verificar');
-});
+        // Segundo paso del inicio de sesión (después de una contraseña correcta)
+        Route::get('/login/verificacion', [DosPasosController::class, 'desafio'])->name('dos-pasos.desafio');
+        Route::post('/login/verificacion', [DosPasosController::class, 'verificarDesafio'])->middleware('throttle:10,1')->name('dos-pasos.verificar');
+    });
 
-// Documentos legales (públicos)
-Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.privacidad');
-// «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
-Route::get('/', PaginaInicialController::class)->middleware('publica')->name('inicio');
-Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('seo.robots');
-Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
-Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
-Route::get('/condiciones-de-contratacion', [LegalController::class, 'contratacion'])->middleware('publica')->name('legal.contratacion');
+    // Documentos legales (públicos)
+    Route::get('/privacidad', [LegalController::class, 'privacidad'])->name('legal.privacidad');
+    // «/»: página de planes para visitantes; con sesión, redirige al módulo de inicio del empleado
+    Route::get('/', PaginaInicialController::class)->middleware('publica')->name('inicio');
+    Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('seo.robots');
+    Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->name('seo.sitemap');
+    Route::get('/terminos', [LegalController::class, 'terminos'])->name('legal.terminos');
+    Route::get('/condiciones-de-contratacion', [LegalController::class, 'contratacion'])->middleware('publica')->name('legal.contratacion');
 
-// Páginas comerciales que se dejan indexar (middleware «publica»). Con PAGINA_COMERCIAL=false
-// responden 404: la instalación de un restaurante no muestra publicidad.
-Route::middleware('publica')->group(function () {
-    foreach (config('soluciones.paginas') as $clave => $solucion) {
-        Route::get($solucion['ruta'], SolucionController::class)->defaults('clave', $clave)->name("soluciones.{$clave}");
-    }
-    Route::get('/blog', [BlogController::class, 'indice'])->name('blog.indice');
-    Route::get('/blog/{slug}', [BlogController::class, 'articulo'])->where('slug', '[a-z0-9-]+')->name('blog.articulo');
-    Route::get('/demostracion', [DemostracionController::class, 'formulario'])->name('demostracion');
-    Route::get('/aviso-de-privacidad', [LegalController::class, 'sitio'])->name('legal.sitio');
-});
-Route::post('/demostracion', [DemostracionController::class, 'enviar'])->middleware('throttle:5,10')->name('demostracion.enviar');
+    // Páginas comerciales que se dejan indexar (middleware «publica»). Con PAGINA_COMERCIAL=false
+    // responden 404: la instalación de un restaurante no muestra publicidad.
+    Route::middleware('publica')->group(function () {
+        foreach (config('soluciones.paginas') as $clave => $solucion) {
+            Route::get($solucion['ruta'], SolucionController::class)->defaults('clave', $clave)->name("soluciones.{$clave}");
+        }
+        Route::get('/blog', [BlogController::class, 'indice'])->name('blog.indice');
+        Route::get('/blog/{slug}', [BlogController::class, 'articulo'])->where('slug', '[a-z0-9-]+')->name('blog.articulo');
+        Route::get('/demostracion', [DemostracionController::class, 'formulario'])->name('demostracion');
+        Route::get('/aviso-de-privacidad', [LegalController::class, 'sitio'])->name('legal.sitio');
+    });
+    Route::post('/demostracion', [DemostracionController::class, 'enviar'])->middleware('throttle:5,10')->name('demostracion.enviar');
 
-// Contratación de planes con pago con tarjeta (ONVO Pay) desde la página comercial
-// Aplicación instalable (PWA): manifiesto con el nombre del restaurante y pantalla «Sin conexión»
-Route::get('/manifest.webmanifest', [PwaController::class, 'manifiesto'])->name('pwa.manifiesto');
-Route::get('/sin-conexion', [PwaController::class, 'sinConexion'])->name('pwa.sin-conexion');
+    // Contratación de planes con pago con tarjeta (ONVO Pay) desde la página comercial
+    // Aplicación instalable (PWA): manifiesto con el nombre del restaurante y pantalla «Sin conexión»
+    Route::get('/manifest.webmanifest', [PwaController::class, 'manifiesto'])->name('pwa.manifiesto');
+    Route::get('/sin-conexion', [PwaController::class, 'sinConexion'])->name('pwa.sin-conexion');
 
-// Cliente que ya pagó su plan: se reconoce por una cookie cifrada o por el enlace firmado del comprobante
-Route::get('/mi-plan', [ContratacionController::class, 'miPlan'])->name('mi-plan');
-Route::get('/mi-plan/acceso/{orden}', [ContratacionController::class, 'accesoMiPlan'])
-    ->middleware(['signed', 'throttle:20,1'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('mi-plan.acceso');
-Route::post('/mi-plan/olvidar', [ContratacionController::class, 'olvidarMiPlan'])->name('mi-plan.olvidar');
+    // Cliente que ya pagó su plan: se reconoce por una cookie cifrada o por el enlace firmado del comprobante
+    Route::get('/mi-plan', [ContratacionController::class, 'miPlan'])->name('mi-plan');
+    Route::get('/mi-plan/acceso/{orden}', [ContratacionController::class, 'accesoMiPlan'])
+        ->middleware(['signed', 'throttle:20,1'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('mi-plan.acceso');
+    Route::post('/mi-plan/olvidar', [ContratacionController::class, 'olvidarMiPlan'])->name('mi-plan.olvidar');
 
-// Avisos de ONVO (firmados; sin sesión ni token CSRF)
-Route::post('/contratar/webhook/onvo', [ContratacionController::class, 'webhook'])
-    ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class)
-    ->middleware('throttle:120,1')->name('contratar.webhook');
+    // Avisos de ONVO (firmados; sin sesión ni token CSRF)
+    Route::post('/contratar/webhook/onvo', [ContratacionController::class, 'webhook'])
+        ->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class)
+        ->middleware('throttle:120,1')->name('contratar.webhook');
 
-Route::prefix('contratar')->name('contratar.')->group(function () {
-    Route::get('/', [ContratacionController::class, 'formulario'])->name('formulario');
-    Route::post('/', [ContratacionController::class, 'crear'])->middleware('throttle:6,10')->name('crear');
-    Route::get('/retorno', [ContratacionController::class, 'retorno'])->middleware('throttle:30,1')->name('retorno');
-    Route::get('/resultado/{orden}', [ContratacionController::class, 'resultado'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('resultado');
-    Route::get('/pagar/{orden}', [ContratacionController::class, 'pagar'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('pagar');
-    Route::get('/simulador/{orden}', [ContratacionController::class, 'simulador'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('simulador');
+    Route::prefix('contratar')->name('contratar.')->group(function () {
+        Route::get('/', [ContratacionController::class, 'formulario'])->name('formulario');
+        Route::post('/', [ContratacionController::class, 'crear'])->middleware('throttle:6,10')->name('crear');
+        Route::get('/retorno', [ContratacionController::class, 'retorno'])->middleware('throttle:30,1')->name('retorno');
+        // PayPal vuelve aquí con ?token={orden}: aprobada (se captura) o cancelada
+        Route::get('/paypal/retorno', [ContratacionController::class, 'paypalRetorno'])->middleware('throttle:30,1')->name('paypal.retorno');
+        Route::get('/paypal/cancelado', [ContratacionController::class, 'paypalCancelado'])->middleware('throttle:30,1')->name('paypal.cancelado');
+        Route::get('/resultado/{orden}', [ContratacionController::class, 'resultado'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('resultado');
+        Route::get('/pagar/{orden}', [ContratacionController::class, 'pagar'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('pagar');
+        Route::get('/simulador/{orden}', [ContratacionController::class, 'simulador'])->where('orden', 'ARQ-[0-9]{6}-[A-Z0-9]{8}')->name('simulador');
+    });
 });
 
 Route::middleware('auth')->group(function () {
@@ -324,8 +330,11 @@ Route::prefix('plataforma')->name('plataforma.')->middleware(\App\Http\Middlewar
         Route::delete('/sesiones/{empresa}/{sesion}', [\App\Http\Controllers\Plataforma\SesionesController::class, 'destroy'])->whereNumber(['empresa', 'sesion'])->middleware('throttle:consola-cambios')->name('sesiones.destroy');
 
         Route::get('/planes', [\App\Http\Controllers\Plataforma\PlanesController::class, 'index'])->name('planes');
-        Route::put('/planes/{plan}/precios', [\App\Http\Controllers\Plataforma\PlanesController::class, 'precios'])->where('plan', '[a-z]+')->middleware('throttle:consola-cambios')->name('planes.precios');
-        Route::delete('/planes/{plan}/precios', [\App\Http\Controllers\Plataforma\PlanesController::class, 'restablecer'])->where('plan', '[a-z]+')->middleware('throttle:consola-cambios')->name('planes.restablecer');
+        Route::get('/planes/nuevo', [\App\Http\Controllers\Plataforma\PlanesController::class, 'crear'])->name('planes.crear');
+        Route::post('/planes', [\App\Http\Controllers\Plataforma\PlanesController::class, 'guardarNuevo'])->middleware('throttle:consola-cambios')->name('planes.guardar');
+        Route::get('/planes/{plan}/editar', [\App\Http\Controllers\Plataforma\PlanesController::class, 'editar'])->where('plan', '[a-z][a-z0-9_]*')->name('planes.editar');
+        Route::put('/planes/{plan}', [\App\Http\Controllers\Plataforma\PlanesController::class, 'actualizar'])->where('plan', '[a-z][a-z0-9_]*')->middleware('throttle:consola-cambios')->name('planes.actualizar');
+        Route::delete('/planes/{plan}', [\App\Http\Controllers\Plataforma\PlanesController::class, 'restablecer'])->where('plan', '[a-z][a-z0-9_]*')->middleware('throttle:consola-cambios')->name('planes.restablecer');
         Route::get('/contrataciones', [$empresas, 'contrataciones'])->name('contrataciones');
 
         Route::get('/auditoria', [\App\Http\Controllers\Plataforma\AuditoriaController::class, 'index'])->name('auditoria');

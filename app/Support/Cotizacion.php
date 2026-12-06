@@ -30,7 +30,7 @@ final class Cotizacion
         public readonly string $moneda,
     ) {}
 
-    public static function calcular(string $clave, string $periodo, int $usuariosExtra = 0): self
+    public static function calcular(string $clave, string $periodo, int $usuariosExtra = 0, ?string $moneda = null): self
     {
         $plan = config("planes.lista.{$clave}");
 
@@ -44,6 +44,15 @@ final class Cotizacion
             throw new InvalidArgumentException('Cantidad de usuarios extra fuera de rango.');
         }
 
+        // En dólares (PayPal) rigen los precios fijos en dólares del plan, no un tipo de cambio
+        $moneda = strtoupper($moneda ?? 'CRC');
+        if ($moneda === 'USD') {
+            if (empty($plan['usd']['mensual'])) {
+                throw new InvalidArgumentException('El plan no tiene precio en dólares.');
+            }
+            $plan = array_replace($plan, array_intersect_key((array) $plan['usd'], PreciosPlanes::CAMPOS));
+        }
+
         $meses = $periodo === 'anual' ? 12 : 1;
         $precioPlan = (float) ($periodo === 'anual' ? $plan['anual'] : $plan['mensual']);
         $precioExtras = round($usuariosExtra * (float) $plan['usuario_extra'] * $meses, 2);
@@ -53,7 +62,7 @@ final class Cotizacion
 
         return new self(
             $clave, $plan + ['clave' => $clave], $periodo, $usuariosExtra, $precioPlan, $precioExtras,
-            $subtotal, $iva, round($subtotal + $iva, 2), $porcentaje, (string) config('planes.moneda', 'CRC'),
+            $subtotal, $iva, round($subtotal + $iva, 2), $porcentaje, $moneda,
         );
     }
 

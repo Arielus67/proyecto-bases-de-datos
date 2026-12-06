@@ -7,7 +7,7 @@
     $logoEmpresa = \App\Support\Empresa::logoUrl();
 @endphp
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ \App\Support\Preferencias::ingles() ? 'en' : 'es' }}">
 
 <head>
     @include('layouts.partials.head')
@@ -42,7 +42,7 @@
                     @hasSection('volver')
                         @yield('volver')
                     @else
-                        <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Volver a iniciar sesión</a>
+                        <a class="enlace acceso__volver" href="{{ route('login') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> {{ __('Volver a iniciar sesión') }}</a>
                     @endif
                     <x-marca-sistema class="acceso__firma" />
                 </div>

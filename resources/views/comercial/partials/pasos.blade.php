@@ -4,8 +4,8 @@
         <li class="paso">
             <span class="paso__numero cifra" aria-hidden="true">{{ $i + 1 }}</span>
             <div>
-                <h3>{{ $tituloPaso }}</h3>
-                <p>{{ $textoPaso }}</p>
+                <h3>{{ __($tituloPaso) }}</h3>
+                <p>{{ __($textoPaso) }}</p>
             </div>
         </li>
     @endforeach

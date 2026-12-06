@@ -996,6 +996,61 @@ h1, h2, h3 {
     padding-inline: 22px;
 }
 
+/* Cambio de idioma (encabezado) */
+.enlace-idioma {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radio-boton);
+    color: var(--tinta-suave);
+    font-size: .9375rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.enlace-idioma:hover {
+    background: var(--niebla);
+    color: var(--tinta);
+}
+
+.enlace-idioma__icono {
+    flex: none;
+}
+
+/* Moneda de los precios (sección de planes) */
+.moneda-selector {
+    display: inline-flex;
+    gap: 4px;
+    margin-top: 12px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--niebla);
+}
+
+.moneda-selector a {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: 999px;
+    color: var(--tinta-suave);
+    font-size: .875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.moneda-selector a:hover {
+    color: var(--tinta);
+}
+
+.moneda-selector a[aria-current] {
+    background: #fff;
+    color: var(--tinta);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+}
+
 /* ------------------------------------------------------------------ Planes */
 .planes .seccion__cabecera .segmentado {
     margin-top: 32px;
@@ -1728,6 +1783,38 @@ h1, h2, h3 {
     font-size: .8125rem;
 }
 
+/* Moneda y medio de pago: colones con tarjeta o dólares con PayPal */
+.pago__metodo {
+    margin-top: 6px;
+    color: var(--tenue);
+    font-size: .8125rem;
+}
+
+.pago__metodo a {
+    color: var(--accion-honda, currentColor);
+    font-weight: 600;
+    text-underline-offset: 3px;
+}
+
+/* Promoción vigente: el precio de lista, tachado */
+.plan__antes {
+    color: var(--tenue);
+    font-size: .875rem;
+    font-weight: 500;
+    text-decoration-thickness: 1.5px;
+}
+
+.plan__promocion {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accion-velo, #e8f0ff);
+    color: var(--accion-honda, #1f3a8a);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
 .pago__subtitulo {
     margin-bottom: 18px;
     font-size: 1.125rem;
@@ -2167,6 +2254,10 @@ h1, h2, h3 {
     }
 
     .enlace-ingresar {
+        display: none;
+    }
+
+    .enlace-idioma span {
         display: none;
     }
 

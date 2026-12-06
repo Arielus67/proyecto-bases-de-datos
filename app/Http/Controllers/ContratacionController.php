@@ -9,6 +9,8 @@ use App\Support\AprovisionadorEmpresa;
 use App\Support\Inquilino;
 use App\Support\Cotizacion;
 use App\Support\Onvo;
+use App\Support\PayPal;
+use App\Support\Preferencias;
 use App\Support\VerificadorCorreo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +25,11 @@ use Illuminate\Validation\Rule;
 use Throwable;
 
 /**
- * Contratación de un plan con pago con tarjeta (ONVO Pay).
+ * Contratación de un plan: con tarjeta en colones (ONVO Pay) o con PayPal en dólares. La moneda
+ * que eligió el visitante decide la pasarela (PayPal no acepta colones).
+ *
+ * Con PayPal: se crea la orden, el cliente la aprueba en PayPal y vuelve a /contratar/paypal/retorno,
+ * donde el servidor la captura y la verifica (App\Support\PayPal). Con ONVO:
  *
  * 1. La ventana de pago (o la página /contratar sin JavaScript) envía plan, periodo, usuarios extra
  *    y los datos del restaurante. El monto se calcula aquí con config/planes.php.
@@ -64,8 +70,18 @@ class ContratacionController extends Controller
             : Cotizacion::usuariosExtraPara($clave, $request->only(['mesero', 'cajero', 'cocina']));
 
         $renovacion = $request->boolean('renovar') && self::puedeRenovar($request);
+        $datos = self::datosVentana();
 
-        return view('contratar.pagina', self::datosVentana() + [
+        // Quien renueva puede seguir en su plan aunque ya no se muestre en la página comercial
+        $actual = $renovacion ? (string) Inquilino::actual()?->plan : '';
+        if ($actual !== '' && ! isset($datos['planes'][$actual]) && isset(($todos = PaginaInicialController::planes(false))[$actual])) {
+            $datos['planes'][$actual] = $todos[$actual];
+            if (! $request->filled('plan')) {
+                $clave = $actual;
+            }
+        }
+
+        return view('contratar.pagina', $datos + [
             'seleccion' => ['plan' => $clave, 'periodo' => $periodo, 'extra' => $extra],
             'renovacion' => $renovacion,
             'prellenado' => $renovacion ? self::datosRenovacion($request) : [],
@@ -74,13 +90,29 @@ class ContratacionController extends Controller
 
     public function crear(Request $request): RedirectResponse
     {
-        // Sin pago con tarjeta no se guarda nada: la contratación se coordina por WhatsApp o correo
-        if (! Onvo::disponible()) {
-            return back()->withInput()->with('pago_error', 'El pago con tarjeta todavía no está disponible. Envíenos su plan por WhatsApp o correo y le ayudamos a contratar.');
+        // Colones: tarjeta con ONVO. Dólares: PayPal (no acepta colones)
+        $moneda = strtoupper((string) $request->input('moneda', 'CRC')) === 'USD' ? 'USD' : 'CRC';
+        $pasarela = $moneda === 'USD' ? Contratacion::PAYPAL : Contratacion::ONVO;
+
+        // Sin la pasarela no se guarda nada: la contratación se coordina por WhatsApp o correo
+        if (! self::pasarelaDisponible($pasarela)) {
+            return back()->withInput()->with('pago_error', $pasarela === Contratacion::PAYPAL
+                ? __('El pago con PayPal todavía no está disponible. Pague en colones con tarjeta, o envíenos su plan por WhatsApp o correo y le ayudamos a contratar.')
+                : __('El pago con tarjeta todavía no está disponible. Envíenos su plan por WhatsApp o correo y le ayudamos a contratar.'));
+        }
+
+        // Plataforma multiempresa: un administrador con sesión renueva (o cambia) el plan de su empresa;
+        // cualquier otro pago crea una empresa nueva, y su correo no puede pertenecer ya a otra cuenta
+        $renovacion = self::puedeRenovar($request) && $request->boolean('renovar');
+
+        // Se contratan los planes que se muestran (con precio en esa moneda); quien renueva, también el suyo
+        $contratables = array_keys(PaginaInicialController::planes(true, $moneda));
+        if ($renovacion && ($actual = Inquilino::actual()?->plan) && config("planes.lista.{$actual}.usd.mensual")) {
+            $contratables[] = $actual;
         }
 
         $datos = $request->validate([
-            'plan' => ['required', 'string', Rule::in(array_keys(config('planes.lista')))],
+            'plan' => ['required', 'string', Rule::in($contratables)],
             'periodo' => ['required', Rule::in(['mensual', 'anual'])],
             'usuarios_extra' => ['required', 'integer', 'min:0', 'max:' . Cotizacion::MAX_EXTRA],
             'nombre_restaurante' => ['required', 'string', 'max:100'],
@@ -115,17 +147,13 @@ class ContratacionController extends Controller
             'direccion' => 'dirección',
         ]);
 
-        // Plataforma multiempresa: un administrador con sesión renueva (o cambia) el plan de su empresa;
-        // cualquier otro pago crea una empresa nueva, y su correo no puede pertenecer ya a otra cuenta
-        $renovacion = self::puedeRenovar($request) && $request->boolean('renovar');
-
         if (Inquilino::habilitado() && ! $renovacion && CuentaEmpresa::find(Str::lower(trim($datos['correo'])))) {
             return back()->withInput()->withErrors([
                 'correo' => 'Ese correo ya tiene una cuenta en el sistema. Inicie sesión y renueve o cambie su plan desde «Mi plan», o use otro correo para un restaurante nuevo.',
             ]);
         }
 
-        $cotizacion = Cotizacion::calcular($datos['plan'], $datos['periodo'], (int) $datos['usuarios_extra']);
+        $cotizacion = Cotizacion::calcular($datos['plan'], $datos['periodo'], (int) $datos['usuarios_extra'], $moneda);
         $orden = 'ARQ-' . now()->format('ymd') . '-' . Str::upper(Str::random(8));
 
         $contratacion = Contratacion::create([
@@ -134,6 +162,8 @@ class ContratacionController extends Controller
             'periodo' => $cotizacion->periodo,
             'usuarios_extra' => $cotizacion->usuariosExtra,
             'moneda' => $cotizacion->moneda,
+            'pasarela' => $pasarela,
+            'idioma' => Preferencias::idioma(),
             'subtotal' => Cotizacion::monto($cotizacion->subtotal),
             'iva' => Cotizacion::monto($cotizacion->iva),
             'total' => Cotizacion::monto($cotizacion->total),
@@ -154,16 +184,20 @@ class ContratacionController extends Controller
         // Solo quien inició la contratación puede ver su resultado
         $request->session()->push('contrataciones', $orden);
 
-        if (Onvo::simulada()) {
+        if (self::simulada($contratacion)) {
             return redirect()->route('contratar.simulador', $orden);
         }
 
         try {
+            if ($pasarela === Contratacion::PAYPAL) {
+                return redirect()->away($this->crearOrdenPayPal($contratacion));
+            }
+
             $this->crearCobro($contratacion);
         } catch (Throwable $e) {
-            Log::error('ONVO: no se pudo crear el cobro', ['orden' => $orden, 'error' => $e->getMessage()]);
+            Log::error("{$pasarela}: no se pudo crear el cobro", ['orden' => $orden, 'error' => $e->getMessage()]);
 
-            return back()->withInput()->with('pago_error', 'No pudimos abrir el formulario de pago en este momento. Intente de nuevo en unos minutos o escríbanos y le ayudamos.');
+            return back()->withInput()->with('pago_error', __('No pudimos abrir el formulario de pago en este momento. Intente de nuevo en unos minutos o escríbanos y le ayudamos.'));
         }
 
         return redirect()->route('contratar.pagar', $orden);
@@ -172,13 +206,26 @@ class ContratacionController extends Controller
     /** Página con el formulario de tarjeta de ONVO para la orden. */
     public function pagar(Request $request, string $orden)
     {
-        abort_unless(Onvo::configurado(), 404);
         abort_unless(in_array($orden, (array) $request->session()->get('contrataciones', []), true), 404);
 
         $contratacion = Contratacion::where('numero_orden', $orden)->firstOrFail();
         if ($contratacion->estado !== Contratacion::PENDIENTE) {
             return redirect()->route('contratar.resultado', $orden);
         }
+
+        // PayPal: se vuelve a la misma orden (o a una nueva si venció) para aprobarla en PayPal
+        if ($contratacion->pasarela === Contratacion::PAYPAL) {
+            abort_unless(PayPal::configurado(), 404);
+
+            try {
+                return redirect()->away($this->crearOrdenPayPal($contratacion));
+            } catch (Throwable $e) {
+                Log::error('PAYPAL: no se pudo crear la orden', ['orden' => $orden, 'error' => $e->getMessage()]);
+                abort(503);
+            }
+        }
+
+        abort_unless(Onvo::configurado(), 404);
 
         if (! $contratacion->sesion_pasarela) {
             try {
@@ -193,7 +240,7 @@ class ContratacionController extends Controller
         // página: solo aquí se permiten su script, su iframe y esos estilos (los scripts siguen estrictos)
         return response()->view('contratar.pagar', self::datosVentana() + [
             'contratacion' => $contratacion,
-            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+            'plan' => PaginaInicialController::planes(false, $contratacion->moneda)[$contratacion->plan] ?? null,
             'llavePublica' => Onvo::llavePublica(),
             'sdk' => Onvo::SDK,
         ])->withHeaders([
@@ -203,9 +250,63 @@ class ContratacionController extends Controller
         ]);
     }
 
+    /** Crea la orden en PayPal, guarda su id y devuelve el enlace donde el cliente la aprueba. */
+    private function crearOrdenPayPal(Contratacion $contratacion): string
+    {
+        $plan = PaginaInicialController::planes(false, 'USD')[$contratacion->plan]['nombre'] ?? $contratacion->plan;
+
+        [$id, $enlace] = PayPal::crearOrden(
+            (float) $contratacion->total,
+            $contratacion->moneda,
+            self::datosVentana()['marca'] . ": {$plan} ({$contratacion->periodo}), " . $contratacion->usuarios_extra . ' extra. ' . $contratacion->numero_orden,
+            $contratacion->numero_orden,
+            route('contratar.paypal.retorno'),
+            route('contratar.paypal.cancelado'),
+            (string) ($contratacion->idioma ?? 'es'),
+        );
+
+        $contratacion->update(['sesion_pasarela' => $id]);
+
+        return $enlace;
+    }
+
+    /** PayPal trae aquí al cliente después de aprobar: se captura el pago y se verifica. */
+    public function paypalRetorno(Request $request): RedirectResponse
+    {
+        $contratacion = $this->contratacionPayPal($request);
+
+        if ($contratacion->estado !== Contratacion::PAGADA) {
+            $this->confirmar($contratacion, $request);
+        }
+
+        return redirect()->route('contratar.resultado', $contratacion->numero_orden);
+    }
+
+    /** El cliente canceló en PayPal: la contratación queda rechazada (puede volver a intentarlo). */
+    public function paypalCancelado(Request $request): RedirectResponse
+    {
+        $contratacion = $this->contratacionPayPal($request);
+
+        Contratacion::whereKey($contratacion->getKey())->where('estado', Contratacion::PENDIENTE)->update([
+            'estado' => Contratacion::RECHAZADA,
+            'respuesta_pasarela' => 'Pago cancelado en PayPal',
+            'entorno_pasarela' => strtoupper(PayPal::modo()),
+        ]);
+
+        return redirect()->route('contratar.resultado', $contratacion->numero_orden);
+    }
+
+    private function contratacionPayPal(Request $request): Contratacion
+    {
+        $token = (string) $request->query('token', '');
+        abort_unless(preg_match('/^[A-Z0-9]{8,40}$/', $token) === 1, 404);
+
+        return Contratacion::where('pasarela', Contratacion::PAYPAL)->where('sesion_pasarela', $token)->firstOrFail();
+    }
+
     private function crearCobro(Contratacion $contratacion): void
     {
-        $plan = PaginaInicialController::planes()[$contratacion->plan]['nombre'] ?? $contratacion->plan;
+        $plan = PaginaInicialController::planes(false, $contratacion->moneda)[$contratacion->plan]['nombre'] ?? $contratacion->plan;
         $extras = $contratacion->usuarios_extra > 0 ? ' + ' . $contratacion->usuarios_extra . ' ' . ($contratacion->usuarios_extra === 1 ? 'usuario extra' : 'usuarios extra') : '';
 
         $intento = Onvo::crearIntento(
@@ -279,23 +380,23 @@ class ContratacionController extends Controller
 
         return view('contratar.resultado', self::datosVentana() + [
             'contratacion' => $contratacion,
-            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+            'plan' => PaginaInicialController::planes(false, $contratacion->moneda)[$contratacion->plan] ?? null,
             'empresaCliente' => $contratacion->estado === Contratacion::PAGADA && Inquilino::habilitado() ? $contratacion->empresa : null,
             'enlaceAcceso' => $contratacion->estado === Contratacion::PAGADA ? self::enlaceAcceso($contratacion) : null,
         ]);
     }
 
-    /** Pasarela simulada (solo desarrollo, sin llave de ONVO y con ONVO_SIMULAR=true). */
+    /** Pasarela simulada (solo desarrollo: ONVO_SIMULAR o PAYPAL_SIMULAR sin credenciales). */
     public function simulador(Request $request, string $orden)
     {
-        abort_unless(Onvo::simulada(), 404);
         abort_unless(in_array($orden, (array) $request->session()->get('contrataciones', []), true), 404);
 
         $contratacion = Contratacion::where('numero_orden', $orden)->where('estado', Contratacion::PENDIENTE)->firstOrFail();
+        abort_unless(self::simulada($contratacion), 404);
 
         return view('contratar.simulador', self::datosVentana() + [
             'contratacion' => $contratacion,
-            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+            'plan' => PaginaInicialController::planes(false, $contratacion->moneda)[$contratacion->plan] ?? null,
         ]);
     }
 
@@ -305,7 +406,9 @@ class ContratacionController extends Controller
      */
     public function conciliar(Contratacion $contratacion): void
     {
-        if ($contratacion->estado === Contratacion::PENDIENTE && $contratacion->sesion_pasarela && Onvo::configurado()) {
+        $configurada = $contratacion->pasarela === Contratacion::PAYPAL ? PayPal::configurado() : Onvo::configurado();
+
+        if ($contratacion->estado === Contratacion::PENDIENTE && $contratacion->sesion_pasarela && $configurada) {
             $this->confirmar($contratacion, request());
         } elseif ($contratacion->estado === Contratacion::PAGADA) {
             // Pagada pero la empresa no se terminó de crear (o la renovación no se aplicó): se reintenta
@@ -369,7 +472,9 @@ class ContratacionController extends Controller
 
     private function confirmar(Contratacion $contratacion, Request $request): void
     {
-        if (Onvo::simulada()) {
+        $pasarela = $contratacion->pasarela === Contratacion::PAYPAL ? 'PAYPAL' : 'ONVO';
+
+        if (self::simulada($contratacion)) {
             if ($contratacion->estado !== Contratacion::PENDIENTE) {
                 return;
             }
@@ -377,7 +482,7 @@ class ContratacionController extends Controller
                 'aprobada' => $request->query('code') === '1',
                 'auth' => $request->query('code') === '1' ? 'SIM' . random_int(100000, 999999) : null,
                 'id' => null,
-                'last' => '1111',
+                'last' => $pasarela === 'PAYPAL' ? null : '1111',
                 'amount' => Cotizacion::monto((float) $contratacion->total),
                 'currency' => $contratacion->moneda,
                 'response' => $request->query('code') === '1' ? 'Pago simulado aprobado' : 'Pago simulado rechazado',
@@ -388,9 +493,11 @@ class ContratacionController extends Controller
                 if (! $contratacion->sesion_pasarela) {
                     return;
                 }
-                $resultado = Onvo::consultar($contratacion->sesion_pasarela);
+                $resultado = $pasarela === 'PAYPAL'
+                    ? PayPal::consultar($contratacion->sesion_pasarela)
+                    : Onvo::consultar($contratacion->sesion_pasarela);
             } catch (Throwable $e) {
-                Log::error('ONVO: no se pudo consultar el cobro', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+                Log::error("{$pasarela}: no se pudo consultar el cobro", ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
 
                 return; // Queda PENDIENTE; la página de resultado lo explica
             }
@@ -400,7 +507,7 @@ class ContratacionController extends Controller
             }
         }
 
-        // El monto y la moneda cobrados tienen que venir y coincidir con lo calculado; si ONVO no
+        // El monto y la moneda cobrados tienen que venir y coincidir con lo calculado; si la pasarela no
         // los informa, no se da por pagada (queda para revisar a mano en la consola)
         $montoCorrecto = $resultado['amount'] !== null && $resultado['currency'] !== null
             && abs((float) $resultado['amount'] - (float) $contratacion->total) < 0.005
@@ -409,7 +516,7 @@ class ContratacionController extends Controller
         $pagada = $resultado['aprobada'] && $montoCorrecto;
 
         if (! $montoCorrecto) {
-            Log::critical('ONVO: el monto aprobado no coincide con la contratación', [
+            Log::critical("{$pasarela}: el monto aprobado no coincide con la contratación", [
                 'orden' => $contratacion->numero_orden, 'esperado' => (string) $contratacion->total, 'recibido' => $resultado['amount'],
             ]);
         }
@@ -457,8 +564,13 @@ class ContratacionController extends Controller
             return;
         }
 
+        // El comprobante va en el idioma en que contrató el cliente
+        $idiomaAntes = Preferencias::idioma();
+        $monedaAntes = Preferencias::moneda();
+        Preferencias::fijar((string) ($contratacion->idioma ?? 'es'), (string) $contratacion->moneda);
+
         $datos = self::datosVentana();
-        $plan = $datos['planes'][$contratacion->plan] ?? ['nombre' => Str::ucfirst($contratacion->plan)];
+        $plan = PaginaInicialController::planes(false, $contratacion->moneda)[$contratacion->plan] ?? ['nombre' => Str::ucfirst($contratacion->plan)];
 
         try {
             Mail::send('correos.contratacion-pagada', [
@@ -471,13 +583,15 @@ class ContratacionController extends Controller
                 'enlaceAcceso' => self::enlaceAcceso($contratacion),
             ], function ($mensaje) use ($contratacion, $plan, $datos) {
                 $mensaje->to($contratacion->correo, $contratacion->nombre_contacto . ' ' . $contratacion->apellido_contacto)
-                    ->subject("{$contratacion->nombre_restaurante}: su plan {$plan['nombre']} está activo · {$datos['marca']}");
+                    ->subject(__(':restaurante: su plan :plan está activo · :marca', ['restaurante' => $contratacion->nombre_restaurante, 'plan' => $plan['nombre'], 'marca' => $datos['marca']]));
                 if ($datos['correoVentas']) {
                     $mensaje->replyTo($datos['correoVentas'], $datos['marca']);
                 }
             });
         } catch (Throwable $e) {
             Log::error('No se pudo enviar el comprobante de la contratación', ['orden' => $contratacion->numero_orden, 'error' => $e->getMessage()]);
+        } finally {
+            Preferencias::fijar($idiomaAntes, $monedaAntes);
         }
     }
 
@@ -490,7 +604,7 @@ class ContratacionController extends Controller
 
         try {
             Mail::send(['html' => 'correos.aviso-contratacion', 'raw' => implode("\n", [
-                'Nueva contratación pagada con tarjeta.',
+                'Nueva contratación pagada' . ($contratacion->pasarela === Contratacion::PAYPAL ? ' con PayPal.' : ' con tarjeta.'),
                 '',
                 "Orden: {$contratacion->numero_orden}",
                 "Plan: {$contratacion->plan} ({$contratacion->periodo}), {$contratacion->usuarios_extra} usuarios extra",
@@ -514,7 +628,7 @@ class ContratacionController extends Controller
 
         return view('contratar.mi-plan', self::datosVentana() + [
             'contratacion' => $contratacion,
-            'plan' => PaginaInicialController::planes()[$contratacion->plan] ?? null,
+            'plan' => PaginaInicialController::planes(false, $contratacion->moneda)[$contratacion->plan] ?? null,
         ]);
     }
 
@@ -559,6 +673,17 @@ class ContratacionController extends Controller
         Cookie::queue(self::COOKIE_CLIENTE, $contratacion->numero_orden, 60 * 24 * 365, null, null, null, true, false, 'lax');
     }
 
+    public static function pasarelaDisponible(string $pasarela): bool
+    {
+        return $pasarela === Contratacion::PAYPAL ? PayPal::disponible() : Onvo::disponible();
+    }
+
+    /** ¿La pasarela de esta contratación está simulada (desarrollo)? */
+    private static function simulada(Contratacion $contratacion): bool
+    {
+        return $contratacion->pasarela === Contratacion::PAYPAL ? PayPal::simulada() : Onvo::simulada();
+    }
+
     /** Datos que comparten la ventana de pago y las páginas de contratación. */
     public static function datosVentana(): array
     {
@@ -566,11 +691,15 @@ class ContratacionController extends Controller
             'planes' => PaginaInicialController::planes(),
             'roles' => config('planes.roles'),
             'simbolo' => config('planes.simbolo'),
-            'moneda' => config('planes.moneda', 'CRC'),
+            'moneda' => Preferencias::moneda(),
             'iva' => (float) config('planes.iva_porcentaje', 13),
             'provincias' => self::PROVINCIAS,
-            'pagoDisponible' => Onvo::disponible(),
-            'pagoSimulado' => Onvo::simulada(),
+            // La moneda elegida decide la pasarela: colones con tarjeta (ONVO), dólares con PayPal
+            'pasarela' => Preferencias::moneda() === 'USD' ? Contratacion::PAYPAL : Contratacion::ONVO,
+            'pagoDisponible' => self::pasarelaDisponible(Preferencias::moneda() === 'USD' ? Contratacion::PAYPAL : Contratacion::ONVO),
+            'pagoSimulado' => Preferencias::moneda() === 'USD' ? PayPal::simulada() : Onvo::simulada(),
+            'paypalDisponible' => PayPal::disponible(),
+            'tarjetaDisponible' => Onvo::disponible(),
             'correoVentas' => config('restaurante.marca.correo'),
             'whatsapp' => config('restaurante.marca.whatsapp'),
             'marca' => config('restaurante.marca.nombre') ?: 'Arqenta System',

@@ -17,6 +17,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Traducciones al inglés de las páginas públicas: lang/en.json y las de la contratación aparte
+        $this->app['translator']->addJsonPath(lang_path('contratar'));
+
         // Límites de la consola de la plataforma, cada uno con su propia clave (operador o IP + nombre
         // del límite), para que navegar no gaste el cupo de las acciones delicadas.
         $quien = fn (\Illuminate\Http\Request $r) => 'op:' . (\Illuminate\Support\Facades\Auth::guard('plataforma')->id() ?? $r->ip());

@@ -2,7 +2,7 @@
      Cada vista define $seo (ver comercial/partials/seo) y las secciones «contenido» y, si hace
      falta, «precargas», «scripts» y «despues» (lo que va al final del <body>). --}}
 <!DOCTYPE html>
-<html lang="es-CR">
+<html lang="{{ \App\Support\Preferencias::ingles() ? 'en' : 'es-CR' }}">
 
 <head>
     <meta charset="UTF-8">
@@ -21,7 +21,7 @@
 </head>
 
 <body class="comercial @yield('clase-cuerpo')">
-    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <a class="saltar" href="#contenido">{{ __('Saltar al contenido') }}</a>
 
     @include('comercial.partials.encabezado')
 

@@ -1,5 +1,5 @@
 @php
-    $mensajeWhatsapp = 'Hola, quiero saber más del sistema de comandas de ' . \App\Support\Comercial::marca() . '.';
+    $mensajeWhatsapp = __('Hola, quiero saber más del sistema de comandas de :marca.', ['marca' => \App\Support\Comercial::marca()]);
     $preguntas = [
         ['¿Qué necesito para la pantalla de la cocina?', 'Cualquier equipo con navegador: una tablet, un televisor con computadora o una laptop. La pantalla se actualiza sola cada pocos segundos, sin que nadie toque nada.'],
         ['¿Los meseros tienen que comprar algo?', 'No. Toman los pedidos en su propio celular o en una tablet del restaurante, con su usuario. No hay que instalar aplicaciones de tienda.'],
@@ -12,21 +12,21 @@
 @extends('comercial.solucion')
 
 @section('introduccion')
-    <p>El mesero anota el pedido en el celular y la cocina lo ve en su pantalla al momento, con las notas de cada plato («sin cebolla», «término medio») y los minutos que lleva esperando. Se acaban los papelitos perdidos y las comandas que nadie entiende.</p>
+    <p>{{ __('El mesero anota el pedido en el celular y la cocina lo ve en su pantalla al momento, con las notas de cada plato («sin cebolla», «término medio») y los minutos que lleva esperando. Se acaban los papelitos perdidos y las comandas que nadie entiende.') }}</p>
 @endsection
 
 @section('cuerpo')
     <section class="seccion seccion--niebla" aria-labelledby="problema-titulo">
         <div class="contenedor bloque">
             <header class="seccion__cabecera">
-                <h2 id="problema-titulo">Lo que se pierde con la comanda de papel</h2>
-                <p>La comanda escrita a mano depende de la letra del mesero, del clavo donde se cuelga y de que nadie la bote. En la hora pico, cualquiera de esas cosas falla.</p>
+                <h2 id="problema-titulo">{{ __('Lo que se pierde con la comanda de papel') }}</h2>
+                <p>{{ __('La comanda escrita a mano depende de la letra del mesero, del clavo donde se cuelga y de que nadie la bote. En la hora pico, cualquiera de esas cosas falla.') }}</p>
             </header>
             <ul class="lista-check">
-                <li>@include('inicio.icono', ['n' => 'check']) Pedidos que llegan tarde porque el mesero tuvo que caminar hasta la cocina.</li>
-                <li>@include('inicio.icono', ['n' => 'check']) Notas de alergias o gustos que no se leen o se olvidan.</li>
-                <li>@include('inicio.icono', ['n' => 'check']) Mesas que esperan sin que la cocina sepa desde hace cuánto.</li>
-                <li>@include('inicio.icono', ['n' => 'check']) Platos listos que se enfrían porque nadie avisó al mesero.</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Pedidos que llegan tarde porque el mesero tuvo que caminar hasta la cocina.') }}</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Notas de alergias o gustos que no se leen o se olvidan.') }}</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Mesas que esperan sin que la cocina sepa desde hace cuánto.') }}</li>
+                <li>@include('inicio.icono', ['n' => 'check']) {{ __('Platos listos que se enfrían porque nadie avisó al mesero.') }}</li>
             </ul>
         </div>
     </section>
@@ -34,8 +34,8 @@
     <section class="seccion" aria-labelledby="beneficios-titulo">
         <div class="contenedor">
             <header class="seccion__cabecera">
-                <h2 id="beneficios-titulo">Qué cambia con las comandas digitales</h2>
-                <p>Salón y cocina trabajan sobre el mismo pedido. Lo que uno cambia, el otro lo ve.</p>
+                <h2 id="beneficios-titulo">{{ __('Qué cambia con las comandas digitales') }}</h2>
+                <p>{{ __('Salón y cocina trabajan sobre el mismo pedido. Lo que uno cambia, el otro lo ve.') }}</p>
             </header>
             @include('comercial.partials.tarjetas', ['tarjetas' => [
                 ['celular', 'Pedido desde el celular', 'El mesero elige la mesa, agrega los platos con su cantidad y sus notas, y lo envía. No hay que repetirlo en la cocina.'],
@@ -51,8 +51,8 @@
     <section class="seccion seccion--niebla" aria-labelledby="funciona-titulo">
         <div class="contenedor acompanamiento">
             <header class="seccion__cabecera">
-                <h2 id="funciona-titulo">Cómo viaja un pedido</h2>
-                <p>Del salón a la cocina y de vuelta a la mesa, sin papel.</p>
+                <h2 id="funciona-titulo">{{ __('Cómo viaja un pedido') }}</h2>
+                <p>{{ __('Del salón a la cocina y de vuelta a la mesa, sin papel.') }}</p>
             </header>
             @include('comercial.partials.pasos', ['pasos' => [
                 ['El mesero toma el pedido', 'En la pantalla de mesas ve cuáles están libres u ocupadas, abre la mesa y agrega los platos del menú con sus notas.'],
@@ -65,8 +65,8 @@
     <section class="seccion" aria-labelledby="pantalla-titulo">
         <div class="contenedor">
             <header class="seccion__cabecera">
-                <h2 id="pantalla-titulo">El menú en la mano del mesero</h2>
-                <p>Los platos con su foto, su categoría y su precio. Si el precio cambia en la administración, el mesero lo ve de inmediato.</p>
+                <h2 id="pantalla-titulo">{{ __('El menú en la mano del mesero') }}</h2>
+                <p>{{ __('Los platos con su foto, su categoría y su precio. Si el precio cambia en la administración, el mesero lo ve de inmediato.') }}</p>
             </header>
             @include('comercial.partials.captura', [
                 'imagen' => 'menu',
@@ -79,7 +79,7 @@
     <section class="seccion seccion--niebla" aria-labelledby="manual-titulo">
         <div class="contenedor">
             <header class="seccion__cabecera">
-                <h2 id="manual-titulo">Comanda de papel frente a comanda digital</h2>
+                <h2 id="manual-titulo">{{ __('Comanda de papel frente a comanda digital') }}</h2>
             </header>
             @include('comercial.partials.comparativa', ['filas' => [
                 ['Llevar el pedido a la cocina', 'El mesero camina y lo cuelga', 'Llega solo a la pantalla de cocina'],

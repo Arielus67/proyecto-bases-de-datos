@@ -10,11 +10,18 @@ document.addEventListener('DOMContentLoaded', function () {
     iniciarContactoRapido();
 });
 
-// Cifras al estilo de Costa Rica, igual que App\Support\Formato (₡12 900, ₡14 577,50)
-function formatearPrecio(valor) {
+// Cifras al estilo de Costa Rica, igual que App\Support\Formato (₡12 900, ₡14 577,50); dólares: $1,250.50
+var monedaPagina = 'CRC';
+function formatearPrecio(valor, moneda) {
+    moneda = moneda || monedaPagina;
     var redondo = Math.round(valor * 100) / 100;
     var decimales = redondo % 1 === 0 ? 0 : 2;
     var partes = redondo.toFixed(decimales).split('.');
+    // Dólares al estilo de EE. UU.: $1,250.50
+    if (moneda === 'USD') {
+        partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return partes.join('.');
+    }
     partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     return partes.join(',');
 }
@@ -44,7 +51,21 @@ function iniciarArmador() {
 
     var planes = JSON.parse(armador.getAttribute('data-planes') || '[]');
     var simbolo = armador.getAttribute('data-simbolo') || '₡';
+    monedaPagina = simbolo === '$' ? 'USD' : 'CRC';
     var iva = parseFloat(armador.getAttribute('data-iva')) || 0;
+    // Textos que arma el script (vienen traducidos desde la vista, con :marcadores)
+    var textos = Object.assign({
+        extra_uno: ':monto del plan + :n usuario extra de :extra.',
+        extra_varios: ':monto del plan + :n usuarios extra de :extra.',
+        sin_extra: 'Todo su equipo cabe en el plan, sin usuarios extra.',
+        con_iva: 'Con IVA: :monto.',
+        alternativa: 'Por :monto más al mes, el plan :plan cubre a su equipo y suma más funciones.'
+    }, JSON.parse(armador.getAttribute('data-textos') || '{}'));
+    var rellenar = function (texto, valores) {
+        return texto.replace(/:([a-z]+)/g, function (coincidencia, clave) {
+            return Object.prototype.hasOwnProperty.call(valores, clave) ? valores[clave] : coincidencia;
+        });
+    };
     var resultado = armador.querySelector('.armador__resultado');
     var boton = armador.querySelector('[data-desde-armador]');
     var campo = function (nombre) { return armador.querySelector('[data-resultado="' + nombre + '"]'); };
@@ -84,9 +105,11 @@ function iniciarArmador() {
         campo('precio').textContent = simbolo + formatearPrecio(mejor.costo);
         campo('enlace').setAttribute('href', '#plan-' + mejor.plan.clave);
         campo('detalle').textContent = (mejor.faltan > 0
-            ? simbolo + formatearPrecio(mejor.plan.mensual) + ' del plan + ' + mejor.faltan + (mejor.faltan === 1 ? ' usuario extra' : ' usuarios extra') + ' de ' + simbolo + formatearPrecio(mejor.plan.extra) + '.'
-            : 'Todo su equipo cabe en el plan, sin usuarios extra.')
-            + ' Con IVA: ' + simbolo + formatearPrecio(mejor.costo * (1 + iva / 100)) + '.';
+            ? rellenar(mejor.faltan === 1 ? textos.extra_uno : textos.extra_varios, {
+                monto: simbolo + formatearPrecio(mejor.plan.mensual), n: mejor.faltan, extra: simbolo + formatearPrecio(mejor.plan.extra)
+            })
+            : textos.sin_extra)
+            + ' ' + rellenar(textos.con_iva, { monto: simbolo + formatearPrecio(mejor.costo * (1 + iva / 100)) });
 
         // La ventana de pago se abre con este plan y sus usuarios extra
         boton.setAttribute('data-plan', mejor.plan.clave);
@@ -104,7 +127,7 @@ function iniciarArmador() {
         });
         var diferencia = siguiente ? siguiente.costo - mejor.costo : Infinity;
         alternativa.textContent = diferencia > 0 && diferencia <= mejor.costo * 0.2
-            ? 'Por ' + simbolo + formatearPrecio(diferencia) + ' más al mes, el plan ' + siguiente.plan.nombre + ' cubre a su equipo y suma más funciones.'
+            ? rellenar(textos.alternativa, { monto: simbolo + formatearPrecio(diferencia), plan: siguiente.plan.nombre })
             : '';
 
         var clave = mejor.plan.clave + ':' + mejor.costo;
@@ -148,8 +171,8 @@ function iniciarPeriodo() {
             seccion.classList.toggle('planes--anual', anual);
             if (anuncio) {
                 anuncio.textContent = anual
-                    ? 'Mostrando precios con pago anual, con dos meses gratis.'
-                    : 'Mostrando precios con pago mensual.';
+                    ? (anuncio.getAttribute('data-anual') || 'Mostrando precios con pago anual, con dos meses gratis.')
+                    : (anuncio.getAttribute('data-mensual') || 'Mostrando precios con pago mensual.');
             }
         });
     });
@@ -292,10 +315,21 @@ function iniciarContactoRapido() {
 
         var restaurante = formulario.elements.restaurante.value.trim();
         var consulta = formulario.elements.consulta.value.trim();
-        var lineas = ['¡Hola, equipo de ' + formulario.dataset.marca + '! 👋',
-            'Soy *' + quien + '*' + (restaurante ? ', de *' + restaurante + '*' : '') + ', y me interesa el sistema para mi negocio.'];
+        var t = Object.assign({
+            saludo: '¡Hola, equipo de :marca! 👋',
+            presentacion: 'Soy *:nombre*, y me interesa el sistema para mi negocio.',
+            presentacion_restaurante: 'Soy *:nombre*, de *:restaurante*, y me interesa el sistema para mi negocio.',
+            consulta: '*Mi consulta:* :consulta'
+        }, JSON.parse(formulario.getAttribute('data-textos') || '{}'));
+        var llenar = function (texto, valores) {
+            return texto.replace(/:([a-z]+)/g, function (coincidencia, clave) {
+                return Object.prototype.hasOwnProperty.call(valores, clave) ? valores[clave] : coincidencia;
+            });
+        };
+        var lineas = [llenar(t.saludo, { marca: formulario.dataset.marca }),
+            llenar(restaurante ? t.presentacion_restaurante : t.presentacion, { nombre: quien, restaurante: restaurante })];
         if (consulta) {
-            lineas.push('', '*Mi consulta:* ' + consulta);
+            lineas.push('', llenar(t.consulta, { consulta: consulta }));
         }
 
         window.open('https://wa.me/' + formulario.dataset.numero + '?text=' + encodeURIComponent(lineas.join('\n')), '_blank', 'noopener');

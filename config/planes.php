@@ -7,7 +7,13 @@
 |
 | Precios en colones costarricenses (CRC), sin IVA. El plan anual equivale a
 | pagar 10 meses (≈ 17 % de descuento) y se expresa como precio mensual exacto
-| para que la comparación sea transparente. Se cobran en colones con ONVO Pay.
+| para que la comparación sea transparente. Se cobran en colones con ONVO Pay
+| o en dólares con PayPal (PayPal no acepta colones): cada plan tiene además su
+| precio fijo en dólares («usd»), que no depende del tipo de cambio.
+|
+| Todo lo de cada plan (precios, nombre, textos en inglés, usuarios incluidos,
+| beneficios, si se muestra) se puede cambiar desde la consola de la plataforma;
+| lo de aquí son los valores de lista (ver App\Support\PreciosPlanes).
 |
 | Cada plan incluye cuentas de administrador y un número de usuarios del
 | personal por rol (mesero, cajero, cocina). Usuarios adicionales de
@@ -28,6 +34,11 @@ return [
 
     'moneda' => 'CRC',
     'simbolo' => '₡',
+    // Monedas en que se muestran y cobran los planes: colones con ONVO, dólares con PayPal
+    'monedas' => [
+        'CRC' => ['simbolo' => '₡', 'nombre' => 'colones', 'nombre_en' => 'colones'],
+        'USD' => ['simbolo' => '$', 'nombre' => 'dólares', 'nombre_en' => 'US dollars'],
+    ],
     'meses_gratis_anual' => 2,
     // IVA de Costa Rica que se suma a los precios (solo para mostrar el total al cliente)
     'iva_porcentaje' => 13,
@@ -47,6 +58,8 @@ return [
             'anual' => 129000,
             'usuarios' => ['administrador' => 1, 'mesero' => 1, 'cajero' => 1, 'cocina' => 1],
             'usuario_extra' => 2900,
+            'usd' => ['mensual' => 25, 'anual' => 250, 'usuario_extra' => 6],
+            'visible' => true,
             'destacado' => false,
             'incluye' => [
                 'Toma de pedidos por mesa desde celular o tablet',
@@ -57,6 +70,19 @@ return [
                 'Reporte de ventas del día',
                 'Respaldo automático diario',
             ],
+            'en' => [
+                'nombre' => 'Essential',
+                'descripcion' => 'For small diners, coffee shops and counters ready to ditch the notepad.',
+                'incluye' => [
+                    'Table orders from a phone or tablet',
+                    'Checkout with cash, card and SINPE Móvil',
+                    'Kitchen screen with every ticket and its notes',
+                    'Menu with categories and photos',
+                    'Receipts with VAT and service charge',
+                    'Daily sales report',
+                    'Automatic daily backup',
+                ],
+            ],
         ],
 
         'profesional' => [
@@ -66,6 +92,8 @@ return [
             'anual' => 249000,
             'usuarios' => ['administrador' => 1, 'mesero' => 4, 'cajero' => 2, 'cocina' => 2],
             'usuario_extra' => 2500,
+            'usd' => ['mensual' => 49, 'anual' => 490, 'usuario_extra' => 5],
+            'visible' => true,
             'destacado' => true,
             'incluye_anterior' => 'Todo lo de Esencial, más:',
             'incluye' => [
@@ -77,15 +105,31 @@ return [
                 'Roles y permisos a la medida',
                 'Soporte por correo en horario hábil',
             ],
+            'en' => [
+                'nombre' => 'Professional',
+                'descripcion' => 'For restaurants that need to control inventory, shifts and costs.',
+                'incluye_anterior' => 'Everything in Essential, plus:',
+                'incluye' => [
+                    'Ingredient inventory with recipes that deduct automatically',
+                    'Low-stock alerts',
+                    'Cash register shifts with closing and supervision',
+                    'Regular customers',
+                    'Sales dashboard and reports by period and product',
+                    'Custom roles and permissions',
+                    'Email support during business hours',
+                ],
+            ],
         ],
 
         'premium' => [
             'nombre' => 'Premium',
             'descripcion' => 'Para restaurantes con varios turnos que necesitan auditoría y acompañamiento.',
-            'mensual' => 46900,
-            'anual' => 469000,
+            'mensual' => 29000,
+            'anual' => 290000,
             'usuarios' => ['administrador' => 2, 'mesero' => 10, 'cajero' => 3, 'cocina' => 5],
             'usuario_extra' => 1900,
+            'usd' => ['mensual' => 57, 'anual' => 570, 'usuario_extra' => 4],
+            'visible' => true,
             'destacado' => false,
             'incluye_anterior' => 'Todo lo de Profesional, más:',
             'incluye' => [
@@ -95,6 +139,19 @@ return [
                 'Restauración de respaldos asistida',
                 'Instalación y capacitación del personal incluidas',
                 'Soporte prioritario por WhatsApp, 7 días',
+            ],
+            'en' => [
+                'nombre' => 'Premium',
+                'descripcion' => 'For restaurants with several shifts that need auditing and hands-on support.',
+                'incluye_anterior' => 'Everything in Professional, plus:',
+                'incluye' => [
+                    'Audit log of every change',
+                    'Two-step verification for all staff',
+                    'Encrypted backups with an off-server copy',
+                    'Assisted backup restore',
+                    'Setup and staff training included',
+                    'Priority WhatsApp support, 7 days a week',
+                ],
             ],
         ],
     ],

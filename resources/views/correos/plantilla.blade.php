@@ -6,7 +6,7 @@
     $sitio = rtrim((string) config('app.url'), '/');
 @endphp
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ app()->getLocale() === 'en' ? 'en' : 'es' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,7 +47,7 @@
                                 @yield('pie')
                             @else
                                 <p style="margin:0 0 4px;color:#d3e6e2;font-weight:bold;">Arqenta System</p>
-                                <p style="margin:0;">Sistema para restaurantes en Costa Rica: pedidos, cocina, caja y factura electrónica.</p>
+                                <p style="margin:0;">{{ __('Sistema para restaurantes en Costa Rica: pedidos, cocina, caja y factura electrónica.') }}</p>
                             @endif
                             <p style="margin:10px 0 0;"><a href="{{ $sitio }}" style="color:#3ccb98;text-decoration:none;font-weight:bold;">{{ preg_replace('#^https?://#', '', $sitio) }}</a></p>
                         </td>

@@ -24,6 +24,11 @@ class Contratacion extends Model
     /** Pagada antes de la plataforma multiempresa: no crea empresa */
     public const PREVIA = 'PREVIA';
 
+    /** Pasarela de pago: tarjeta en colones (ONVO) o PayPal en dólares. */
+    public const ONVO = 'ONVO';
+
+    public const PAYPAL = 'PAYPAL';
+
     protected $table = 'CONTRATACION';
 
     protected $primaryKey = 'id_contratacion';
@@ -31,7 +36,7 @@ class Contratacion extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'numero_orden', 'plan', 'periodo', 'usuarios_extra', 'moneda', 'subtotal', 'iva', 'total',
+        'numero_orden', 'plan', 'periodo', 'usuarios_extra', 'moneda', 'pasarela', 'idioma', 'subtotal', 'iva', 'total',
         'nombre_restaurante', 'nombre_contacto', 'apellido_contacto', 'correo', 'telefono', 'provincia', 'direccion',
         'estado', 'autorizacion', 'id_transaccion', 'ultimos_digitos', 'respuesta_pasarela', 'entorno_pasarela', 'sesion_pasarela',
         'fecha_creacion', 'fecha_pago', 'tipo', 'id_empresa',

@@ -30,6 +30,17 @@ return [
 
     // Pasarela de pago con tarjeta de la página comercial (ONVO Pay, Costa Rica).
     // La llave secreta decide el modo: onvo_test_secret_key_… (pruebas) u onvo_live_secret_key_….
+    // PayPal: pago de los planes en dólares (developer.paypal.com → Apps & Credentials → app REST)
+    'paypal' => [
+        'activo' => (bool) env('PAYPAL_ACTIVO', true),
+        'client_id' => env('PAYPAL_CLIENT_ID'),
+        'secret' => env('PAYPAL_SECRET'),
+        // sandbox (cuentas de prueba) o live (cobra de verdad)
+        'modo' => env('PAYPAL_MODO', 'sandbox'),
+        // Solo desarrollo: sin credenciales, un pago simulado que se aprueba o rechaza a mano
+        'simular' => (bool) env('PAYPAL_SIMULAR', false),
+    ],
+
     'onvo' => [
         // Interruptor general: con false no se ofrece el pago con tarjeta (ni el simulado) aunque haya
         // llaves, y la contratación se coordina por WhatsApp o correo (p. ej. mientras ONVO aprueba la cuenta)

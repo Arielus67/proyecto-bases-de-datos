@@ -1,5 +1,18 @@
 # Cambios
 
+## [Sin publicar] — 2026-12-05 · PayPal, precios en dólares, inglés y editor de planes
+
+### Nuevo
+- **Pago con PayPal en dólares** (`App\Support\PayPal`, API Orders v2): al elegir dólares, «Pagar con PayPal» lleva a PayPal y al volver el servidor captura el pago y solo lo da por bueno si quedó COMPLETED con el mismo monto y moneda. Cancelar deja la contratación rechazada; si el cliente no vuelve, `onvo:conciliar` captura la orden aprobada. En colones sigue la tarjeta con ONVO. Variables `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_MODO` (sandbox/live), `PAYPAL_ACTIVO`, `PAYPAL_SIMULAR`; comprobación con `php artisan paypal:verificar`.
+- **Precios en dólares**: cada plan tiene su precio fijo en USD (editable en la consola) y el visitante cambia entre ₡ y $ en la sección de planes.
+- **Página comercial en inglés**: botón English/Español en el encabezado (inicio, planes, contratar, legales, inicio de sesión y el comprobante por correo, que sale en el idioma en que se contrató). El sistema interno sigue en español.
+- **Consola → Planes → Editar plan**: precios en colones y en dólares, nombre, descripción, beneficios (también en inglés), usuarios incluidos, posición, si se muestra y cuál es el recomendado. **Nuevo plan** con los módulos de un plan de lista, y eliminarlo si ningún restaurante lo usa.
+- **Promociones por tiempo limitado**: un descuento (%) hasta una fecha, con etiqueta en español e inglés. Mientras dura se cobra el precio rebajado y la página muestra el de lista tachado; al vencer vuelve solo.
+
+### Cambiado
+- **Premium baja a ₡29 000 al mes** (₡290 000 al año). `empresas:preparar` lo aplica también si el precio se había cambiado antes desde la consola.
+- Base central: `CONTRATACION.pasarela` (ONVO/PAYPAL) e `idioma`, y `PRECIO_PLAN.datos` (JSON del plan completo); script `011_contratacion_paypal.sql`.
+
 ## [Sin publicar] — 2026-12-05 · Dividir la cuenta, pagos combinados y contraseñas desde la consola
 
 ### Nuevo

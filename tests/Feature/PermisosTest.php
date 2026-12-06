@@ -92,7 +92,7 @@ class PermisosTest extends TestCase
             'soluciones.punto-venta', 'soluciones.comandas', 'soluciones.inventario', 'soluciones.facturacion', 'soluciones.sodas',
             'blog.indice', 'blog.articulo', 'demostracion', 'demostracion.enviar', 'legal.sitio',
             // Contratación pública de planes desde la página comercial (pago con ONVO)
-            'contratar.formulario', 'contratar.crear', 'contratar.retorno', 'contratar.resultado', 'contratar.simulador', 'contratar.webhook', 'contratar.pagar', 'mi-plan', 'mi-plan.acceso', 'mi-plan.olvidar',
+            'contratar.formulario', 'contratar.crear', 'contratar.retorno', 'contratar.paypal.retorno', 'contratar.paypal.cancelado', 'contratar.resultado', 'contratar.simulador', 'contratar.webhook', 'contratar.pagar', 'mi-plan', 'mi-plan.acceso', 'mi-plan.olvidar',
             // Aplicación instalable (PWA)
             'pwa.manifiesto', 'pwa.sin-conexion',
             // Segundo paso del login y la seguridad de la propia cuenta (cada empleado gestiona la suya)

@@ -25,11 +25,17 @@ final class Formato
      * espacio fino que no se parte (U+202F): en la letra monoespaciada de los precios, el espacio
      * normal deja un hueco del ancho de un dígito.
      */
-    public static function cifra(float|int|string|null $valor): string
+    public static function cifra(float|int|string|null $valor, ?string $moneda = null): string
     {
         $valor = round((float) $valor, 2);
+        $decimales = fmod($valor, 1.0) == 0.0 ? 0 : 2;
 
-        return number_format($valor, fmod($valor, 1.0) == 0.0 ? 0 : 2, ',', "\u{202F}");
+        // Dólares al estilo de EE. UU.: $1,250.50
+        if (strtoupper((string) $moneda) === 'USD') {
+            return number_format($valor, $decimales, '.', ',');
+        }
+
+        return number_format($valor, $decimales, ',', "\u{202F}");
     }
 
     /** Monto en una moneda (por defecto, la de los planes): ₡12 900 o ₡14 577,50. En dólares: $29. */
@@ -38,7 +44,7 @@ final class Formato
         $moneda = strtoupper($moneda ?? (string) config('planes.moneda', 'CRC'));
         $simbolo = ['CRC' => '₡', 'USD' => '$'][$moneda] ?? $moneda . self::MILES;
 
-        return $simbolo . self::cifra($valor);
+        return $simbolo . self::cifra($valor, $moneda);
     }
 
     /** «colones» o «dólares», para los textos. */

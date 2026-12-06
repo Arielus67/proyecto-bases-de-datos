@@ -17,23 +17,41 @@ var MENSAJES_PAGO = {
     acepto: 'Para pagar debe aceptar los términos y condiciones.'
 };
 
-function cifraCostaRica(valor) {
+function cifraCostaRica(valor, moneda) {
     var redondo = Math.round(valor * 100) / 100;
     var decimales = redondo % 1 === 0 ? 0 : 2;
     var partes = redondo.toFixed(decimales).split('.');
+    // Dólares al estilo de EE. UU.: $1,250.50
+    if (moneda === 'USD') {
+        partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return partes.join('.');
+    }
     partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     return partes.join(',');
 }
 
 // Cifras al estilo de Costa Rica, igual que App\Support\Formato (₡12 900, ₡14 577,50)
 function dinero(valor) {
-    return cifraCostaRica(valor);
+    return cifraCostaRica(valor, monedaPago);
 }
+
+// La fija iniciarFormularioPago con data-moneda del formulario
+var monedaPago = 'CRC';
 
 function iniciarFormularioPago(formulario) {
     var planes = JSON.parse(formulario.getAttribute('data-planes') || '[]');
     var simbolo = formulario.getAttribute('data-simbolo') || '₡';
+    monedaPago = formulario.getAttribute('data-moneda') || 'CRC';
     var iva = parseFloat(formulario.getAttribute('data-iva')) || 0;
+    // Textos en el idioma de la página (ventana.blade.php); en español si faltan
+    var textos = JSON.parse(formulario.getAttribute('data-textos') || '{}');
+    var t = function (clave, porDefecto, valores) {
+        var plantilla = textos[clave] || porDefecto;
+        Object.keys(valores || {}).forEach(function (nombre) {
+            plantilla = plantilla.split(':' + nombre).join(valores[nombre]);
+        });
+        return plantilla;
+    };
     var extra = formulario.querySelector('input[name="usuarios_extra"]');
     var texto = function (nombre) { return formulario.querySelector('[data-pago-texto="' + nombre + '"]'); };
     var enviar = formulario.querySelector('.pago__enviar');
@@ -101,9 +119,9 @@ function iniciarFormularioPago(formulario) {
         var impuesto = Math.round(subtotal * iva) / 100;
         var total = Math.round((subtotal + impuesto) * 100) / 100;
 
-        texto('concepto-plan').textContent = 'Plan ' + plan.nombre + ' · ' + (anual ? '12 meses' : '1 mes');
+        texto('concepto-plan').textContent = t('concepto', 'Plan :plan', { plan: plan.nombre }) + ' · ' + (anual ? t('meses12', '12 meses') : t('mes1', '1 mes'));
         texto('precio-plan').textContent = simbolo + dinero(precioPlan);
-        texto('concepto-extras').textContent = n + (n === 1 ? ' usuario extra' : ' usuarios extra') + (anual ? ' · 12 meses' : '');
+        texto('concepto-extras').textContent = (n === 1 ? t('extra1', ':n usuario extra', { n: n }) : t('extras', ':n usuarios extra', { n: n })) + (anual ? ' · ' + t('meses12', '12 meses') : '');
         texto('precio-extras').textContent = simbolo + dinero(precioExtras);
         formulario.querySelector('[data-pago-fila="extras"]').hidden = n === 0;
         texto('subtotal').textContent = simbolo + dinero(subtotal);
@@ -112,11 +130,11 @@ function iniciarFormularioPago(formulario) {
         if (texto('total-boton')) {
             texto('total-boton').textContent = simbolo + dinero(total);
         }
-        texto('ayuda-extra').textContent = 'Además de los ' + plan.incluidos + ' incluidos, de cualquier rol. '
-            + simbolo + dinero(plan.extra) + ' al mes cada uno.';
+        texto('ayuda-extra').textContent = t('ayuda', 'Además de los :n incluidos, de cualquier rol. :monto al mes cada uno.',
+            { n: plan.incluidos, monto: simbolo + dinero(plan.extra) });
         texto('condicion').textContent = anual
-            ? 'Un solo pago por 12 meses de servicio.'
-            : 'Cubre el primer mes. Sin permanencia: cancela cuando quiera.';
+            ? t('anual', 'Un solo pago por 12 meses de servicio.')
+            : t('mensual', 'Cubre el primer mes. Sin permanencia: cancela cuando quiera.');
         actualizarContacto(plan, anual, n, total);
 
         formulario.querySelector('[data-paso="-1"]').disabled = n <= 0;

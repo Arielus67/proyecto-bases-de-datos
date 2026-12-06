@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Preferencias;
+use App\Support\PreciosPlanes;
 use Illuminate\Http\Request;
 
 /**
@@ -30,21 +32,58 @@ class PaginaInicialController extends Controller
             return redirect()->route('mi-plan');
         }
 
-        return view('inicio.pagina', ContratacionController::datosVentana() + [
+        $datos = ContratacionController::datosVentana();
+
+        return view('inicio.pagina', $datos + [
             'cliente' => $cliente,
-            'comparacion' => config('planes.comparacion'),
+            'comparacion' => self::comparacion($datos['planes']),
             'preguntas' => config('planes.preguntas'),
             'mesesGratis' => (int) config('planes.meses_gratis_anual'),
         ]);
     }
 
-    /** Planes con los valores derivados que muestra la página (ahorro anual, total de usuarios). */
-    public static function planes(): array
+    /**
+     * Planes con los valores derivados que muestra la página (ahorro anual, total de usuarios), en
+     * la moneda y el idioma del visitante. Sin los ocultos desde la consola, salvo que se pidan
+     * todos (para nombrar el plan de una contratación ya hecha).
+     */
+    public static function planes(bool $soloVisibles = true, ?string $moneda = null): array
     {
+        $moneda ??= Preferencias::moneda();
         $planes = [];
 
-        foreach (config('planes.lista') as $clave => $plan) {
+        foreach ((array) config('planes.lista') as $clave => $plan) {
+            if ($soloVisibles && ! ($plan['visible'] ?? true)) {
+                continue;
+            }
+
+            if ($moneda === 'USD') {
+                if (empty($plan['usd']['mensual'])) {
+                    // Sin precio en dólares no se puede contratar con PayPal
+                    if ($soloVisibles) {
+                        continue;
+                    }
+                } else {
+                    $plan = array_replace($plan, array_intersect_key((array) $plan['usd'], PreciosPlanes::CAMPOS));
+                }
+            }
+
+            if (Preferencias::ingles()) {
+                foreach (['nombre', 'descripcion', 'incluye_anterior', 'incluye'] as $campo) {
+                    if (! empty($plan['en'][$campo])) {
+                        $plan[$campo] = $plan['en'][$campo];
+                    }
+                }
+            }
+
+            // Promoción vigente: el precio de lista en esta moneda, para mostrarlo tachado
+            $plan['antes'] = isset($plan['precio_lista'][$moneda]['mensual']) ? $plan['precio_lista'][$moneda] : null;
+            $plan['etiqueta_promocion'] = ! empty($plan['promocion_vigente'])
+                ? (string) ((Preferencias::ingles() ? ($plan['promocion']['etiqueta_en'] ?? '') : '') ?: ($plan['promocion']['etiqueta'] ?? '') ?: '−' . (int) $plan['promocion']['porcentaje'] . ' %')
+                : null;
+
             $plan['clave'] = $clave;
+            $plan['moneda'] = $moneda;
             $plan['anual_por_mes'] = round($plan['anual'] / 12, 2);
             $plan['ahorro_anual'] = $plan['mensual'] * 12 - $plan['anual'];
             $plan['total_usuarios'] = array_sum($plan['usuarios']);
@@ -52,5 +91,17 @@ class PaginaInicialController extends Controller
         }
 
         return $planes;
+    }
+
+    /**
+     * Tabla comparativa con una columna por plan mostrado: [texto, valor del 1.º plan, del 2.º…].
+     * Un plan creado en la consola toma la columna del plan de lista en que se basa.
+     */
+    public static function comparacion(array $planes): array
+    {
+        return array_map(
+            fn (array $fila) => array_merge([$fila[0]], array_map(fn ($clave) => $fila[PreciosPlanes::columnaComparacion($clave)] ?? true, array_keys($planes))),
+            (array) config('planes.comparacion')
+        );
     }
 }

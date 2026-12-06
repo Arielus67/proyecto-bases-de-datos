@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'idempotente' => \App\Http\Middleware\Idempotente::class,
             'sin.conexion' => \App\Http\Middleware\PaginaSinConexion::class,
             'publica' => \App\Http\Middleware\PaginaPublica::class,
+            'preferencias' => \App\Http\Middleware\PreferenciasPublicas::class,
         ]);
 
         $middleware->append(\App\Http\Middleware\CabecerasSeguridad::class);

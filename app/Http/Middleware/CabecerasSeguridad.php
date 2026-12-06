@@ -64,6 +64,11 @@ class CabecerasSeguridad
         // Google Analytics 4 (gtag.js): el script, las imágenes de seguimiento y el envío de eventos
         $gtag = $analitica ? ' https://www.googletagmanager.com' : '';
         $ga = $analitica ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : '';
+        // Pagar con PayPal: el formulario de contratar termina en una redirección a PayPal para
+        // aprobar el pago, y form-action también se aplica a las redirecciones del envío
+        $paypal = \App\Support\PayPal::configurado()
+            ? (\App\Support\PayPal::enVivo() ? ' https://www.paypal.com' : ' https://www.sandbox.paypal.com')
+            : '';
 
         return implode('; ', [
             "default-src 'self'",
@@ -72,7 +77,7 @@ class CabecerasSeguridad
             "img-src 'self' data: blob:" . $ga,
             "font-src 'self' data:",
             "connect-src 'self'" . $ga,
-            "form-action 'self'",
+            "form-action 'self'" . $paypal,
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "object-src 'none'",
